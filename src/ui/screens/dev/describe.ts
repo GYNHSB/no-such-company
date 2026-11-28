@@ -18,7 +18,10 @@ const won = (amount: number) => `${amount.toLocaleString('ko-KR')}원`
 export function meaning(name: string): string {
   if (name === 'interact_laptop') return '노트북 앞에 앉기'
   if (name === 'interact_phone') return '휴대폰 보기'
+  if (name === 'interact_mail') return '현관의 우편물 집어 들기'
+  if (name.startsWith('mail_read:')) return '그 우편물 속 서류 펼쳐 보기'
   if (name.startsWith('interact_')) return '방 안의 물건 누르기'
+  if (['bed', 'chair', 'desk_lamp', 'light_switch'].includes(name)) return '방 안의 물건 누르기'
   if (name.startsWith('laptop_tab:')) return '노트북 브라우저에서 그 사이트의 탭을 앞으로 가져오기'
   if (name === 'laptop_leave') return '노트북에서 눈을 떼기(Esc나 화면 밖 클릭)'
   if (name === 'btn_desktop_internet') return '노트북 바탕화면의 인터넷 아이콘 누르기'

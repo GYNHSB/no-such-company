@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { DayScript } from '@/data/types'
 import { balanceOf, entriesOf } from '@/engine/bank'
 import { hintOf } from '@/engine/hint'
+import { mailAtDoor } from '@/engine/mail'
 import { unlockedIn, type PhoneFeature } from '@/engine/phoneUnlock'
 import { sentenceResult, type StoryState } from '@/engine/story'
 import { useGameStore, type View } from '@/stores/gameStore'
@@ -28,6 +29,7 @@ const VIEW_LABELS: Record<View, string> = {
   laptop: '노트북 화면',
   phone: '휴대폰',
   bed: '침대에 누움',
+  mail: '우편물을 집어 듦',
 }
 
 const FEATURE_LABELS: Record<PhoneFeature, string> = {
@@ -132,6 +134,7 @@ export default function StoryInspector() {
   const story = useStoryStore((s) => s.story)
   const script = useStoryStore((s) => s.script)
   const days = useStoryStore((s) => s.days)
+  const examined = useStoryStore((s) => s.examined)
   const nextDay = nextDayOf({ days, script })
   const entries = useStoryLog((s) => s.entries)
   const game = useGameStore()
@@ -345,6 +348,15 @@ export default function StoryInspector() {
               <Row label="의자에 앉아 있음">{yes(game.seated)}</Row>
               <Row label="휴대폰을 집음">{yes(game.hasPhone)}</Row>
               <Row label="커서가 가리키는 물건">{game.aim ?? '없음'}</Row>
+              <Row label="현관의 우편물">
+                {mailAtDoor(story.messages, game.mailTaken)?.id ?? '없음'}
+              </Row>
+              <Row label={`펼쳐 본 우편물 (${game.mailTaken.length})`}>
+                <List items={game.mailTaken} />
+              </Row>
+              <Row label="살펴본 물건">
+                <List items={Object.entries(examined).map(([id, n]) => `${id} ${n}번`)} />
+              </Row>
               <Row label="경계심">{game.suspicion}</Row>
               <Row label="웹캠 켜짐">{yes(game.webcamOn)}</Row>
               <Row label="밤">{yes(game.night)}</Row>
