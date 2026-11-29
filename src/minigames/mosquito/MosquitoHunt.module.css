@@ -1,0 +1,203 @@
+/* 모기 잡기. 방 화면 위를 덮어 클릭을 받고, 혼잣말과 안내(StoryLayer)는 이 위에 보이게 바로 아래 층에 둔다.
+   shortcut: 게임 화면용 크기 토큰이 아직 없어 크기는 숫자로 둔다. 토큰이 생기면 바꾼다. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+/* 모기. 얼굴 가까이 나는 모기라 실제보다 크게 그린다. 머리가 나는 방향을 본다(rotate는 코드가 바꾼다) */
+.bug {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: hover 120ms ease-in-out infinite alternate;
+}
+
+.bug[hidden] {
+  display: none;
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* 밤의 어두운 방에서도 보이게 옅은 테두리 빛 */
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--game-ink) 55%, transparent));
+}
+
+.legs,
+.antenna,
+.proboscis {
+  fill: none;
+  stroke: var(--game-bg);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.legBands,
+.stripes {
+  fill: none;
+  stroke: var(--game-ink);
+  stroke-width: 0.6;
+}
+
+.body {
+  fill: var(--game-bg);
+}
+
+/* 날개는 몸통에 붙은 쪽을 축으로 아주 빠르게 떤다 */
+.wing {
+  fill: color-mix(in srgb, var(--game-ink) 35%, transparent);
+  stroke: color-mix(in srgb, var(--game-ink) 50%, transparent);
+  stroke-width: 0.3;
+  transform-box: fill-box;
+  animation: flap 40ms linear infinite alternate;
+}
+
+.wingLeft {
+  transform-origin: 100% 0%;
+}
+
+.wingRight {
+  transform-origin: 0% 0%;
+}
+
+/* 손 사진(1600 x 1600). 사진 속 두 손이 맞닿는 자리는 가로 가운데, 세로 44%다. 그 자리가 친 자리에 온다.
+   손목 아래가 화면 중간에서 끊겨 보이지 않게, 사진 아래 끝이 화면 아래 끝까지 닿는 크기로 키운다 */
+.hands {
+  --s: max(90vh, calc((100vh - var(--y)) * 1.78));
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hand {
+  position: absolute;
+  top: calc(var(--y) - var(--s) * 0.44);
+  left: calc(var(--x) - var(--s) / 2);
+  width: var(--s);
+  height: var(--s);
+  background: center / contain no-repeat;
+}
+
+/* 왼손과 오른손이 양쪽 바깥에서 아주 빠르게 날아온다 */
+.fromLeft {
+  animation: in-left 55ms cubic-bezier(0.5, 0, 1, 1) both;
+}
+
+.fromRight {
+  animation: in-right 55ms cubic-bezier(0.5, 0, 1, 1) both;
+}
+
+/* 맞붙는 순간 살짝 눌렸다 돌아온다 */
+.pressed {
+  animation: press 160ms ease-out;
+}
+
+/* 펼친 손바닥은 화면 아래 가운데에 크게 보여 준다 */
+.palms {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(100vh, 100vw);
+  aspect-ratio: 1;
+  background: center / contain no-repeat;
+  translate: -50% 0;
+  animation: open 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+/* 놓친 손바닥의 붉은 기운. 두 손바닥 가운데만 칠한다 */
+.sting {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 18% 16% at 26% 58%,
+      color-mix(in srgb, var(--danger) 55%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 18% 16% at 74% 58%,
+      color-mix(in srgb, var(--danger) 55%, transparent),
+      transparent
+    );
+  mix-blend-mode: multiply;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  animation: fade 400ms ease-out both;
+}
+
+/* 화면 아래에는 조작 안내와 혼잣말이 있어서 위쪽 가운데에 둔다 */
+.help {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--game-bg) 70%, transparent);
+  color: var(--game-ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@keyframes hover {
+  to {
+    margin-top: 2px;
+  }
+}
+
+@keyframes flap {
+  to {
+    opacity: 0.4;
+    transform: scaleX(0.55);
+  }
+}
+
+@keyframes in-left {
+  from {
+    translate: -100vw 0;
+  }
+}
+
+@keyframes in-right {
+  from {
+    translate: 100vw 0;
+  }
+}
+
+@keyframes press {
+  30% {
+    scale: 0.97;
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bug,
+  .wing {
+    animation: none;
+  }
+}
