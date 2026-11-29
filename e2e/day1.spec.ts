@@ -81,6 +81,13 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await press(page.locator('#btn_interview_install'))
   await expect(page.locator('#btn_interview_join')).toBeVisible({ timeout: 10_000 })
   await press(page.locator('#btn_interview_join'))
+  // 면접관의 말이 끝나는 세 자리에서 대답을 골라야 다음으로 넘어간다
+  for (let i = 0; i < 3; i++) {
+    const answer = page.locator('#btn_interview_answer_1')
+    await expect(answer).toBeVisible({ timeout: 30_000 })
+    await press(answer)
+    await expect(answer).toBeHidden()
+  }
 
   // 장면 6: 그날 오후, 최종 합격 메일의 버튼으로 내 노트북에 업무 프로그램을 설치한다
   await expect(page.getByText("메일의 '업무 환경 설치하기'를 눌러 설치하세요.")).toBeVisible({

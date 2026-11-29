@@ -1,0 +1,37 @@
+/* 면접관 영상과, 대답을 기다릴 때 그 위에 겹치는 듣는 모습 */
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 대답 고르기. 영상 아래쪽 가운데에 세로로 놓는다 */
+.answers {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  display: grid;
+  gap: 8px;
+  width: min(80%, 560px);
+  transform: translateX(-50%);
+}
+
+.answer {
+  padding: 10px 16px;
+  border: 1px solid var(--web-muted);
+  border-radius: var(--web-radius);
+  background: var(--game-bg);
+  color: var(--game-ink);
+  font: inherit;
+  font-size: var(--web-text-body);
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.answer:hover,
+.answer:focus-visible {
+  border-color: var(--game-ink);
+}
