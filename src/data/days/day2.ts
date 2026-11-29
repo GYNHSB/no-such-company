@@ -4,6 +4,7 @@
 import { laptopSignal } from '@/engine/laptopSignal'
 import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
+import { phoneUnlock } from '@/engine/phoneUnlock'
 import { SUSPICION } from '../rules'
 import type { DayScript, Message } from '../types'
 
@@ -74,6 +75,8 @@ export const day2: DayScript = {
           lines: ['출근 3주 차.', '아침에 일어나는 게 싫지 않다.', '현관에 뭔가 떨어져 있다.'],
         },
         { type: 'goal', text: '현관의 우편물을 확인하세요.' },
+        // 휴대폰에 블라블라 앱이 생긴다(#142의 지킬 것: 2일차 시작). 4일차 장면 4에서 쓴다
+        { type: 'flag', key: phoneUnlock('blabla'), value: true },
         { type: 'laptop', screen: 'work' },
         // 우편(channel: post)이 도착해 있어야 현관 바닥에 우편물이 보인다
         {

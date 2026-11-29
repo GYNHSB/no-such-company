@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import { phoneSignal } from '@/engine/phoneSignal'
+import {
+  choose,
+  newStory,
+  runLater,
+  signal,
+  startDay,
+  submitSentence,
+  type Step,
+} from '@/engine/story'
+import { SUSPICION } from '../rules'
+import type { DayScript } from '../types'
+import { day4 } from './day4'
+import { GIVEN } from './given'
+
+/** 타이머를 기다린 셈 치고 later에 쌓인 사건을 모두 실행한다 */
+function flush(step: Step, script: DayScript): Step {
+  let { state } = step
+  const queue = [...step.later]
+  while (queue.length) {
+    const next = runLater(state, script, queue.shift()!.eventId)
+    state = next.state
+    queue.push(...next.later)
+  }
+  return { state, later: [] }
+}
+const press = (step: Step, objectId: string) =>
+  flush(signal(step.state, day4, { type: 'interact', objectId }), day4)
+const pick = (step: Step, choiceId: string) => flush(choose(step.state, day4, choiceId), day4)
+const start = () => flush(startDay(newStory(), day4), day4)
+
+/** 음성 요청에 voice로, 영상 요청에 video로 답하며 4일차를 끝까지 간다 */
+function play(voice: string, video: string): Step {
+  let step = press(start(), 'interact_laptop')
+  step = pick(step, voice)
+  step = press(step, phoneSignal.endVideo('interview_recording'))
+  step = press(step, phoneSignal.seePhoto('sns_handwriting', 2))
+  step = press(step, phoneSignal.readPost('blabla_hanbit'))
+  step = press(step, phoneSignal.read('d4-sms-victim-1'))
+  return pick(step, video)
+}
+
+describe('4일차', () => {
+  it('요청을 미루며 끝까지 가면 넘김 기록 없이 하루가 끝난다', () => {
+    const s = play('d4_voice_later', 'd4_video_later').state
+    expect(s.fired).toEqual(day4.events.map((e) => e.id))
+    expect(s.evidence).toEqual(day4.evidence.map((c) => c.id))
+    expect(s.messages.map((m) => m.id)).toEqual([
+      'm_d4_morning',
+      'm_d4_voice',
+      'd4-sms-victim-1',
+      'd4-sms-victim-2',
+      'd4-sms-victim-3',
+      'm_d4_face_again',
+    ])
+    expect(s.flags[GIVEN.voice]).toBeUndefined()
+    expect(s.flags[GIVEN.video]).toBeUndefined()
+    expect(s.suspicion).toBe(
+      SUSPICION.start + SUSPICION.delta.taskDone + 2 * SUSPICION.delta.taskPostponed,
+    )
+    expect(s.dayOver).toBe(true)
+  })
+
+  it('요청에 응하면 목소리와 얼굴 영상의 넘김 기록이 남는다', () => {
+    const s = play('d4_voice_yes', 'd4_video_yes').state
+    expect(s.flags[GIVEN.voice]).toBe(true)
+    expect(s.flags[GIVEN.video]).toBe(true)
+    expect(s.said.at(-1)).toBe('이 얼굴이 또 어디에 쓰일지 알면서.')
+    expect(s.dayOver).toBe(true)
+  })
+
+  it('순서를 건너뛰어 휴대폰부터 보면 넘어가지 않는다', () => {
+    const step = press(press(start(), 'interact_laptop'), phoneSignal.readPost('blabla_daon'))
+    expect(step.state.evidence).toEqual([])
+  })
+
+  it('빈칸 문장 두 개는 SNS 게시물과 블라블라 게시글로 맞춘다', () => {
+    let s = play('d4_voice_later', 'd4_video_later').state
+    s = submitSentence(s, day4, 's4_praise', ['my_sns_post']).state
+    s = submitSentence(s, day4, 's4_others', ['blabla_posts']).state
+    expect(s.solved).toEqual(['s4_praise', 's4_others'])
+  })
+})
