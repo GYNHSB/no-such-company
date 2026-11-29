@@ -84,7 +84,7 @@ export const day1: DayScript = {
       trigger: { type: 'interact', objectId: 'interact_laptop', after: 'd1_wake' },
       note: '메일함 탭을 누르거나 취업 사이트 탭을 닫으면 메일함으로 넘어간다',
       hint: '책상으로 가서 노트북에 커서를 올리고 클릭해 보세요.',
-      effects: [{ type: 'monologue', lines: ['서류 탈락. 서류 탈락. 서류 탈락.'] }],
+      effects: [{ type: 'monologue', lines: ['불합격. 불합격. 불합격.'] }],
     },
     {
       id: 'd1_rejections',

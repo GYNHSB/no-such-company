@@ -82,7 +82,7 @@ const WHEN = [
   '3개월 전',
 ]
 
-/** 서류 탈락 53건. 위에서부터 최근 지원 순 */
+/** 불합격 53건. 위에서부터 최근 지원 순 */
 export const SAMPLE_APPLICATIONS: readonly Application[] = COMPANIES.map((company, i) => ({
   id: `a${String(i + 1).padStart(2, '0')}`,
   company,
@@ -90,82 +90,218 @@ export const SAMPLE_APPLICATIONS: readonly Application[] = COMPANIES.map((compan
   appliedAt: WHEN[Math.min(WHEN.length - 1, Math.floor(i / 5))] as string,
 }))
 
-/** 채용 공고 탭. 모레온은 넣지 않는다(주인공은 모레온에 지원한 기억이 없다) */
-export const SAMPLE_POSTINGS: readonly Posting[] = [
+/** 공고 한 건의 뼈대. 나머지(사진, 보상금, 태그, 상세)는 아래에서 채운다 */
+type Seed = [company: string, role: string, career: string, place: string, due: string]
+
+const SEEDS: readonly Seed[] = [
+  ['봄결스튜디오', '브랜드 디자이너', '신입·경력 3년', '서울 마포구', 'D-3'],
+  ['해든컴퍼니', 'UX/UI 디자이너', '경력 2년 이상', '서울 성동구', 'D-5'],
+  ['소리결미디어', '콘텐츠 디자이너 (계약직 6개월)', '신입 가능', '경기 성남시', 'D-7'],
+  ['나무결그래픽스', '편집 디자이너', '신입', '서울 중구', 'D-9'],
+  ['별빛나래랩', '그래픽 디자이너 (인턴)', '신입', '서울 강남구', '상시'],
+  ['맑은샘상회', '패키지 디자이너', '경력 1-3년', '서울 종로구', 'D-2'],
+  ['새싹브랜딩', 'BX 디자이너', '신입·경력 2년', '서울 용산구', 'D-12'],
+  ['단비러닝', '교육 콘텐츠 디자이너', '경력 무관', '경기 고양시', '상시'],
+  ['여름결디자인', '그래픽 디자이너', '신입', '서울 서대문구', 'D-14'],
+  ['동틀녘스튜디오', '브랜드 디자이너 (주니어)', '경력 1년 이상', '서울 영등포구', 'D-6'],
+  ['모래톱컴퍼니', 'UX/UI 디자이너 (신입)', '신입', '경기 수원시', 'D-20'],
+  ['하늘다리미디어', '콘텐츠 디자이너', '경력 2-4년', '서울 구로구', 'D-4'],
+  ['잎새그래픽', '편집 디자이너 (단행본)', '경력 무관', '경기 파주시', '상시'],
+  ['숲마루랩', '패키지 디자이너 (식품)', '신입 가능', '인천 연수구', 'D-10'],
+  ['고요커뮤니케이션', 'BX 디자이너 (시니어)', '경력 5년 이상', '서울 강남구', 'D-8'],
+  ['이슬빛스튜디오', '그래픽 디자이너 (행사·전시)', '신입·경력 2년', '서울 성북구', 'D-16'],
+  ['너울디자인랩', 'UX/UI 디자이너', '경력 3년 이상', '서울 송파구', 'D-11'],
+  ['참새방앗간', '브랜드 디자이너', '신입', '부산 해운대구', 'D-18'],
+  ['구름한점미디어', '영상 콘텐츠 디자이너', '경력 1-3년', '서울 마포구', 'D-13'],
+  ['돌담상회', '패키지 디자이너', '경력 무관', '제주 제주시', '상시'],
+  ['새벽길스튜디오', '편집 디자이너 (잡지)', '경력 2년 이상', '서울 종로구', 'D-15'],
+  ['한뼘브랜딩', 'BX 디자이너', '신입 가능', '대전 유성구', 'D-21'],
+  ['물안개그래픽스', '그래픽 디자이너', '경력 1년 이상', '서울 금천구', 'D-17'],
+  ['다정한연구소', '교육 콘텐츠 디자이너 (계약직)', '신입', '경기 안양시', 'D-19'],
+]
+
+/** 공고에 차례대로 돌려 쓰는 사진. 밝은 낮 사진 두 장을 맨 앞에 두어 목록의 첫 줄에 오게 한다 */
+const PHOTOS = [
+  'jobsite_office_day.webp',
+  'jobsite_meeting_room_day.webp',
+  'jobsite_office_night.webp',
+  'jobsite_whiteboard_night.webp',
+  'jobsite_meeting_night.webp',
+  'jobsite_desk_night.webp',
+  'jobsite_lounge_talk_night.webp',
+  'jobsite_lounge_night.webp',
+]
+
+/** 목록의 칩(JobBoard.tsx의 TAGS)과 같은 글이어야 걸러진다 */
+const TAG_SETS: readonly (readonly string[])[] = [
+  ['신입 가능', '응답률 높은 기업', '50인 이하'],
+  ['재택 가능', '연봉 정보 공개', '유연 근무'],
+  ['신입 가능', '식대 지원'],
+  ['50인 이하', '퇴사율 5% 이하', '식대 지원'],
+  ['신입 가능', '대규모 채용 중', '보너스'],
+  ['응답률 높은 기업', '연봉 정보 공개', '보너스'],
+  ['누적 투자 100억 이상', '유연 근무', '재택 가능'],
+  ['신입 가능', '재택 가능', '50인 이하'],
+]
+
+const REWARDS = [1000000, 500000, 0, 1000000, 0, 2000000, 500000, 1000000]
+
+/** 포지션 이름에 든 말로 고르는 상세 내용. 맨 앞에서부터 처음 맞는 것을 쓴다 */
+const DETAILS: readonly {
+  keys: string[]
+  tasks: string[]
+  requirements: string[]
+  preferred: string[]
+}[] = [
   {
-    id: 'p1',
-    company: '봄결스튜디오',
-    role: '브랜드 디자이너',
-    career: '신입·경력 3년',
-    place: '서울 마포구',
-    due: 'D-3',
+    keys: ['브랜드', 'BX'],
+    tasks: [
+      '브랜드 아이덴티티(로고, 색, 글자) 기획과 디자인',
+      '포장, 인쇄물, 공간 그래픽 등 브랜드가 닿는 곳의 디자인',
+      '브랜드 가이드 문서 작성과 관리',
+    ],
+    requirements: [
+      '브랜드 디자인 작업물이 담긴 포트폴리오',
+      '일러스트레이터, 포토샵, 인디자인을 다룰 수 있는 분',
+      '의도를 글과 말로 설명할 수 있는 분',
+    ],
+    preferred: ['인쇄 감리 경험', '작은 가게나 지역 브랜드와 일해 본 경험'],
   },
   {
-    id: 'p2',
-    company: '해든컴퍼니',
-    role: 'UX/UI 디자이너',
-    career: '경력 2년 이상',
-    place: '서울 성동구',
-    due: 'D-5',
+    keys: ['UX', 'UI'],
+    tasks: [
+      '웹과 모바일 서비스의 화면 설계와 디자인',
+      '디자인 시스템(색, 글자, 부품) 관리',
+      '사용성 테스트 결과를 반영한 개선',
+    ],
+    requirements: [
+      '서비스 화면을 처음부터 끝까지 디자인해 본 경험',
+      '피그마를 다룰 수 있는 분',
+      '개발자와 함께 일하는 것이 익숙한 분',
+    ],
+    preferred: ['프로토타입 제작 경험', '접근성을 고려한 디자인 경험'],
   },
   {
-    id: 'p3',
-    company: '소리결미디어',
-    role: '콘텐츠 디자이너 (계약직 6개월)',
-    career: '신입 가능',
-    place: '경기 성남시',
-    due: 'D-7',
+    keys: ['편집'],
+    tasks: [
+      '단행본과 잡지의 표지, 본문 디자인',
+      '원고에 맞는 판형과 글자 설계',
+      '인쇄소와 제작 일정 조율',
+    ],
+    requirements: [
+      '인디자인으로 책 한 권을 끝까지 만든 경험',
+      '글자와 여백을 꼼꼼히 다루는 분',
+      '교정지를 읽고 고칠 수 있는 분',
+    ],
+    preferred: ['독립 출판 경험', '종이와 후가공에 대한 이해'],
   },
   {
-    id: 'p4',
-    company: '나무결그래픽스',
-    role: '편집 디자이너',
-    career: '신입',
-    place: '서울 중구',
-    due: 'D-9',
+    keys: ['패키지'],
+    tasks: [
+      '제품 포장(상자, 라벨, 봉투) 디자인',
+      '전개도 작성과 목업 제작',
+      '제작 업체와 견본 확인',
+    ],
+    requirements: [
+      '포장 디자인 작업물이 담긴 포트폴리오',
+      '일러스트레이터로 전개도를 그릴 수 있는 분',
+      '재질과 인쇄 방식의 차이를 아는 분',
+    ],
+    preferred: ['식품 표시 사항에 대한 이해', '사진 촬영과 보정 경험'],
   },
   {
-    id: 'p5',
-    company: '별빛나래랩',
-    role: '그래픽 디자이너 (인턴)',
-    career: '신입',
-    place: '서울 강남구',
-    due: '상시',
+    keys: ['콘텐츠'],
+    tasks: [
+      'SNS와 누리집에 올릴 이미지, 카드 뉴스 제작',
+      '행사와 캠페인에 쓰는 그래픽 제작',
+      '콘텐츠 반응을 보고 다음 기획에 반영',
+    ],
+    requirements: [
+      '콘텐츠 디자인 작업물이 담긴 포트폴리오',
+      '포토샵과 일러스트레이터를 다룰 수 있는 분',
+      '정해진 일정 안에 여러 건을 처리할 수 있는 분',
+    ],
+    preferred: ['짧은 영상 편집 경험', '글을 직접 쓰는 것을 좋아하는 분'],
   },
   {
-    id: 'p6',
-    company: '맑은샘상회',
-    role: '패키지 디자이너',
-    career: '경력 1-3년',
-    place: '서울 종로구',
-    due: 'D-2',
-  },
-  {
-    id: 'p7',
-    company: '새싹브랜딩',
-    role: 'BX 디자이너',
-    career: '신입·경력 2년',
-    place: '서울 용산구',
-    due: 'D-12',
-  },
-  {
-    id: 'p8',
-    company: '단비러닝',
-    role: '교육 콘텐츠 디자이너',
-    career: '경력 무관',
-    place: '경기 고양시',
-    due: '상시',
+    keys: [],
+    tasks: [
+      '포스터, 리플릿, 배너 등 인쇄물과 화면용 그래픽 디자인',
+      '행사와 전시에 쓰는 안내물 디자인',
+      '사진과 일러스트를 고르고 다듬는 일',
+    ],
+    requirements: [
+      '그래픽 디자인 작업물이 담긴 포트폴리오',
+      '일러스트레이터와 포토샵을 다룰 수 있는 분',
+      '피드백을 받아 빠르게 고칠 수 있는 분',
+    ],
+    preferred: ['손으로 그린 그림이나 글씨를 쓰는 작업 경험', '인쇄 감리 경험'],
   },
 ]
+
+const BENEFITS = [
+  '점심 식대 지원',
+  '한 달에 한 번 재택 근무 주간',
+  '도서와 강의 구입비 지원',
+  '생일 반차',
+]
+const STAFF = ['8명', '14명', '23명', '37명', '52명', '120명']
+const STREETS = [
+  '새길로 12',
+  '물결로 48',
+  '느티나무길 7',
+  '해맞이로 103',
+  '돌다리길 21',
+  '바람길 5',
+]
+
+/** 채용 공고 탭. 모레온은 넣지 않는다(주인공은 모레온에 지원한 기억이 없다) */
+export const SAMPLE_POSTINGS: readonly Posting[] = SEEDS.map(
+  ([company, role, career, place, due], i) => {
+    const kind = DETAILS.find(
+      (d) => d.keys.length === 0 || d.keys.some((key) => role.includes(key)),
+    )!
+    const reward = REWARDS[i % REWARDS.length]
+    return {
+      id: `p${i + 1}`,
+      company,
+      role,
+      career,
+      place,
+      due,
+      photo: PHOTOS[i % PHOTOS.length],
+      ...(reward ? { reward } : {}),
+      tags: TAG_SETS[i % TAG_SETS.length],
+      ...(i % 3 === 0 ? { badge: '응답률 매우 높음' } : {}),
+      detail: {
+        // 지어낸 주소다
+        address: `${place} ${STREETS[i % STREETS.length]}, ${(i % 6) + 2}층`,
+        about: `${place.split(' ')[1] ?? place}에서 일하는 디자인 팀`,
+        staff: STAFF[i % STAFF.length] as string,
+        founded: `${2014 + (i % 9)}년`,
+        intro: `${company}에서 함께 일할 ${role.replace(/ \(.+\)$/, '')}를 찾고 있어요. 작은 팀이라 맡은 일을 처음부터 끝까지 볼 수 있어요.`,
+        tasks: kind.tasks,
+        requirements: kind.requirements,
+        preferred: kind.preferred,
+        benefits: BENEFITS,
+      },
+    }
+  },
+)
 
 /**
  * 내 포트폴리오 탭. 4일차 "포트폴리오 세 번째 장에는 이런 게 없다"와 맞도록
  * 세 번째 장에는 손글씨 메뉴판·안내문 사진을 넣지 않는다.
  */
 export const SAMPLE_PORTFOLIO: readonly PortfolioPage[] = [
-  { no: 1, title: '동네 빵집 브랜드 리뉴얼', kind: '로고, 포장지' },
-  { no: 2, title: '구립 도서관 안내 표지판', kind: '사인 시스템' },
-  { no: 3, title: '청년 창업 박람회 포스터', kind: '포스터 3종' },
-  { no: 4, title: '반찬 가게 모바일 주문 화면', kind: '앱 화면 12장' },
-  { no: 5, title: '독립 출판 시집 표지', kind: '표지, 내지' },
+  { no: 1, title: '동네 빵집 브랜드 리뉴얼', kind: '로고, 포장지', image: 'portfolio_bakery.svg' },
+  { no: 2, title: '구립 도서관 안내 표지판', kind: '사인 시스템', image: 'portfolio_library.svg' },
+  { no: 3, title: '청년 창업 박람회 포스터', kind: '포스터 3종', image: 'portfolio_fair.svg' },
+  {
+    no: 4,
+    title: '반찬 가게 모바일 주문 화면',
+    kind: '앱 화면 12장',
+    image: 'portfolio_banchan.svg',
+  },
+  { no: 5, title: '독립 출판 시집 표지', kind: '표지, 내지', image: 'portfolio_poetry.svg' },
 ]
