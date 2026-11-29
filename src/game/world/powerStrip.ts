@@ -17,7 +17,8 @@ export const STRIP: Vec3 = [-1.82, 0, 1.75]
 const GAP = 0.1
 const SOCKET_Y = 0.037
 /** 전선의 굵기(반지름) */
-export const CABLE_RADIUS = 0.0045
+// 지름 6mm. 실제 전원선쯤의 굵기다(휴대폰 충전기 선은 이것의 0.6배)
+export const CABLE_RADIUS = 0.003
 /** 바닥과 책상 윗면에 누운 전선의 가운데 높이 */
 const FLOOR_Y = CABLE_RADIUS + 0.001
 const DESK_Y = 0.745 + CABLE_RADIUS
@@ -76,7 +77,11 @@ const ON_DESK: Partial<Record<PlugId, [number, number][]>> = {
     [-0.8, 0.207],
     [-0.735, 0.3],
     [-0.735, 0.55],
-    [-0.862, 0.64],
+    [-0.76, 0.7],
+    [-0.83, 0.775],
+    // 휴대폰(DeskPhone, 가운데 (-0.92, 0.64), 17도 돌아가 있음)의 아래쪽 끝으로 길이 방향을 따라 들어간다
+    [-0.883, 0.76],
+    [-0.898, 0.714],
   ],
 }
 const DESK_IDS = Object.keys(ON_DESK)
@@ -126,7 +131,13 @@ export const ropeBoxes = (strip: PropSpot = STRIP_HOME): Box[] => {
   const [x, , z] = propPoint(strip, [0, 0, -0.02])
   return [
     { min: [-3, -1, -9], max: [-1.986, 3, 9] },
-    { min: [x - 0.031, 0, z - 0.35], max: [x + 0.031, 0.04, z + 0.35], turn: strip.turn },
+    {
+      min: [x - 0.031, 0, z - 0.35],
+      max: [x + 0.031, 0.04, z + 0.35],
+      turn: strip.turn,
+      // 선이 멀티탭 위에 걸쳐 구멍을 가리지 않게 옆으로 미끄러져 내려온다
+      slippery: true,
+    },
   ]
 }
 

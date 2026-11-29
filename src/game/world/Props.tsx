@@ -61,7 +61,7 @@ const velcro = new MeshBasicMaterial({ color: '#2f3f6e', side: DoubleSide })
 const shade = new MeshBasicMaterial({
   color: '#000000',
   transparent: true,
-  opacity: 0.3,
+  opacity: 0.2,
   depthWrite: false,
 })
 
@@ -88,17 +88,18 @@ function cableGeometry(points: Vector3[], thin = false) {
   const curve = new CatmullRomCurve3(points, false, 'centripetal')
   // 휴대폰 충전기 선은 다른 선보다 가늘다
   const radius = thin ? CABLE_RADIUS * 0.6 : CABLE_RADIUS
-  const tube = new TubeGeometry(curve, Math.ceil(curve.getLength() * 90), radius, 8)
+  const tube = new TubeGeometry(curve, Math.ceil(curve.getLength() * 170), radius, 10)
   relight(tube, NO_TURN)
   return tube
 }
 
 /** 전선이 바닥이나 책상에 누운 곳 아래에 까는 납작한 그림자 띠 */
-function shadowGeometry(paths: Vector3[][]) {
+function shadowGeometry(paths: { points: Vector3[]; thin?: boolean }[]) {
   const positions: number[] = []
   const side = new Vector3()
-  const half = CABLE_RADIUS * 2.4
-  for (const points of paths) {
+  for (const { points, thin } of paths) {
+    // 선보다 조금만 넓게 깐다. 넓으면 선 옆으로 삐져나와 테두리처럼 보인다
+    const half = (thin ? CABLE_RADIUS * 0.6 : CABLE_RADIUS) * 1.45
     const curve = new CatmullRomCurve3(points, false, 'centripetal')
     const samples = curve.getSpacedPoints(Math.ceil(curve.getLength() * 60))
     for (let i = 0; i + 1 < samples.length; i++) {
@@ -267,12 +268,14 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
         ? null
         : [...ropes[i], ...deskRise(id)].map((p) => new Vector3(...p)),
     )
-    const drawn = paths.filter((path) => path !== null)
+    const drawn = paths.flatMap((points, i) =>
+      points ? [{ points, thin: PLUG_IDS[i] === 'phone' }] : [],
+    )
     const wall = ropes[WALL_INDEX].map((p) => new Vector3(...p))
     return {
       tubes: paths.map((path, i) => path && cableGeometry(path, PLUG_IDS[i] === 'phone')),
       wall: cableGeometry(wall),
-      shadow: shadowGeometry([...drawn, wall]),
+      shadow: shadowGeometry([...drawn, { points: wall }]),
     }
   }, [ropes, carrying])
   useEffect(

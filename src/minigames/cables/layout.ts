@@ -14,7 +14,17 @@ import {
   type PropSpots,
 } from '@/game/world/powerStrip'
 import type { PropSpot } from '@/stores/gameStore'
-import { pointsOf, ropeOf, SEG, settle, tangle, type Rope, type Tie, type Vec3 } from './rope'
+import {
+  PLUG_REST,
+  pointsOf,
+  ropeOf,
+  SEG,
+  settle,
+  tangle,
+  type Rope,
+  type Tie,
+  type Vec3,
+} from './rope'
 
 /** 저장해 두는 줄의 모양. 줄 이름(플러그 이름과 'wall')마다 마디의 자리를 x, y, z 차례로 0.1mm까지 적는다 */
 export type SavedCables = Partial<Record<string, number[]>>
@@ -29,6 +39,9 @@ const LENGTHS = [...PLUG_IDS.map((id) => ROPE_LENGTH[id]), WALL_LENGTH]
 export const radiusOf = (id: PlugId) =>
   WHITE_CABLES.includes(id) ? CABLE_RADIUS * 0.6 : CABLE_RADIUS
 const radii = [...PLUG_IDS.map(radiusOf), CABLE_RADIUS]
+
+/** 뽑힌 플러그가 멀티탭에서 떨어져 놓이는 거리(m). 선이 나오던 자리에서 멀티탭 바깥쪽으로 */
+const DROP = 0.07
 
 /** 처음 상태의 구멍: 플러그는 PLUG_IDS 차례대로 꽂혀 있다 */
 export const HOME_SOCKETS: Record<string, number> = Object.fromEntries(
@@ -88,7 +101,23 @@ export function buildRopes(
       flat && flat.length === count * 3
         ? Array.from({ length: count }, (_, n) => [flat[n * 3], flat[n * 3 + 1], flat[n * 3 + 2]])
         : homeTangle()[i]
-    return ropeOf(points, radii[i], ends[i].start, ends[i].end)
+    const rope = ropeOf(points, radii[i], ends[i].start, ends[i].end)
+    // 방금 뽑힌 플러그(첫 마디가 아직 꽂혀 있던 자리에 있다)는 멀티탭 앞 바닥으로 옮겨 놓는다.
+    // 그대로 두면 멀티탭 위로 떨어져 몸통에 박힌다
+    const id = PLUG_IDS[i]
+    if (id && pulled.includes(id)) {
+      const was = ropeEnds(id, sockets[id] ?? i, spots, strip).start!
+      if (Math.hypot(rope.p[0] - was[0], rope.p[1] - was[1], rope.p[2] - was[2]) < 0.02) {
+        const out = DROP + 0.02 * (i % 2)
+        rope.p.set([
+          was[0] + out * Math.cos(strip.turn),
+          PLUG_REST,
+          was[2] - out * Math.sin(strip.turn),
+        ])
+        rope.q.set(rope.p.subarray(0, 3))
+      }
+    }
+    return rope
   })
   settle(ropes, ropeBoxes(strip), 300, ties)
   return ropes

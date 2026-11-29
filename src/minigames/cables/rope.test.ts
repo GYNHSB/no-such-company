@@ -139,6 +139,22 @@ describe('방의 전선 여섯 가닥', () => {
     expect(router.p[1]).toBeLessThan(0.03)
   })
 
+  it('방에서 뽑은 플러그와 그 선은 멀티탭 위에 걸쳐 있지 않다', () => {
+    const pulled = buildRopes(saveOf(ropes), HOME_SOCKETS, ['router', 'fan'], {})
+    const [strip] = ropeBoxes().filter((box) => box.slippery)
+    for (const id of ['router', 'fan'] as const) {
+      const rope = pulled[PLUG_IDS.indexOf(id)]
+      for (let n = 0; n < rope.n; n++) {
+        const over =
+          rope.p[n * 3] > strip.min[0] &&
+          rope.p[n * 3] < strip.max[0] &&
+          rope.p[n * 3 + 2] > strip.min[2] &&
+          rope.p[n * 3 + 2] < strip.max[2]
+        expect(over).toBe(false)
+      }
+    }
+  })
+
   it('한 마디를 잡아 들어 올리면 그 마디가 손을 따라오고 줄은 늘어나지 않는다', () => {
     const lifted = buildRopes(saveOf(ropes), HOME_SOCKETS, [], {})
     const k = PLUG_IDS.indexOf('fan')
