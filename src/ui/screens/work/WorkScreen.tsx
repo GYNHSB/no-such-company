@@ -6,7 +6,7 @@ import { PROOFREAD_LABEL, PROOFREADS, fixTypo } from './proofread'
 import { WorkChannelView } from './WorkChannelView'
 import { WorkContractSign } from './WorkContractSign'
 import { WorkFileComposer } from './WorkFileComposer'
-import { WorkMailbox } from './WorkMailbox'
+import { WorkMailbox, type Mail } from './WorkMailbox'
 import { WorkMessenger } from './WorkMessenger'
 import { DM_LEAD_ID, MAIL_ID, WORK_NAV } from './workNav'
 import { WorkProofread } from './WorkProofread'
@@ -18,6 +18,8 @@ interface Props {
   /** 팀장에게 받은 메신저 메시지. 도착한 순서대로 */
   messages: readonly Message[]
   playerName: string
+  /** 모레온 워크의 받은 메일함에 보일 메일. 새 메일이 위 */
+  mails?: readonly Mail[]
   /** 입사 서류를 보냈는지 */
   docsSent: boolean
   /** 근로 계약서에 서명해 보냈는지 */
@@ -52,6 +54,7 @@ export function WorkScreen({
   info,
   messages,
   playerName,
+  mails = [],
   docsSent,
   contractSigned,
   videoSent,
@@ -102,7 +105,7 @@ export function WorkScreen({
   return (
     <WorkShell selectedId={selectedId} onSelect={setSelectedId}>
       {selectedId === MAIL_ID ? (
-        <WorkMailbox mails={[]} playerName={playerName} />
+        <WorkMailbox mails={mails} playerName={playerName} />
       ) : selectedId === DM_LEAD_ID ? (
         <WorkMessenger
           name="김아영 팀장"

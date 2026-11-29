@@ -108,6 +108,8 @@ export function effectText(effect: Effect, cards: readonly EvidenceCard[]): stri
       return `혼잣말 ${effect.lines.length}줄 · "${brief(effect.lines[0] ?? '')}"`
     case 'dateCard':
       return `날짜 카드 · "${effect.text}"`
+    case 'ending':
+      return effect.ending ? `엔딩 · ${effect.ending}` : '엔딩 · 기록을 보고 판정'
     case 'night':
       return effect.on ? '밤이 됨' : '낮이 됨'
     case 'laptop':
