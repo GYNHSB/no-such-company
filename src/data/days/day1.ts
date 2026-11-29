@@ -279,7 +279,7 @@ export const day1: DayScript = {
       ],
     },
 
-    // 장면 7. 입사 서류
+    // 장면 7. 입사 서류와 근로 계약서. 서류를 보낸 뒤 계약서에 직접 서명해 보낸다. 게임에서 처음 하는 "사인"이다
     {
       id: 'd1_documents',
       trigger: { type: 'afterEvent', eventId: 'd1_work_laptop', delaySec: 8 },
@@ -309,11 +309,41 @@ export const day1: DayScript = {
       hint: '메신저에서 팀장이 요청한 서류를 골라 보내 보세요.',
       effects: [{ type: 'flag', key: 'submittedDocuments', value: true }],
     },
+    {
+      id: 'd1_contract',
+      trigger: { type: 'afterEvent', eventId: 'd1_documents_sent', delaySec: 2 },
+      effects: [
+        {
+          type: 'message',
+          message: fromLead(
+            'm_contract',
+            '14:03',
+            '근로 계약서도 같이 보내 드려요. 읽어 보시고 아래에 사인해 주세요 :)',
+          ),
+        },
+        {
+          type: 'monologue',
+          lines: [
+            '근로 계약서.',
+            '6년 만에 처음 서명하는 계약서다.',
+            '내 이름 석 자가 이렇게 반가울 줄이야.',
+          ],
+        },
+        { type: 'goal', text: '근로 계약서에 서명해 보내세요.' },
+      ],
+    },
+    {
+      id: 'd1_contract_signed',
+      trigger: { type: 'interact', objectId: 'btn_work_contract_send', after: 'd1_contract' },
+      note: '이야기상 반드시 서명한다. 공범 조건 아님. 3일차 전자 서명 등록, 5일차 취임 승낙서로 이어지는 첫 서명',
+      hint: '메신저 아래 근로 계약서의 서명 칸에 마우스로 서명하고 서명 완료를 눌러 보세요.',
+      effects: [{ type: 'flag', key: 'signedContract', value: true }],
+    },
 
     // 장면 8. 얼굴 영상
     {
       id: 'd1_face_video',
-      trigger: { type: 'afterEvent', eventId: 'd1_documents_sent', delaySec: 3 },
+      trigger: { type: 'afterEvent', eventId: 'd1_contract_signed', delaySec: 3 },
       note: '이야기상 반드시 넘긴다. 공범 조건 아님',
       effects: [
         {
