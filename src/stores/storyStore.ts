@@ -5,11 +5,13 @@ import { day3 } from '@/data/days/day3'
 import { day4 } from '@/data/days/day4'
 import { day5 } from '@/data/days/day5'
 import { vanishEvent } from '@/data/days/vanish'
+import { SUSPICION } from '@/data/rules'
 import type { DayScript } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
 import { checkTransfer, type TransferCheck, type TransferRequest } from '@/engine/bank'
 import {
   LAST_SLEEP_SIGNAL,
+  affect,
   choose,
   closeDateCard,
   newStory,
@@ -23,7 +25,7 @@ import {
   type StoryState,
 } from '@/engine/story'
 import { dayLabel } from '@/ui/screens/common/dayLabel'
-import { useGameStore, type LaptopScreen } from './gameStore'
+import { playerSpot, useGameStore, type LaptopScreen } from './gameStore'
 import { showOnLaptop, useLaptopStore } from './laptopStore'
 import { useMonologueStore } from './monologueStore'
 import { PHONE_CHANNELS, usePhoneStore } from './phoneStore'
@@ -31,6 +33,9 @@ import { useStoryLog } from './storyLog'
 
 // 진행할 날의 대본을 차례대로 둔다. day2~5가 생기면 여기에 더하기만 하면 된다.
 const DAYS: DayScript[] = [day1, day2, day3, day4, day5]
+
+/** 웹캠 앞에서 휴대폰을 꺼냈을 때의 혼잣말. 들켰다는 것을 플레이어가 알게 한다. 대본에 없는 새 글이다 */
+const CAUGHT_LINE = '…웹캠 앞이다. 방금 그게 보였을까.'
 
 /** 다음 날이 있을 때, 하루가 끝난 뒤 화면 위 안내에 덧붙이는 말 */
 const SLEEP_HINT = '침대에 누워 하루를 마치세요.'
@@ -89,6 +94,8 @@ interface StoryStore {
   sleep: () => void
   /** 날짜 카드가 끝났을 때 */
   dateCardDone: () => void
+  /** 켜진 웹캠에 보이는 곳에서 휴대폰을 꺼냈을 때. 경계심이 오른다(대본 v1-3의 진행 규칙) */
+  caughtWithPhone: () => void
 }
 
 let timers: ReturnType<typeof setTimeout>[] = []
@@ -217,6 +224,18 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       set({ script: next, story: { ...story, dateCard: dayLabel(next.info) } })
       if (import.meta.env.DEV) useStoryLog.getState().add(`잠듦 → ${next.info.day}일차로`, [])
     },
+    caughtWithPhone: () => {
+      const before = get().story
+      // 날짜 카드가 떠서 날이 넘어가는 중에는 세지 않는다
+      if (before.day !== get().script.info.day || before.dateCard) return
+      apply(
+        affect(before, get().script, [
+          { type: 'suspicion', delta: SUSPICION.delta.phoneInWebcamView },
+          { type: 'monologue', lines: [CAUGHT_LINE] },
+        ]),
+      )
+      note('웹캠 앞에서 휴대폰을 꺼냄', before)
+    },
     dateCardDone: () => {
       const { story, script } = get()
       set({ story: closeDateCard(story) })
@@ -241,6 +260,8 @@ useGameStore.subscribe((s, prev) => {
   if (prev.view === 'laptop') {
     useStoryStore.getState().send({ type: 'interact', objectId: laptopSignal.leave() })
   }
+  // 켜진 웹캠에 보이는 곳에서 휴대폰을 꺼내면 들킨다. 침대나 현관 쪽에서는 보이지 않는다
+  if (s.view === 'phone' && playerSpot.watched) useStoryStore.getState().caughtWithPhone()
   const objectId = VIEW_OBJECT[s.view]
   if (objectId) useStoryStore.getState().send({ type: 'interact', objectId })
   // 침대에 누우면 잠든다. 하루가 끝난 뒤라면 다음 날로 넘어간다

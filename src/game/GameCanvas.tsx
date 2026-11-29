@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { RoomSounds } from '@/game/audio/RoomSounds'
+import { WebcamWatch } from '@/game/world/WebcamWatch'
 import { keyboardMap, PHONE_KEY, PICK_KEY } from '@/game/input/controls'
 import { useViewKeys } from '@/game/input/useViewKeys'
 import { InteractionRay } from '@/game/interaction/InteractionRay'
@@ -139,6 +140,7 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
                 onPick={pick}
               />
               <RoomSounds />
+              <WebcamWatch />
               {onLoad && <Loaded onLoad={onLoad} />}
             </Physics>
           </Suspense>

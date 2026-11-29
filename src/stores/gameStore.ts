@@ -69,6 +69,12 @@ interface GameState {
   setLaptopScreen: (screen: LaptopScreen) => void
 }
 
+/**
+ * 플레이어가 지금 서 있는 자리에 대해 3D 쪽이 매 프레임 적어 두는 값. 스토어 상태가 아니라서 바뀌어도 화면이 다시 그려지지 않는다.
+ * watched: 켜진 웹캠에 보이는 곳에 있는지(WebcamWatch가 적는다)
+ */
+export const playerSpot = { watched: false }
+
 export const useGameStore = create<GameState>()((set) => ({
   screen: 'title',
   view: 'room',
