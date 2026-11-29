@@ -1,0 +1,65 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+// 3D 화면 속 UI(drei Html)는 화면 밖으로 그려질 수 있어서 클릭 이벤트를 직접 보낸다
+const press = (target: Locator) => target.dispatchEvent('click')
+
+/** 앱이 쓰는 스토어를 그대로 가져온다(같은 모듈이어야 같은 상태다) */
+const store = (page: Page, file: string, run: string) =>
+  page.evaluate(
+    async ([f, body]) => {
+      const url = performance
+        .getEntriesByType('resource')
+        .map((r) => r.name)
+        .find((n) => n.includes(`/src/stores/${f}`))
+      const mod = await import(/* @vite-ignore */ url!)
+      new Function('m', body)(mod)
+    },
+    [file, run],
+  )
+
+/** 방을 걸어 물건을 누르는 대신 보는 것을 바꾼다 */
+const look = (page: Page, view: 'room' | 'laptop' | 'phone' | 'bed') =>
+  store(page, 'gameStore', `m.useGameStore.getState().openView('${view}')`)
+
+const guide = (page: Page, text: string, timeout = 40_000) =>
+  expect(page.getByText(text)).toBeVisible({ timeout })
+
+test('2일차를 처음부터 끝까지 플레이한다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '본편은 PC 브라우저 전용')
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+
+  await page.goto('/')
+  await expect(page.getByText('클릭하면 건너뛰어요')).toBeAttached()
+  await page.keyboard.press('Space')
+  await page.getByLabel('이름을 입력해 주세요.').fill('한결')
+  await page.getByRole('button', { name: '시작하기' }).click()
+  await guide(page, '책상 위 노트북을 확인하세요.')
+
+  // 1일차는 day1.spec.ts가 본다. 여기서는 1일차가 끝난 것으로 치고 침대에 누워 2일차로 넘어간다
+  await store(
+    page,
+    'storyStore',
+    `m.useStoryStore.setState((s) => ({ story: { ...s.story, dayOver: true } }))`,
+  )
+  await look(page, 'bed')
+
+  // 장면 1~3: 우편물 안내가 뜨고, 노트북에 앉으면 업무가 지나간다
+  await guide(page, '현관의 우편물을 확인하세요.')
+  await look(page, 'laptop')
+
+  // 장면 4: 모르는 계좌
+  await guide(page, '휴대폰 알림이 도착했습니다. 휴대폰을 확인하세요.')
+  await look(page, 'phone')
+  // 손이 숨 쉬듯 움직여서 클릭 이벤트를 직접 보낸다
+  await press(page.getByText('본인이 아니면 고객센터로', { exact: false }).first())
+
+  // 장면 5: 밤, 검색
+  await guide(page, "밤이 되었습니다. 안내문에 나온 '세움파트너스'를 노트북으로 검색해 보세요.")
+  await look(page, 'laptop')
+  await page.locator('#input_search_query').fill('세움파트너스')
+  await press(page.locator('#btn_search_submit'))
+  await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+  expect(errors).toEqual([])
+})
