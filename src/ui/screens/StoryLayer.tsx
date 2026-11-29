@@ -3,6 +3,7 @@ import { EXAMINE } from '@/data/examine'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { hintOf } from '@/engine/hint'
+import { awaitedObjects } from '@/engine/roomObjects'
 import { goalOf, useStoryStore } from '@/stores/storyStore'
 import { ChoiceMenu } from './common/ChoiceMenu'
 import { DateCard } from './common/DateCard'
@@ -29,8 +30,18 @@ const AIM_LABELS: Record<string, string> = {
   interact_router_plug: '공유기 전원 뽑기',
 }
 
-/** 커서 옆에 띄울 글. 할 일이 정해진 물건은 그 일을, 그 밖에 살펴볼 말이 있는 물건은 "공유기 살펴보기"처럼 보여 준다 */
-function aimLabelOf(id: string): string | undefined {
+/** 대본이 그 물건을 기다리는 동안에만 쓰는 글. 평소에는 살펴보는 물건이 그때는 다른 일을 한다 */
+const AWAITED_LABELS: Record<string, string> = {
+  // 5일차에 노트북이 지워질 때
+  interact_router: '공유기 전원 뽑기',
+}
+
+/**
+ * 커서 옆에 띄울 글. 할 일이 정해진 물건은 그 일을, 그 밖에 살펴볼 말이 있는 물건은 "공유기 살펴보기"처럼 보여 준다.
+ * awaited는 대본이 지금 기다리는 물건이다
+ */
+function aimLabelOf(id: string, awaited: readonly string[]): string | undefined {
+  if (awaited.includes(id) && AWAITED_LABELS[id]) return AWAITED_LABELS[id]
   if (AIM_LABELS[id]) return AIM_LABELS[id]
   return EXAMINE[id] ? `${EXAMINE[id].name} 살펴보기` : undefined
 }
@@ -98,7 +109,8 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
   const closeView = useGameStore((s) => s.closeView)
   /** 방을 걸어 다니거나 의자에 앉아 둘러보는 중인지. 이때 물건을 고르고 휴대폰을 꺼낼 수 있다 */
   const around = view === 'room' || view === 'seat'
-  const aimLabel = around && aim ? aimLabelOf(aim) : undefined
+  const script = useStoryStore((s) => s.script)
+  const aimLabel = around && aim ? aimLabelOf(aim, awaitedObjects(story, script)) : undefined
   const leaveLabel = LEAVE_LABELS[view]
   const line = useMonologueStore((s) => s.queue[0] ?? null)
   const next = useMonologueStore((s) => s.next)
