@@ -4,6 +4,7 @@ import { CHANNELS } from './channelScript'
 import { ONBOARDING_FILES, ONBOARDING_FOLDER } from './onboardingFiles'
 import { PROOFREAD_LABEL, PROOFREADS, fixTypo } from './proofread'
 import { WorkChannelView } from './WorkChannelView'
+import { WorkContractSign } from './WorkContractSign'
 import { WorkFileComposer } from './WorkFileComposer'
 import { WorkMailbox } from './WorkMailbox'
 import { WorkMessenger } from './WorkMessenger'
@@ -19,9 +20,11 @@ interface Props {
   playerName: string
   /** 입사 서류를 보냈는지 */
   docsSent: boolean
+  /** 근로 계약서에 서명해 보냈는지 */
+  contractSigned: boolean
   /** 본인 확인 영상을 보냈는지 */
   videoSent: boolean
-  /** 서류 보내기(`btn_work_send`), 영상 보내기(`btn_work_video_send`)를 눌렀을 때 그 버튼 id */
+  /** 서류 보내기(`btn_work_send`), 계약서 서명 보내기(`btn_work_contract_send`), 영상 보내기(`btn_work_video_send`)를 눌렀을 때 그 버튼 id */
   onPress: (buttonId: string) => void
 }
 
@@ -38,13 +41,22 @@ const DOCS_SENT = mine(
   '14:05',
   ONBOARDING_FILES.map((f) => `[${f.name}] ${f.kind} · ${f.size}`).join('\n'),
 )
+const CONTRACT_SENT = mine('m_sent_contract', '14:06', '[근로계약서_서명.pdf] PDF 문서 · 서명 완료')
 const VIDEO_SENT = mine('m_sent_video', '14:22', '[본인확인_영상.mp4] 동영상 · 0:15')
 
 /**
- * 본편의 모레온 워크. 1일차에 내 노트북에 설치한 업무 프로그램이다. 팀장 DM에서 입사 서류와 본인 확인 영상을 보내고 안내문을 검수한다.
+ * 본편의 모레온 워크. 1일차에 내 노트북에 설치한 업무 프로그램이다. 팀장 DM에서 입사 서류를 보내고, 근로 계약서에 서명하고, 본인 확인 영상을 보내고 안내문을 검수한다.
  * 메시지가 언제 오는지는 엔진이 정하고, 이 화면은 받은 것을 그리고 누른 버튼을 알리기만 한다.
  */
-export function WorkScreen({ info, messages, playerName, docsSent, videoSent, onPress }: Props) {
+export function WorkScreen({
+  info,
+  messages,
+  playerName,
+  docsSent,
+  contractSigned,
+  videoSent,
+  onPress,
+}: Props) {
   const [selectedId, setSelectedId] = useState(DM_LEAD_ID)
   const [proofreadDone, setProofreadDone] = useState<string[]>([])
   const [proofreading, setProofreading] = useState<{ id: string; sentence: string } | null>(null)
@@ -55,9 +67,11 @@ export function WorkScreen({ info, messages, playerName, docsSent, videoSent, on
     const after =
       m.id === 'm_docs' && docsSent
         ? [DOCS_SENT]
-        : m.id === 'm_face' && videoSent
-          ? [VIDEO_SENT]
-          : []
+        : m.id === 'm_contract' && contractSigned
+          ? [CONTRACT_SENT]
+          : m.id === 'm_face' && videoSent
+            ? [VIDEO_SENT]
+            : []
     return [{ ...m, body }, ...after]
   })
 
@@ -73,6 +87,8 @@ export function WorkScreen({ info, messages, playerName, docsSent, videoSent, on
     />
   ) : lastId === 'm_face' && !videoSent ? (
     <WorkVideoCapture onSend={() => onPress('btn_work_video_send')} />
+  ) : lastId === 'm_contract' && !contractSigned ? (
+    <WorkContractSign playerName={playerName} onSign={() => onPress('btn_work_contract_send')} />
   ) : lastId === 'm_docs' && !docsSent ? (
     <WorkFileComposer
       files={ONBOARDING_FILES}

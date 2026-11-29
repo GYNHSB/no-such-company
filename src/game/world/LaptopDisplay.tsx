@@ -203,6 +203,7 @@ function AppWindow({ screen }: { screen: AppScreen }) {
           playerName={name}
           // shortcut: 1일차 사건 id로 보냈는지 본다. 다른 날 서류·영상 요청이 생기면 엔진 기록(flag)으로 바꾼다
           docsSent={story.fired.includes('d1_documents_sent')}
+          contractSigned={story.fired.includes('d1_contract_signed')}
           videoSent={story.fired.includes('d1_first_work')}
           onPress={press}
         />

@@ -43,6 +43,7 @@ const DAY1_PRESSES = [
   'btn_workapp_install',
   'btn_workapp_open',
   'btn_work_send',
+  'btn_work_contract_send',
   'btn_work_video_send',
 ]
 const press = (step: Step, objectId: string) =>
@@ -64,10 +65,11 @@ describe('1일차', () => {
       'm_app',
       'm_final',
       'm_docs',
+      'm_contract',
       'm_face',
       'm_first_work',
     ])
-    expect(s.flags).toEqual({ submittedDocuments: true })
+    expect(s.flags).toEqual({ submittedDocuments: true, signedContract: true })
     expect(s.said[0]).toBe('나는 {name}.')
     expect(s.dateCard).toBe('그날 오후')
     expect(s.laptop).toBe('work')

@@ -81,6 +81,13 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await press(page.locator('#btn_finder_open'))
   await press(page.locator('#btn_work_send'))
 
+  // 근로 계약서: 서명 칸에서 Enter를 누르면 서명이 그려진다(마우스 대신)
+  await expect(page.getByText('근로 계약서에 서명해 보내세요.')).toBeVisible({ timeout: 20_000 })
+  const pad = page.getByRole('img', { name: /서명란/ })
+  await pad.focus()
+  await pad.press('Enter')
+  await press(page.getByRole('button', { name: '서명 완료' }))
+
   // 장면 8: 얼굴 영상
   await expect(page.getByText('영상을 찍어 보내세요.')).toBeVisible({ timeout: 20_000 })
   await press(page.locator('#btn_work_video_start'))
