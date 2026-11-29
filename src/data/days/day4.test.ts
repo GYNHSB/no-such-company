@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { phoneSignal } from '@/engine/phoneSignal'
-import { phoneUnlock } from '@/engine/phoneUnlock'
 import {
   choose,
   newStory,
@@ -43,10 +42,6 @@ function play(voice: string, video: string): Step {
 }
 
 describe('4일차', () => {
-  it('하루를 시작하면 블라블라 앱이 생긴다', () => {
-    expect(start().state.flags[phoneUnlock('blabla')]).toBe(true)
-  })
-
   it('요청을 미루며 끝까지 가면 넘김 기록 없이 하루가 끝난다', () => {
     const s = play('d4_voice_later', 'd4_video_later').state
     expect(s.fired).toEqual(day4.events.map((e) => e.id))

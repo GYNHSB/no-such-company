@@ -2,7 +2,6 @@
 // 증거 카드와 빈칸 문장의 id는 메모장 견본(notebookSample.ts)과 같다.
 // 면접 녹화, SNS 게시물, 블라블라 글, 항의 문자의 id는 휴대폰 견본(phoneContent.ts)과 같다.
 import { phoneSignal } from '@/engine/phoneSignal'
-import { phoneUnlock } from '@/engine/phoneUnlock'
 import { choiceSignal } from '@/engine/story'
 import { SUSPICION } from '../rules'
 import type { DayScript, Message } from '../types'
@@ -100,8 +99,6 @@ export const day4: DayScript = {
       effects: [
         { type: 'goal', text: '출근 시간입니다. 노트북을 켜세요.' },
         { type: 'laptop', screen: 'work' },
-        // 휴대폰에 블라블라 앱이 생긴다. 장면 4에서 쓴다
-        { type: 'flag', key: phoneUnlock('blabla'), value: true },
       ],
     },
     {
