@@ -1,9 +1,19 @@
 import { button, Leva, useControls } from 'leva'
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { BLANK_MAX_WRONG_IN_A_ROW, SUSPICION } from '@/data/rules'
 import type { DayScript, EndingId } from '@/data/types'
 import GameCanvas from '@/game/GameCanvas'
-import { PHONE_KEY } from '@/game/input/controls'
+import { PHONE_KEY, PICK_KEY } from '@/game/input/controls'
+import { mosquitoHunt } from '@/minigames/mosquito'
 import { useGameStore } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { ChoiceMenu } from '@/ui/screens/common/ChoiceMenu'
@@ -384,10 +394,73 @@ function useEndingTest() {
 
 // 날짜 자료(src/data/days/dayN.ts)를 모두 읽는다. 날짜 파일이 늘어나면 여기도 저절로 늘어난다.
 const DAYS = Object.values(
-  import.meta.glob<Record<string, DayScript>>('/src/data/days/day*.ts', { eager: true }),
+  // 같은 폴더의 검사 파일(dayN.test.ts)은 브라우저에서 돌면 안 되므로 뺀다
+  import.meta.glob<Record<string, DayScript>>(
+    ['/src/data/days/day*.ts', '!/src/data/days/*.test.ts'],
+    { eager: true },
+  ),
 )
   .flatMap((module) => Object.values(module))
+  // 날짜 파일에는 대본 말고 다른 값(예: day5의 WIPE_SEC)도 있어서 대본만 고른다
+  .filter(
+    (value): value is DayScript => typeof value === 'object' && value !== null && 'info' in value,
+  )
   .sort((a, b) => a.info.day - b.info.day)
+
+const MosquitoHunt = lazy(mosquitoHunt.load)
+
+/**
+ * 모기 잡기. 밤에 방에서 창문을 고르면(클릭이나 고르기 키) 열린다. 테스트 패널의 버튼으로도 연다.
+ * shortcut: 창문을 고른 것을 테스트 페이지가 따로 듣는다. 본편에 붙일 때는 엔진(살펴보기)에서 받는다.
+ */
+/** 모기 잡기가 열려 있는지. 열려 있는 동안 화면을 클릭해도 다시 시작하지 않게 막는다(테스트 페이지는 하나뿐이다) */
+let mosquitoOpen = false
+
+function useMosquitoTest() {
+  const [open, setOpen] = useState(false)
+  const start = useCallback(() => {
+    if (mosquitoOpen) return
+    mosquitoOpen = true
+    setOpen(true)
+    // 창문 살펴보기 대사가 같은 순간에 쌓이므로, 그 뒤에 지우고 모기 대사로 바꾼다
+    setTimeout(() => {
+      useMonologueStore.setState({ queue: [] })
+      useMonologueStore.getState().say('앗! 안 돼! 잠깐 열었더니 모기가 들어왔어…')
+    }, 0)
+  }, [])
+  const close = useCallback(() => {
+    mosquitoOpen = false
+    setOpen(false)
+  }, [])
+
+  useControls('미니게임', {
+    '모기 잡기 (밤)': button(() => {
+      useGameStore.getState().setNight(true)
+      start()
+    }),
+  })
+
+  useEffect(() => {
+    const atWindow = () => {
+      const g = useGameStore.getState()
+      return g.night && g.view === 'room' && g.aim === 'window'
+    }
+    const onPointer = (e: PointerEvent) => {
+      if (e.button === 0 && atWindow()) start()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === PICK_KEY.code && !e.repeat && atWindow()) start()
+    }
+    window.addEventListener('pointerdown', onPointer)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', onPointer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [start])
+
+  return { open, close }
+}
 
 /** 테스트 버튼 자리. 왼쪽 위 날짜와 그 아래 심박수 표시와 겹치지 않게 그 밑에 둔다. */
 const BELOW_BADGE = { position: 'absolute', left: 16, top: 104 } as const
@@ -555,6 +628,7 @@ export default function SandboxPage() {
   const [phoneApp, setPhoneApp] = useState<'home' | 'notes'>('home')
   const [levaAt, setLevaAt] = useState<{ x?: number; y?: number }>({ x: 0, y: 88 })
   const endingTest = useEndingTest()
+  const mosquito = useMosquitoTest()
   const { choice, choose } = useChoiceTest(signTest)
   const { mail, name, closeMail, onStage } = useMailTest()
   const help = useToggleKey(HELP_KEY.code)
@@ -715,6 +789,12 @@ export default function SandboxPage() {
           onSubmit={notebook.submit}
           onClose={notebook.close}
         />
+      )}
+
+      {mosquito.open && (
+        <Suspense fallback={null}>
+          <MosquitoHunt onExit={mosquito.close} />
+        </Suspense>
       )}
 
       {endingTest.ending && (

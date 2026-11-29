@@ -30,6 +30,17 @@
 - 그림: 왼쪽 제목 "sign"과 손글씨 부제, 오른쪽 서명하는 손. Claude Design으로 생성 (2026-11-27, 신협성). 원본 PNG는 `assets-src/title/title_sign_night.png`, 게임에는 WebP(품질 86)로 바꿔 넣었다.
 - 그림 안에 플레이어 이름은 없다. 게임은 영상 12.95초에서 멈추고 이 그림으로 바꾼다(영상의 부제 대신 그림의 손글씨 부제를 쓰려고).
 
+## 모기 잡기 손 사진 (`public/images/hand_*_raise_day.webp`, `hand_both_*_day.webp`)
+
+- 왼손, 오른손, 맞닿기 직전, 박수, 모기 잡은 손바닥, 빈 손바닥 여섯 장(1600 x 1600, 투명 배경). Claude Design에서 Canva를 연결해 생성 (2026-11-30, 신협성).
+- 여섯 장 모두 같은 화면 크기와 위치라, 겹치면 두 손이 가운데 세로선에서 맞물린다.
+- 원본 PNG는 `assets-src/hands/`, 게임에는 WebP로 바꿔 넣었다.
+- Canva로 만든 이미지의 상업 사용 조건은 아직 확인하지 않았다. 배포 전에 확인한다.
+
+## 모기 그림 (`src/minigames/mosquito/MosquitoHunt.tsx`)
+
+- 흰줄숲모기를 SVG 코드로 직접 그림 (2026-11-30, Claude Code). 외부 자료를 쓰지 않았다.
+
 ## 노트북 (`public/models/laptop.glb`, 원본 `assets-src/laptop/laptop.blend`)
 
 - 기본 도형을 조합해 직접 만듦: 둥근 모서리 본체·덮개, 키보드(6줄), 터치패드, 힌지, 화면 베젤, 웹캠, 앞쪽 홈 (2026-11-26, Claude Code + Blender MCP). 외부 자료를 쓰지 않았다.
