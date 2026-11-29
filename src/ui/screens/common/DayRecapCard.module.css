@@ -1,0 +1,150 @@
+/* 날짜 카드, 피드백 카드와 같은 어두운 게임 화면 말투. 장면을 가라앉히고 가운데에 그날의 정리를 띄운다.
+   shortcut: 게임 화면용 글자 크기·간격 토큰이 아직 없어 크기와 여백만 숫자로 둔다. 토큰이 생기면 바꾼다. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--game-bg) 72%, transparent);
+  animation: fade 240ms ease-out both;
+}
+
+.card {
+  box-sizing: border-box;
+  display: grid;
+  gap: 20px;
+  width: min(480px, 100%);
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 12%, transparent);
+  border-radius: 16px;
+  background: var(--game-bg);
+  color: var(--game-ink);
+  font-family: var(--font-ui);
+  word-break: keep-all;
+  animation: rise 280ms ease-out both;
+}
+
+.head {
+  display: grid;
+  gap: 4px;
+}
+
+.period {
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 56%, transparent);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.block {
+  display: grid;
+  gap: 8px;
+}
+
+.label {
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 56%, transparent);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 24%, transparent);
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+}
+
+.rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.line {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.soft,
+.none {
+  color: color-mix(in srgb, var(--game-ink) 56%, transparent);
+}
+
+.none {
+  margin: 0;
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.next {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--game-ink);
+  border-radius: var(--radius-pill);
+  background: var(--game-ink);
+  color: var(--game-bg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.next:focus-visible {
+  outline: 2px solid var(--game-ink);
+  outline-offset: 2px;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .card {
+    animation: none;
+  }
+}

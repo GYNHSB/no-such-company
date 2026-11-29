@@ -9,6 +9,8 @@ import { goalOf, useStoryStore } from '@/stores/storyStore'
 import { ChoiceMenu } from './common/ChoiceMenu'
 import { DateCard } from './common/DateCard'
 import { DayBadge } from './common/DayBadge'
+import { DayRecapCard } from './common/DayRecapCard'
+import { dayRecapOf } from './common/dayRecap'
 import { dayLabel } from './common/dayLabel'
 import { EndingScreen } from './common/EndingScreen'
 import { GuideBanner } from './common/GuideBanner'
@@ -75,7 +77,7 @@ const LEAVE_LABELS: Partial<Record<View, string>> = {
 }
 
 /**
- * 본편 3D 방 위에 겹치는 화면 전부. 휴대폰과 우편물 클로즈업, 왼쪽 위 날짜, 안내, 혼잣말, 선택지, 날짜 카드,
+ * 본편 3D 방 위에 겹치는 화면 전부. 휴대폰과 우편물 클로즈업, 왼쪽 위 날짜, 안내, 혼잣말, 선택지, 하루 정리, 날짜 카드,
  * 그리고 오른쪽 아래의 소지품 칸과 돌아가기 단추, 커서 옆에 뜨는 고를 수 있는 물건 안내, 조작 안내,
  * 진행이 한동안 없으면 안내 자리에 힌트가 알림으로 온다.
  * 무엇을 띄울지는 storyStore(엔진 상태)가 정한다. 그려지면 1일차를 처음부터 시작한다(저장해 둔 진행을 이어할 때는 그대로 둔다).
@@ -161,6 +163,18 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
   // 휴대폰을 처음 들 때 손 이미지가 늦게 뜨지 않게 미리 받아 둔다
   useEffect(preloadHand, [])
 
+  // 하루 정리. 하루가 끝나 침대에 누우면 다음 날 카드가 뜨기 전에 그날의 정리를 보여 준다
+  /** 날이 넘어가는 중인지(전날이 끝나 잠들었고, 다음 날 카드가 아직 끝나지 않았다). 끝난 날은 story.day다 */
+  const between = story.dateCard !== null && story.day !== script.info.day
+  /** 이번에 넘어가는 동안 "다음 날로"를 눌러 닫은 정리(끝난 날) */
+  const [recapClosed, setRecapClosed] = useState<number | null>(null)
+  // 다음 날이 시작되면(넘어가는 중이 아니면) 닫은 기록을 비운다. 처음부터 다시 해도 그날의 정리가 다시 보인다.
+  // 그리는 중에 바로 고친다(React의 "앞의 값에 맞춰 상태 고치기"). 효과로 고치면 한 번 더 그린다
+  if (!between && recapClosed !== null) setRecapClosed(null)
+  /** 끝난 날의 정리를 보여 줄 차례인지. 보여 주는 동안 다음 날 카드는 기다린다 */
+  const holdForRecap = between && recapClosed !== story.day
+  const recap = holdForRecap ? dayRecapOf(story, days) : null
+
   // 하루를 여는 날짜 카드가 끝나기 전에는 왼쪽 위 날짜를 감춘다(카드의 날짜가 그 자리로 날아와 내려앉는다)
   const opening = story.dateCard !== null && story.fired.length === 0
 
@@ -232,8 +246,13 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
           <ChoiceMenu prompt={choice.prompt} choices={choice.choices} onChoose={pick} />
         </div>
       )}
-      {story.dateCard && (
+      {story.dateCard && !holdForRecap && (
         <DateCard key={story.dateCard} text={story.dateCard} onDone={dateCardDone} />
+      )}
+      {recap && (
+        <div className={styles.interactive}>
+          <DayRecapCard recap={recap} onNext={() => setRecapClosed(story.day)} />
+        </div>
       )}
       {/* 게임이 끝났으면 마지막 혼잣말이 다 나온 뒤 엔딩 장면과 결과 카드를 띄운다. 판정은 엔진이 했다 */}
       {story.ending && line === null && (
