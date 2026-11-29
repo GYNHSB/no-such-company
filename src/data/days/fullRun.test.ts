@@ -2,6 +2,7 @@
 // 날을 넘어 이어지는 것(넘김 기록, 경계심, 증거 카드와 빈칸 문장)과 대본 v1-3의 "엔딩 갈래"를 여기서 본다.
 import { describe, expect, it } from 'vitest'
 import { laptopSignal } from '@/engine/laptopSignal'
+import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
 import {
   LAST_SLEEP_SIGNAL,
@@ -119,6 +120,7 @@ function toDay5(picks: Picks, solve = true): Run {
     .day(2)
     .press(
       'interact_mail',
+      mailSignal.read('d2-post-line'),
       'interact_laptop',
       phoneSignal.read('d2-bank-open-1'),
       laptopSignal.search('세움파트너스'),
@@ -138,9 +140,16 @@ function toDay5(picks: Picks, solve = true): Run {
   return run.day(5)
 }
 
+/** 5일차 아침의 우편물을 집어 들고 속 서류를 펼쳐 본다 */
+const SUMMONS = ['interact_mail', mailSignal.read('d5-post-summons')]
+const REGISTRY = ['interact_mail', mailSignal.read('d5-post-registry')]
+
 /** 5일차 취임식에서 두 번 다 답한다 */
 const answerCeremony = (run: Run, sign: string, read: string) =>
-  run.press('interact_mail', 'interact_laptop').pick(sign).pick(read)
+  run
+    .press(...SUMMONS, 'interact_laptop')
+    .pick(sign)
+    .pick(read)
 
 /** 마지막 증거를 보고 마지막 문장을 맞춘다 */
 const solveLast = (run: Run) =>
@@ -153,6 +162,7 @@ describe('1일차부터 엔딩까지', () => {
     const notOnThisPath = [
       'd5_wake_given',
       'd5_registry',
+      'd5_registry_read',
       'd5_wipe',
       'd5_wipe_stopped',
       'd5_wiped',
@@ -194,7 +204,7 @@ describe('1일차부터 엔딩까지', () => {
   it('공범: 요청 세 가지에 모두 응하면 취임식 없이 등기 우편이 온다', () => {
     const run = toDay5(GIVE_ALL)
     expect(run.state.fired).toEqual(['d5_wake_given'])
-    run.press('interact_mail')
+    run.press(...REGISTRY)
     expect(run.state.ending).toBe('accomplice')
     expect(run.state.messages.map((m) => m.id)).not.toContain('d5-post-summons')
     expect(run.state.suspicion).toBe(0)
@@ -202,7 +212,7 @@ describe('1일차부터 엔딩까지', () => {
 
   it('공범: 요청을 두 가지만 넘겼으면 취임식이 열리고, 거기서 서명하면 끝난다', () => {
     const run = toDay5({ ...GIVE_ALL, video: 'd4_video_later' })
-    run.press('interact_mail', 'interact_laptop').pick('d5_sign_yes')
+    run.press(...SUMMONS, 'interact_laptop').pick('d5_sign_yes')
     expect(run.state.ending).toBe('accomplice')
   })
 
@@ -218,7 +228,7 @@ describe('1일차부터 엔딩까지', () => {
 
   it('서류 위의 주범: 가장 의심스러운 답만 고르면 취임식에서 경계심이 100이 되어 팀장이 잠적한다', () => {
     const run = toDay5(MOST_SUSPICIOUS)
-    run.press('interact_mail', 'interact_laptop').pick('d5_sign_why')
+    run.press(...SUMMONS, 'interact_laptop').pick('d5_sign_why')
     expect(run.state.suspicion).toBe(85)
     expect(run.state.ending).toBeNull()
     run.pick('d5_read_mic')

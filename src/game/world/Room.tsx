@@ -1,5 +1,5 @@
 import { useGLTF, useTexture } from '@react-three/drei'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import {
   Color,
   MeshBasicMaterial,
@@ -47,7 +47,10 @@ function partOf(mesh: Mesh, emissive: boolean): Part {
 }
 
 interface RoomProps {
-  /** 그리지 않을 물체 이름. 다른 모델로 바꿔 그리는 자리 표시용 물체를 감출 때 쓴다. 배열은 컴포넌트 밖에 두고 같은 것을 넘긴다. */
+  /**
+   * 그리지 않을 물체 이름. 다른 모델로 바꿔 그리는 자리 표시용 물체나, 아직 오지 않은 우편물을 감출 때 쓴다.
+   * 목록이 바뀌면 빠진 물체는 다시 보인다. 매번 새 배열을 넘기지 않는다(컴포넌트 밖에 두거나 useMemo로 만든다).
+   */
   hide?: readonly string[]
   /** 밤이면 방을 어둡게 한다. 노트북 화면은 그대로 밝다. */
   night?: boolean
@@ -97,12 +100,17 @@ export function Room({ hide, night = false, ceilingLight = false, deskLamp = fal
       ;(mesh.material as MeshBasicMaterial).userData.part = partOf(mesh, emissive)
     })
 
-    for (const name of hide ?? []) {
-      const object = copy.getObjectByName(name)
-      if (object) object.visible = false
-    }
     return copy
-  }, [scene, loaded, hide])
+  }, [scene, loaded])
+
+  // 감출 물체는 방을 다시 만들지 않고 보이는지만 바꾼다. 첫 화면에 잠깐 보이지 않게 그리기 전에 한다
+  useLayoutEffect(() => {
+    const hidden = (hide ?? []).flatMap((name) => room.getObjectByName(name) ?? [])
+    for (const object of hidden) object.visible = false
+    return () => {
+      for (const object of hidden) object.visible = true
+    }
+  }, [room, hide])
 
   // 구운 조명은 바꿀 수 없어서 색을 곱해 밝기를 바꾼다. 처음 색은 재질에 적어 두고 매번 거기서 다시 곱한다.
   useEffect(() => {

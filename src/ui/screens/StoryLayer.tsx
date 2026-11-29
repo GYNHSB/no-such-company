@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { EXAMINE } from '@/data/examine'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { RECORD } from '@/data/days/given'
 import { hintOf } from '@/engine/hint'
+import { awaitedObjects } from '@/engine/roomObjects'
 import { goalOf, useStoryStore } from '@/stores/storyStore'
 import { ChoiceMenu } from './common/ChoiceMenu'
 import { DateCard } from './common/DateCard'
@@ -11,6 +13,7 @@ import { dayLabel } from './common/dayLabel'
 import { EndingScreen } from './common/EndingScreen'
 import { GuideBanner } from './common/GuideBanner'
 import { HeartRate } from './common/HeartRate'
+import { MailView } from './MailView'
 import { Monologue } from './common/Monologue'
 import { PhoneIcon, Pocket } from './common/Pocket'
 import { preloadHand } from './phone/phoneContent'
@@ -25,6 +28,25 @@ const AIM_LABELS: Record<string, string> = {
   chair: '의자에 앉기',
   desk_lamp: '스탠드 켜고 끄기',
   light_switch: '전등 켜고 끄기',
+  interact_mail: '우편물 확인하기',
+  // 대본이 기다릴 때만 고를 수 있다(5일차에 노트북이 지워질 때)
+  interact_router_plug: '공유기 전원 뽑기',
+}
+
+/** 대본이 그 물건을 기다리는 동안에만 쓰는 글. 평소에는 살펴보는 물건이 그때는 다른 일을 한다 */
+const AWAITED_LABELS: Record<string, string> = {
+  // 5일차에 노트북이 지워질 때
+  interact_router: '공유기 전원 뽑기',
+}
+
+/**
+ * 커서 옆에 띄울 글. 할 일이 정해진 물건은 그 일을, 그 밖에 살펴볼 말이 있는 물건은 "공유기 살펴보기"처럼 보여 준다.
+ * awaited는 대본이 지금 기다리는 물건이다
+ */
+function aimLabelOf(id: string, awaited: readonly string[]): string | undefined {
+  if (awaited.includes(id) && AWAITED_LABELS[id]) return AWAITED_LABELS[id]
+  if (AIM_LABELS[id]) return AIM_LABELS[id]
+  return EXAMINE[id] ? `${EXAMINE[id].name} 살펴보기` : undefined
 }
 
 /** 터치로 쓰는 기기인지. 터치에서는 키와 조작 안내를 보여 주지 않는다 */
@@ -53,7 +75,7 @@ const LEAVE_LABELS: Partial<Record<View, string>> = {
 }
 
 /**
- * 본편 3D 방 위에 겹치는 화면 전부. 휴대폰 클로즈업, 왼쪽 위 날짜, 안내, 혼잣말, 선택지, 날짜 카드,
+ * 본편 3D 방 위에 겹치는 화면 전부. 휴대폰과 우편물 클로즈업, 왼쪽 위 날짜, 안내, 혼잣말, 선택지, 날짜 카드,
  * 그리고 오른쪽 아래의 소지품 칸과 돌아가기 단추, 커서 옆에 뜨는 고를 수 있는 물건 안내, 조작 안내,
  * 진행이 한동안 없으면 안내 자리에 힌트가 알림으로 온다.
  * 무엇을 띄울지는 storyStore(엔진 상태)가 정한다. 그려지면 1일차를 처음부터 시작한다.
@@ -90,7 +112,8 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
   const closeView = useGameStore((s) => s.closeView)
   /** 방을 걸어 다니거나 의자에 앉아 둘러보는 중인지. 이때 물건을 고르고 휴대폰을 꺼낼 수 있다 */
   const around = view === 'room' || view === 'seat'
-  const aimLabel = around && aim ? AIM_LABELS[aim] : undefined
+  const script = useStoryStore((s) => s.script)
+  const aimLabel = around && aim ? aimLabelOf(aim, awaitedObjects(story, script)) : undefined
   const leaveLabel = LEAVE_LABELS[view]
   const line = useMonologueStore((s) => s.queue[0] ?? null)
   const next = useMonologueStore((s) => s.next)
@@ -141,6 +164,11 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
       {view === 'phone' && (
         <div className={styles.interactive}>
           <PhoneView />
+        </div>
+      )}
+      {view === 'mail' && (
+        <div className={styles.interactive}>
+          <MailView />
         </div>
       )}
       {aimLabel && (

@@ -2,6 +2,9 @@ import { KeyboardControls, PerformanceMonitor, StatsGl } from '@react-three/drei
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { EXAMINE } from '@/data/examine'
+import { mailAtDoor } from '@/engine/mail'
+import { awaitedObjects, examinable } from '@/engine/roomObjects'
 import { RoomSounds } from '@/game/audio/RoomSounds'
 import { keyboardMap, PHONE_KEY, PICK_KEY } from '@/game/input/controls'
 import { useViewKeys } from '@/game/input/useViewKeys'
@@ -17,6 +20,7 @@ import { LIGHT_SWITCH_BOX } from '@/game/world/lightSwitch'
 import { Room } from '@/game/world/Room'
 import { RoomColliders } from '@/game/world/RoomColliders'
 import { useGameStore, type View } from '@/stores/gameStore'
+import { useStoryStore } from '@/stores/storyStore'
 import { StoryLayer } from '@/ui/screens/StoryLayer'
 
 /** 개발 모드에서만 불러오는 "엔진 보기" 패널. 배포판 번들에는 들어가지 않는다 */
@@ -27,12 +31,16 @@ const StoryInspector = import.meta.env.DEV
 // 해상도 배율 상한. 고해상도 화면에서 3배 이상으로 렌더링하지 않도록 2로 제한한다.
 const MAX_DPR = Math.min(2, window.devicePixelRatio)
 
+/** 현관 바닥의 우편물. 우편물이 도착해 있을 때만 보이고 고를 수 있다 */
+const MAIL = 'interact_mail'
+
 /** 누르면 보는 것이 바뀌는 물건(room.glb의 interact_* 이름) */
 const VIEWS: Record<string, View> = {
   interact_laptop: 'laptop',
   interact_phone: 'phone',
   bed: 'bed',
   chair: 'seat',
+  [MAIL]: 'mail',
 }
 
 /** 누르면 켜고 끄는 물건 */
@@ -41,8 +49,8 @@ const SWITCHES: Record<string, () => void> = {
   light_switch: () => useGameStore.getState().toggleCeilingLight(),
 }
 
-/** 고르면 할 일이 있는 물건. 우편물이나 공유기처럼 아직 쓰임이 없는 물건은 고르지 않는다 */
-const USABLE = [...Object.keys(VIEWS), ...Object.keys(SWITCHES)]
+/** 언제든 고르면 할 일이 있는 물건. 여기에 그날 살펴볼 말이 있는 물건과 대본이 기다리는 물건이 더해진다 */
+const ALWAYS_USABLE = [...Object.keys(VIEWS), ...Object.keys(SWITCHES)]
 
 /** 책상 위 휴대폰 자리의 납작한 상자. 화면에는 DeskPhone이 대신 그리고, 집은 뒤에는 가리킬 수도 없다. */
 const PHONE_SLAB = ['interact_phone']
@@ -50,12 +58,17 @@ const PHONE_SLAB = ['interact_phone']
 const ROOM_HIDE = [...PHONE_SLAB, 'interact_laptop']
 /** 의자에 앉아 있는 동안 고르지 않는 물건. 앉은 채로 침대에 눕는 것은 어색해서 뺀다 */
 const SEATED_IGNORE = ['chair', 'bed']
-/** 이름이 interact_*가 아니지만 누를 수 있는 물건. room.glb에서 interact_*로 이름을 바꾸면 여기서 지운다. */
-const NAMED = ['bed', 'chair', 'desk_lamp', 'light_switch']
+/**
+ * 이름이 interact_*가 아니지만 누를 수 있는 물건. room.glb에서 interact_*로 이름을 바꾸면 여기서 지운다.
+ * 살펴볼 말이 있는 물건(src/data/examine.ts)도 이름 그대로 고른다.
+ */
+const NAMED = ['bed', 'chair', 'desk_lamp', 'light_switch', ...Object.keys(EXAMINE)]
 /** room.glb 밖에서 코드로 만든 누를 수 있는 물체 */
 const EXTRA = [LIGHT_SWITCH_BOX]
 
+/** 물건을 골랐을 때. 고른 물건은 모두 엔진에 알리고(대본이 반응하거나 살펴보기 대사가 나온다), 보는 것을 바꾸거나 불을 켜고 끈다 */
 function pick(id: string) {
+  useStoryStore.getState().inspect(id)
   const view = VIEWS[id]
   if (view) useGameStore.getState().openView(view)
   SWITCHES[id]?.()
@@ -76,6 +89,7 @@ interface GameCanvasProps {
  * 원룸 3D 화면. 1인칭으로 걸어 다니며 둘러보고, 가까이에서 보고 있는 물건을 고르기 키나 클릭으로 고른다.
  * 노트북을 고르면 의자에 앉아 화면을 가득 채워 보고,
  * 책상 위 휴대폰을 고르면 집고, 침대를 고르면 눕고, 의자를 고르면 앉는다. 스탠드와 현관 옆 스위치를 고르면 불을 켜고 끈다.
+ * 현관에 우편물이 와 있으면 집어서 본다. 그 밖의 물건은 살펴볼 말이 있거나 대본이 기다리는 것만 고를 수 있다.
  * 앉은 채로도 둘러보며 노트북과 휴대폰을 고를 수 있다.
  * 무엇을 보고 있는지는 gameStore의 view에 있다.
  * App에서 lazy import되므로 default export를 쓴다.
@@ -90,14 +104,34 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   const night = useGameStore((s) => s.night)
   const ceilingLight = useGameStore((s) => s.ceilingLight)
   const deskLamp = useGameStore((s) => s.deskLamp)
+  const mailTaken = useGameStore((s) => s.mailTaken)
+  const story = useStoryStore((s) => s.story)
+  const script = useStoryStore((s) => s.script)
+  /** 현관에 우편물이 놓여 있는지 */
+  const mailWaiting = mailAtDoor(story.messages, mailTaken) !== null
   useViewKeys()
   /** 방을 둘러보는 중인지(걷거나, 앉거나, 누워서) */
   const looking = view === 'room' || view === 'seat' || view === 'bed'
-  // 집은 휴대폰은 고를 수 없다. 앉아 있을 때는 책상 위의 것만 고르고, 앉아 있는 의자와 침대는 고르지 않는다
+  // 집은 휴대폰과 오지 않은 우편물은 고를 수 없다. 앉아 있을 때는 책상 위의 것만 고르고, 앉아 있는 의자와 침대는 고르지 않는다
   const ignore = useMemo(
-    () => [...(hasPhone ? PHONE_SLAB : []), ...(seated ? SEATED_IGNORE : [])],
-    [hasPhone, seated],
+    () => [
+      ...(hasPhone ? PHONE_SLAB : []),
+      ...(mailWaiting ? [] : [MAIL]),
+      ...(seated ? SEATED_IGNORE : []),
+    ],
+    [hasPhone, mailWaiting, seated],
   )
+  const hide = useMemo(() => (mailWaiting ? ROOM_HIDE : [...ROOM_HIDE, MAIL]), [mailWaiting])
+  // 고를 수 있는 물건: 언제든 쓰는 것, 그날 살펴볼 말이 있는 것, 대본이 지금 기다리는 것.
+  // 내용이 같으면 같은 배열을 넘기려고 글자로 이어 붙여 비교한다(사건이 실행될 때마다 물건 찾기를 새로 만들지 않는다)
+  const usableKey = [
+    ...new Set([
+      ...ALWAYS_USABLE,
+      ...examinable(EXAMINE, story.day),
+      ...awaitedObjects(story, script),
+    ]),
+  ].join('|')
+  const usable = useMemo(() => usableKey.split('|'), [usableKey])
 
   return (
     <div className="game-canvas">
@@ -111,12 +145,7 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
           {/* 방 모델과 Rapier(WASM)를 비동기로 불러오므로 Suspense로 감싼다 */}
           <Suspense fallback={null}>
             <Physics>
-              <Room
-                hide={ROOM_HIDE}
-                night={night}
-                ceilingLight={ceilingLight}
-                deskLamp={deskLamp}
-              />
+              <Room hide={hide} night={night} ceilingLight={ceilingLight} deskLamp={deskLamp} />
               <RoomColliders />
               {!hasPhone && <DeskPhone />}
               <Laptop />
@@ -133,7 +162,7 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
                 enabled={view === 'room' || view === 'seat'}
                 ignore={ignore}
                 named={NAMED}
-                usable={USABLE}
+                usable={usable}
                 extra={EXTRA}
                 onAim={aimAt}
                 onPick={pick}

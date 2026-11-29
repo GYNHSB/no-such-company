@@ -5,9 +5,11 @@ import { day3 } from '@/data/days/day3'
 import { day4 } from '@/data/days/day4'
 import { day5 } from '@/data/days/day5'
 import { vanishEvent } from '@/data/days/vanish'
+import { EXAMINE } from '@/data/examine'
 import type { DayScript } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
 import { checkTransfer, type TransferCheck, type TransferRequest } from '@/engine/bank'
+import { examineLine } from '@/engine/roomObjects'
 import {
   LAST_SLEEP_SIGNAL,
   choose,
@@ -31,6 +33,12 @@ import { useStoryLog } from './storyLog'
 
 // 진행할 날의 대본을 차례대로 둔다. day2~5가 생기면 여기에 더하기만 하면 된다.
 const DAYS: DayScript[] = [day1, day2, day3, day4, day5]
+
+/** 노트북 앞에 앉거나 휴대폰을 보면 그 물건을 누른 것으로 엔진에 알린다(맨 아래의 구독) */
+const VIEW_OBJECT: Partial<Record<string, string>> = {
+  laptop: 'interact_laptop',
+  phone: 'interact_phone',
+}
 
 /** 다음 날이 있을 때, 하루가 끝난 뒤 화면 위 안내에 덧붙이는 말 */
 const SLEEP_HINT = '침대에 누워 하루를 마치세요.'
@@ -69,10 +77,21 @@ interface StoryStore {
   days: DayScript[]
   /** 지금 날의 대본(scriptOf). 날짜 카드가 떠 있는 동안에는 곧 시작할 날의 대본이다 */
   script: DayScript
+  /**
+   * 방의 물건마다 살펴본 횟수. 살펴볼 때마다 다음 말이 나오게 센다.
+   * 엔진이 판단에 쓰지 않는 값이라 엔진이 아니라 여기에 둔다
+   */
+  examined: Record<string, number>
   /** 1일차 날짜 카드부터 다시 연다. 날짜 카드가 끝나면 그날 첫 사건이 시작된다 */
   begin: () => void
   /** 물건이나 화면 버튼을 눌렀을 때 */
   send: (sig: Signal) => void
+  /**
+   * 방에서 물건을 골랐을 때. 그 물건의 이름을 엔진에 알리고, 그 일로 일어난 사건이 없으면 살펴보기 대사
+   * (src/data/examine.ts)를 한 줄 띄운다. 대본의 사건이 먼저다.
+   * 노트북과 휴대폰은 보는 것이 바뀔 때 알리므로 여기서는 알리지 않는다
+   */
+  inspect: (objectId: string) => void
   /** 선택지를 골랐을 때 */
   pick: (choiceId: string) => void
   /** 메모 앱에서 빈칸 문장을 맞춰 봤을 때. cardIds는 빈칸 순서대로 놓은 카드 id. 판정은 엔진이 한다 */
@@ -122,6 +141,8 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
 
     const arrived = state.messages.slice(prev.messages.length)
     for (const m of arrived) {
+      // 우편물은 현관 문틈으로 떨어진다. 현관에 보일지는 방이 받은 메시지에서 계산한다(mailAtDoor)
+      if (m.channel === 'post') useGameStore.getState().dropMail()
       if (!PHONE_CHANNELS.includes(m.channel)) continue
       usePhoneStore.getState().receive(m, script.info)
       useGameStore.getState().buzzPhone()
@@ -163,6 +184,7 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     story: newStory(),
     days: DAYS,
     script: scriptOf(DAYS, 0),
+    examined: {},
     begin: () => {
       timers.forEach(clearTimeout)
       timers = []
@@ -170,13 +192,18 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       useMonologueStore.setState({ queue: [] })
       useLaptopStore.getState().reset()
       useGameStore.getState().setLaptopScreen('off')
+      useGameStore.setState({ mailTaken: [] })
       useGameStore.getState().setNight(false)
       // 처음부터 다시 할 때를 위해 방과 휴대폰, 경계심, 웹캠도 처음으로 돌린다
       useGameStore.setState({ view: 'room', hasPhone: false, webcamOn: false })
       useGameStore.getState().setSuspicion(newStory().suspicion)
       if (import.meta.env.DEV) useStoryLog.getState().clear()
       const first = scriptOf(get().days, 0)
-      set({ story: { ...newStory(), dateCard: dayLabel(first.info) }, script: first })
+      set({
+        story: { ...newStory(), dateCard: dayLabel(first.info) },
+        script: first,
+        examined: {},
+      })
     },
     send: (sig) => {
       const before = get().story
@@ -184,6 +211,26 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       if (before.day !== get().script.info.day) return
       apply(signal(before, get().script, sig))
       note(`신호 ${describe(sig)}`, before)
+    },
+    inspect: (objectId) => {
+      if (Object.values(VIEW_OBJECT).includes(objectId)) return
+      const before = get().story
+      // 날짜 카드가 떠서 날이 넘어가는 중에는 살펴보지 않는다
+      if (before.day !== get().script.info.day) return
+      get().send({ type: 'interact', objectId })
+      const after = get().story
+      // 대본의 사건이 일어났으면 그 사건이 먼저다. 하던 말이 남아 있을 때도 끼어들지 않는다
+      if (after.fired.length !== before.fired.length) return
+      if (useMonologueStore.getState().queue.length) return
+      const count = get().examined[objectId] ?? 0
+      const line = examineLine(EXAMINE, after.day, objectId, count)
+      if (!line) return
+      set({ examined: { ...get().examined, [objectId]: count + 1 } })
+      useMonologueStore
+        .getState()
+        .say(line.replaceAll('{name}', useGameStore.getState().playerName))
+      if (import.meta.env.DEV)
+        useStoryLog.getState().add(`살펴보기 ${objectId} (${count + 1}번째)`, [])
     },
     pick: (choiceId) => {
       const before = get().story
@@ -230,11 +277,6 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
   }
 })
 
-/** 노트북 앞에 앉거나 휴대폰을 보면 그 물건을 누른 것으로 엔진에 알린다 */
-const VIEW_OBJECT: Partial<Record<string, string>> = {
-  laptop: 'interact_laptop',
-  phone: 'interact_phone',
-}
 useGameStore.subscribe((s, prev) => {
   if (s.view === prev.view) return
   // 노트북을 보다가 다른 곳을 보면 노트북에서 눈을 뗀 것이다

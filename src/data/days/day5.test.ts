@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { phoneUnlock } from '@/engine/phoneUnlock'
 import {
@@ -37,9 +38,13 @@ const pick = (step: Step, choiceId: string) => flush(choose(step.state, script, 
 const start = (from: Partial<StoryState> = {}) =>
   flush(startDay({ ...newStory(), ...from }, script))
 
+/** 현관의 우편물을 집어 들고 속 서류를 펼쳐 본다 */
+const readMail = (step: Step, messageId: string) =>
+  press(press(step, 'interact_mail'), mailSignal.read(messageId))
+
 /** 우편물을 보고 노트북에 앉아 취임식의 첫 선택지가 뜰 때까지 간다 */
 const toCeremony = (from: Partial<StoryState> = {}) =>
-  press(press(start(from), 'interact_mail'), 'interact_laptop')
+  press(readMail(start(from), 'd5-post-summons'), 'interact_laptop')
 
 /** 마지막 증거를 보고 마지막 문장을 맞춘다 */
 function solveLast(step: Step): Step {
@@ -54,8 +59,10 @@ describe('5일차 갈래 가: 요청 세 가지에 모두 응했을 때', () => 
     const begun = start({ flags: ALL_GIVEN })
     expect(begun.state.fired).toEqual(['d5_wake_given'])
 
-    const s = press(begun, 'interact_mail').state
-    expect(s.messages.map((m) => m.id)).toEqual(['d5-post-registry'])
+    expect(begun.state.messages.map((m) => m.id)).toEqual(['d5-post-registry'])
+    // 집어 든 것만으로는 끝나지 않고, 속 서류를 펼쳐 봐야 끝난다
+    expect(press(begun, 'interact_mail').state.ending).toBeNull()
+    const s = readMail(begun, 'd5-post-registry').state
     expect(s.ending).toBe('accomplice')
     // 끝난 뒤에는 아무 사건도 일어나지 않는다
     expect(press({ state: s, later: [] }, 'interact_laptop').state.fired).toEqual(s.fired)
