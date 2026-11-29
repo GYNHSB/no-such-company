@@ -8,10 +8,21 @@ import { PICK_KEY } from '@/game/input/controls'
 /** 물건을 고를 수 있는 거리(m). 눈에서 물건의 겉까지 잰다. 한두 걸음 앞까지 다가가야 고를 수 있다 */
 const REACH = 1.5
 /**
+ * 이 높이(m)보다 낮게 놓인 물건(현관 바닥의 우편물, 공유기, 휴지통)은 허리를 굽혀 집는 것으로 보고,
+ * 거리를 눈이 아니라 그 높이의 발밑에서 잰다. 눈에서 재면 바닥의 물건은 바로 위에 서서 발밑을 봐야만 닿는데,
+ * 커서로 볼 수 있는 아래쪽 각도로는 거기까지 보이지 않는다.
+ */
+const LOW = 0.5
+/**
  * 커서에서 이 각도(라디안, 약 6도) 안에 있는 물건을 고른다. 커서를 정확히 올리지 않아도 근처면 잡힌다.
  * 화면 너비 1280px에서 70px쯤이다.
  */
 const CONE = 0.1
+/**
+ * 물건의 가운데 바로 앞 이만큼(m) 안에서 걸린 것은 가린 것으로 치지 않는다.
+ * 우편물처럼 바닥에 납작하게 놓인 물건은 바닥과 높이가 같아서, 가리는지 볼 때 바닥이 먼저 걸리기도 한다.
+ */
+const TOUCHING = 0.03
 /** 이보다 적게 움직였으면 끈 것이 아니라 누른 것으로 본다(px) */
 const TAP_SLOP = 6
 
@@ -21,6 +32,7 @@ const look = new Vector3()
 const toward = new Vector3()
 const center = new Vector3()
 const spot = new Vector3()
+const hand = new Vector3()
 const gaze = new Ray()
 const reach = new Raycaster()
 
@@ -62,6 +74,7 @@ interface InteractionRayProps {
 /**
  * 지금 고를 수 있는 물건을 찾는다. 포인터는 마우스 커서 하나다(커서는 잠그지 않는다).
  * - 손이 닿는 거리(REACH) 안에 있고 커서 근처(CONE)에 있는 물건을 고른다. 커서에 가장 가까운 물건이다.
+ *   바닥에 낮게 놓인 물건(LOW)은 허리를 굽혀 집는 것으로 보고 발밑에서 거리를 잰다.
  * - 클릭(터치는 누르기)이나 고르기 키(E)로 누른다.
  * - 고를 수 있는 물건이 있으면 화면에 data-hover를 달아 커서 모양을 바꾼다.
  * - 커서가 없으면(터치 기기, 커서가 창 밖에 있을 때) 화면 가운데를 커서로 친다.
@@ -131,7 +144,9 @@ export function InteractionRay({
       const near: { id: string; angle: number; distance: number }[] = []
       for (const [id, box] of boxesOf()) {
         if (ignore?.includes(id) || (usable && !usable.includes(id))) continue
-        if (box.distanceToPoint(eye) > REACH) continue
+        // 낮게 놓인 물건은 그 높이로 손을 내린 자리에서 잰다
+        const low = box.max.y < LOW
+        if (box.distanceToPoint(low ? hand.set(eye.x, box.max.y, eye.z) : eye) > REACH) continue
         // 가리키는 선이 물건에 바로 닿으면 그 물건이 먼저다(각도 0).
         // 닿지 않으면 선에서 가장 가까운 물건의 자리까지 얼마나 벗어났는지로 잰다.
         const hit = gaze.intersectBox(box, spot)
@@ -151,7 +166,7 @@ export function InteractionRay({
         // 물건의 가운데까지 다른 것이 막고 있지 않으면 보이는 것으로 친다.
         // 열린 노트북처럼 가운데가 빈 물건은 선이 물건에 닿지 않고 지나가기도 한다.
         const front = frontOf(distance)
-        if (!front || front.id === id) return id
+        if (!front || front.id === id || front.distance > distance - TOUCHING) return id
       }
       return null
     },
