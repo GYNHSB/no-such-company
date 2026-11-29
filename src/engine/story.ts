@@ -252,7 +252,7 @@ function matches(t: Trigger, sig: Signal): boolean {
 }
 
 /** 사건의 조건(when)이 지금 맞는지. 조건이 없으면 늘 맞다 */
-function allowed(s: StoryState, when: Condition | undefined): boolean {
+export function allowed(s: StoryState, when: Condition | undefined): boolean {
   if (!when) return true
   const has = (key: string) => s.flags[key] === true
   if (when.hasAll && !when.hasAll.every(has)) return false
