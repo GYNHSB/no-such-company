@@ -18,6 +18,7 @@ export type LaptopScreen =
   | 'mail'
   | 'install'
   | 'interview'
+  | 'workInstall'
   | 'work'
   | 'search'
   | 'inauguration'
