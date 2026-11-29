@@ -1,6 +1,7 @@
 import { Html } from '@react-three/drei'
 import { LAPTOP_SCREEN, type Vec3 } from '@/game/world/anchors'
 import { laptopSignal } from '@/engine/laptopSignal'
+import { RECORD } from '@/data/days/given'
 import { useGameStore, type LaptopScreen } from '@/stores/gameStore'
 import {
   isBrowserScreen,
@@ -28,7 +29,7 @@ import { RemoteWipe } from '@/ui/screens/laptop/RemoteWipe'
 import { SearchScreen } from '@/ui/screens/laptop/SearchScreen'
 import { VideoInterview } from '@/ui/screens/laptop/VideoInterview'
 import { WorkAppInstall } from '@/ui/screens/laptop/WorkAppInstall'
-import { DAY1_MAILS, REJECTION_MAILS } from '@/ui/screens/work/mailScript'
+import { DAY1_MAILS, DAY5_MAILS, REJECTION_MAILS } from '@/ui/screens/work/mailScript'
 import { WebMail } from '@/ui/screens/work/WebMail'
 import { WorkScreen } from '@/ui/screens/work/WorkScreen'
 
@@ -206,6 +207,8 @@ function AppWindow({ screen }: { screen: AppScreen }) {
           info={info}
           messages={story.messages.filter((m) => m.channel === 'messenger')}
           playerName={name}
+          // 5일차 취임식 초대 메일. 엔진에 도착한 것만 보인다
+          mails={DAY5_MAILS.filter((mail) => story.messages.some((m) => m.id === mail.id))}
           // 보냈는지는 엔진의 기록(flag)에서 읽는다. 사건 기록(fired)은 날이 바뀌면 비워져서, 그것으로 읽으면 2일차부터 표시가 사라진다
           docsSent={story.flags.submittedDocuments === true}
           contractSigned={story.flags.signedContract === true}
@@ -214,10 +217,23 @@ function AppWindow({ screen }: { screen: AppScreen }) {
         />
       )
     case 'inauguration':
-      return <InaugurationCall playerName={name} step="sign" signed={false} />
+      // shortcut: 5일차 사건 id로 어느 단계인지 본다. 서명 요구 → 승낙문 낭독 요구
+      return (
+        <InaugurationCall
+          playerName={name}
+          step={story.fired.includes('d5_read_request') ? 'read' : 'sign'}
+          signed={story.flags[RECORD.signed] === true}
+        />
+      )
     case 'wipe':
-      // 공유기 전원 뽑기(3D)가 생기면 stopped를 잇는다
-      return <RemoteWipe stopped={false} />
+      // 공유기 전원을 뽑으면(#148에서 생기는 interact_router 신호) 멈추고, 끝까지 가면 엔진에 알린다
+      return (
+        <RemoteWipe
+          stopped={story.fired.includes('d5_wipe_stopped')}
+          durationMs={30_000}
+          onWiped={() => press('wipe_done')}
+        />
+      )
   }
 }
 

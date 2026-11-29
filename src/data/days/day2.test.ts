@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { laptopSignal } from '@/engine/laptopSignal'
 import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
+import { phoneUnlock } from '@/engine/phoneUnlock'
 import { newStory, runLater, signal, startDay, submitSentence, type Step } from '@/engine/story'
 import { SUSPICION } from '../rules'
 import type { DayScript } from '../types'
@@ -98,6 +99,10 @@ describe('2일차', () => {
     expect(submitSentence(got, day2, 's2_line', ['line_opened_mail']).state.solved).toEqual([
       's2_line',
     ])
+  })
+
+  it('하루를 시작하면 휴대폰에 블라블라 앱이 생긴다', () => {
+    expect(start().state.flags[phoneUnlock('blabla')]).toBe(true)
   })
 
   it('날이 바뀌면 다시 낮이 된다', () => {

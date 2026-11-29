@@ -4,6 +4,7 @@
 import { laptopSignal } from '@/engine/laptopSignal'
 import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
+import { phoneUnlock } from '@/engine/phoneUnlock'
 import { SUSPICION } from '../rules'
 import type { DayScript, Message } from '../types'
 
@@ -74,6 +75,8 @@ export const day2: DayScript = {
           lines: ['출근 3주 차.', '아침에 일어나는 게 싫지 않다.', '현관에 뭔가 떨어져 있다.'],
         },
         { type: 'goal', text: '현관의 우편물을 확인하세요.' },
+        // 휴대폰에 블라블라 앱이 생긴다(#142의 지킬 것: 2일차 시작). 4일차 장면 4에서 쓴다
+        { type: 'flag', key: phoneUnlock('blabla'), value: true },
         { type: 'laptop', screen: 'work' },
         // 우편(channel: post)이 도착해 있어야 현관 바닥에 우편물이 보인다
         {
@@ -127,7 +130,9 @@ export const day2: DayScript = {
             channel: 'messenger',
             from: LEAD,
             time: '09:03',
-            body: '{name} 씨 좋은 아침이에요! 오늘 업무도 부탁해요 :)',
+            // [이름] 줄은 메신저가 자료 카드로 그린다. 업무 게임이 들어오기 전까지 읽기만 하는 자료다.
+            // 혼잣말과 밤의 검색이 가리키는 회사 이름(세움파트너스)과 고객 이름(황보미진)을 여기서 본다
+            body: '{name} 씨 좋은 아침이에요! 오늘 업무도 부탁해요 :)\n[투자 안내문] 세움파트너스 · "지금 가입하시면 대표가 직접 운용합니다."\n[고객 명단] 황보미진, 도경석, 황보미진, 변하늘',
           },
         },
         {

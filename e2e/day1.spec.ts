@@ -19,6 +19,22 @@ async function look(page: Page, view: 'room' | 'laptop' | 'phone') {
 const say = (page: Page, text: string) =>
   expect(page.getByRole('status').filter({ hasText: text })).toBeAttached({ timeout: 20_000 })
 
+/**
+ * 혼잣말을 바로바로 넘기는 플레이어처럼, 밀린 혼잣말을 계속 비운다.
+ * 다음 사건은 앞 장면의 혼잣말이 끝나야 오므로(#174), 넘기지 않으면 테스트가 혼잣말 길이만큼 기다려야 한다
+ */
+const skipTalk = (page: Page) =>
+  page.evaluate(async () => {
+    const url = performance
+      .getEntriesByType('resource')
+      .map((r) => r.name)
+      .find((n) => n.includes('/src/stores/monologueStore'))
+    const { useMonologueStore } = await import(/* @vite-ignore */ url!)
+    setInterval(() => {
+      if (useMonologueStore.getState().queue.length) useMonologueStore.setState({ queue: [] })
+    }, 200)
+  })
+
 test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobile }) => {
   test.skip(isMobile, '본편은 PC 브라우저 전용')
   test.setTimeout(180_000)
@@ -38,6 +54,8 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await page.keyboard.press('Space')
   await say(page, '서른 살. 취업 준비 6년 차.')
   await expect(page.getByText('책상 위 노트북을 확인하세요.')).toBeVisible()
+  // 여기서부터는 혼잣말을 바로 넘긴다
+  await skipTalk(page)
 
   // 장면 2: 취업 사이트 → 메일함
   await look(page, 'laptop')

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DayScript } from '@/data/types'
 import { sentenceResult } from '@/engine/story'
 import { useGameStore } from './gameStore'
@@ -138,10 +138,11 @@ describe('마지막 날', () => {
 })
 
 describe('scriptOf', () => {
-  it('사건은 그 날 것만, 증거 카드와 문장은 첫날부터 그 날까지를 합친다', () => {
+  it('사건은 그 날 것에 잠적 사건을 덧붙이고, 증거 카드와 문장은 첫날부터 그 날까지를 합친다', () => {
     const merged = scriptOf([first, second], 1)
     expect(merged.info.day).toBe(2)
-    expect(merged.events.map((e) => e.id)).toEqual(['d2_start', 'd2_laptop'])
+    // 어느 날이든 경계심이 끝까지 차면 일어나는 잠적 사건이 그날 사건 뒤에 붙는다
+    expect(merged.events.map((e) => e.id)).toEqual(['d2_start', 'd2_laptop', 'd2_vanish'])
     expect(merged.evidence).toHaveLength(2)
     expect(merged.sentences).toHaveLength(2)
     expect(scriptOf([first, second], 0).evidence).toHaveLength(1)
@@ -268,5 +269,55 @@ describe('방에서 물건 고르기', () => {
     store().inspect('interact_laptop')
     store().inspect('interact_phone')
     expect(store().story).toBe(before)
+  })
+})
+
+describe('늦게 오는 사건과 혼잣말', () => {
+  /** 혼잣말을 한 뒤 1초 기다렸다가 다음 사건이 오는 대본 */
+  const talky: DayScript = {
+    info: { day: 1, week: 1, weekday: '월', title: '입사' },
+    evidence: [],
+    sentences: [],
+    events: [
+      {
+        id: 'd1_talk',
+        trigger: { type: 'dayStart' },
+        effects: [{ type: 'monologue', lines: ['첫 줄.', '둘째 줄.'] }],
+      },
+      {
+        id: 'd1_next',
+        trigger: { type: 'afterEvent', eventId: 'd1_talk', delaySec: 1 },
+        effects: [{ type: 'goal', text: '다음 장면' }],
+      },
+    ],
+  }
+
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('기다리는 시간은 밀려 있는 혼잣말이 다 나온 뒤부터 센다', () => {
+    startWith([talky])
+    // 혼잣말이 남아 있는 동안에는 시간이 지나도 다음 사건이 오지 않는다
+    vi.advanceTimersByTime(5000)
+    expect(store().story.fired).toEqual(['d1_talk'])
+
+    useMonologueStore.getState().next()
+    vi.advanceTimersByTime(5000)
+    expect(store().story.fired).toEqual(['d1_talk'])
+
+    // 마지막 줄까지 나오면 그때부터 1초를 센다
+    useMonologueStore.getState().next()
+    vi.advanceTimersByTime(900)
+    expect(store().story.fired).toEqual(['d1_talk'])
+    vi.advanceTimersByTime(200)
+    expect(store().story.goal).toBe('다음 장면')
+  })
+
+  it('처음부터 다시 하면 기다리던 사건을 버린다', () => {
+    startWith([talky])
+    store().begin()
+    useMonologueStore.setState({ queue: [] })
+    vi.advanceTimersByTime(5000)
+    expect(store().story.fired).toEqual([])
   })
 })

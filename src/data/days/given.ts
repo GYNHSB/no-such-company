@@ -15,3 +15,17 @@ export const GIVEN = {
 /** 세 가지를 모두 넘겼는지 */
 export const gaveAll = (flags: Record<string, boolean>): boolean =>
   Object.values(GIVEN).every((key) => flags[key] === true)
+
+/** 엔딩을 가르는 그 밖의 기록의 이름. 대본에서는 flag 효과의 key로 쓰고, 엔진이 엔딩을 판정할 때 읽는다 */
+export const RECORD = {
+  /** 5일차 취임식에서 승낙서에 서명했다 */
+  signed: 'signedInauguration',
+  /** 5일차 취임식에서 승낙문을 카메라 보고 읽었다 */
+  readOath: 'readOath',
+  /** 경계심이 100이 되어 팀장이 잠적했다 */
+  vanished: 'vanished',
+  /** 신고했다 */
+  reported: 'reported',
+  /** 원격 초기화를 막지 못했다 */
+  wiped: 'laptopWiped',
+} as const

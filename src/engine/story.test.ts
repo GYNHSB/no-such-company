@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BLANK_MAX_WRONG_IN_A_ROW, SUSPICION } from '@/data/rules'
 import { day1 } from '@/data/days/day1'
-import type { DayScript } from '@/data/types'
+import type { DayScript, Effect } from '@/data/types'
 import {
   choose,
   closeDateCard,
@@ -14,6 +14,8 @@ import {
   startDay,
   submitSentence,
   type Step,
+  SUSPICION_MAX_SIGNAL,
+  affect,
 } from './story'
 
 /** 타이머를 기다린 셈 치고 later에 쌓인 사건을 모두 실행한다 */
@@ -384,5 +386,37 @@ describe('pendingLater', () => {
     const state = startDay(newStory(), script).state
     const tomorrow: DayScript = { ...script, info: { ...script.info, day: 2 } }
     expect(pendingLater(state, tomorrow)).toEqual([])
+  })
+})
+
+describe('대본 밖의 게임 규칙이 일으키는 일(affect)', () => {
+  /** 경계심이 끝까지 차면 끝나는 작은 대본 */
+  const watched: DayScript = {
+    info: { day: 3, week: 4, weekday: '금', title: '감시' },
+    evidence: [],
+    sentences: [],
+    events: [
+      {
+        id: 'd3_vanish',
+        trigger: { type: 'interact', objectId: SUSPICION_MAX_SIGNAL },
+        effects: [{ type: 'ending', ending: 'scapegoat' }],
+      },
+    ],
+  }
+  const caught: Effect[] = [{ type: 'suspicion', delta: SUSPICION.delta.phoneInWebcamView }]
+
+  it('웹캠 앞에서 휴대폰을 볼 때마다 경계심이 오르고, 가장 높았던 값이 남는다', () => {
+    const once = affect(newStory(3), watched, caught).state
+    expect(once.suspicion).toBe(SUSPICION.start + SUSPICION.delta.phoneInWebcamView)
+    expect(once.maxSuspicion).toBe(once.suspicion)
+    expect(once.ending).toBeNull()
+  })
+
+  it('경계심이 끝까지 차면 잠적 사건이 이어지고, 끝난 뒤에는 아무것도 바뀌지 않는다', () => {
+    let s = newStory(3)
+    for (let i = 0; i < 5; i++) s = affect(s, watched, caught).state
+    expect(s.suspicion).toBe(SUSPICION.max)
+    expect(s.ending).toBe('scapegoat')
+    expect(affect(s, watched, caught).state).toBe(s)
   })
 })

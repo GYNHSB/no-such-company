@@ -2,12 +2,18 @@ import { create } from 'zustand'
 import { day1 } from '@/data/days/day1'
 import { day2 } from '@/data/days/day2'
 import { day3 } from '@/data/days/day3'
+import { day4 } from '@/data/days/day4'
+import { day5 } from '@/data/days/day5'
+import { vanishEvent } from '@/data/days/vanish'
+import { SUSPICION } from '@/data/rules'
 import { EXAMINE } from '@/data/examine'
 import type { DayScript } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
 import { checkTransfer, type TransferCheck, type TransferRequest } from '@/engine/bank'
 import { examineLine } from '@/engine/roomObjects'
 import {
+  LAST_SLEEP_SIGNAL,
+  affect,
   choose,
   closeDateCard,
   newStory,
@@ -23,15 +29,17 @@ import {
   type StoryState,
 } from '@/engine/story'
 import { dayLabel } from '@/ui/screens/common/dayLabel'
-import { useGameStore, type LaptopScreen } from './gameStore'
+import { playerSpot, useGameStore, type LaptopScreen } from './gameStore'
 import { showOnLaptop, useLaptopStore } from './laptopStore'
 import { useMonologueStore } from './monologueStore'
 import { PHONE_CHANNELS, usePhoneStore } from './phoneStore'
 import { useStoryLog } from './storyLog'
 
 // 진행할 날의 대본을 차례대로 둔다. day2~5가 생기면 여기에 더하기만 하면 된다.
-const DAYS: DayScript[] = [day1, day2, day3]
+const DAYS: DayScript[] = [day1, day2, day3, day4, day5]
 
+/** 웹캠 앞에서 휴대폰을 꺼냈을 때의 혼잣말. 들켰다는 것을 플레이어가 알게 한다. 대본에 없는 새 글이다 */
+const CAUGHT_LINE = '…웹캠 앞이다. 방금 그게 보였을까.'
 /** 노트북 앞에 앉거나 휴대폰을 보면 그 물건을 누른 것으로 엔진에 알린다(맨 아래의 구독) */
 const VIEW_OBJECT: Partial<Record<string, string>> = {
   laptop: 'interact_laptop',
@@ -49,6 +57,8 @@ export function scriptOf(days: readonly DayScript[], index: number): DayScript {
   const until = days.slice(0, index + 1)
   return {
     ...days[index],
+    // 어느 날이든 경계심이 끝까지 차면 팀장이 잠적한다
+    events: [...days[index].events, vanishEvent(days[index].info.day)],
     evidence: until.flatMap((d) => d.evidence),
     sentences: until.flatMap((d) => d.sentences),
   }
@@ -114,9 +124,33 @@ interface StoryStore {
    * 몇 초 뒤에 일어나기로 돼 있던 사건은 타이머가 저장되지 않아서, 그 시간을 처음부터 다시 기다린다
    */
   resume: (saved: { story: StoryState; day: number; examined: Record<string, number> }) => void
+  /** 켜진 웹캠에 보이는 곳에서 휴대폰을 꺼냈을 때. 경계심이 오른다(대본 v1-3의 진행 규칙) */
+  caughtWithPhone: () => void
 }
 
 let timers: ReturnType<typeof setTimeout>[] = []
+/** 혼잣말이 끝나기를 기다리는 것들을 그만두게 하는 함수 */
+let waits: (() => void)[] = []
+
+/** 기다리던 사건을 모두 버린다. 날이 바뀌거나 처음부터 다시 할 때 쓴다 */
+function dropPending() {
+  timers.forEach(clearTimeout)
+  timers = []
+  waits.forEach((stop) => stop())
+  waits = []
+}
+
+/** 밀려 있는 혼잣말이 다 나온 뒤에 run을 부른다. 혼잣말이 없으면 바로 부른다 */
+function afterMonologue(run: () => void) {
+  if (useMonologueStore.getState().queue.length === 0) return run()
+  const stop = useMonologueStore.subscribe((state) => {
+    if (state.queue.length > 0) return
+    stop()
+    waits = waits.filter((wait) => wait !== stop)
+    run()
+  })
+  waits.push(stop)
+}
 
 /** 신호를 기록에 남길 이름으로 바꾼다 */
 function describe(sig: Signal): string {
@@ -141,6 +175,8 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
 
     const name = useGameStore.getState().playerName
     const lines = state.said.slice(prev.said.length).map((l) => l.replaceAll('{name}', name))
+    // 게임이 끝났으면 밀려 있던 혼잣말은 버리고 마지막 사건의 혼잣말만 들려준다. 엔딩 화면은 그 뒤에 뜬다
+    if (state.ending && !prev.ending) useMonologueStore.setState({ queue: [] })
     if (lines.length) useMonologueStore.getState().say(...lines)
 
     const arrived = state.messages.slice(prev.messages.length)
@@ -164,14 +200,20 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     later.forEach(wait)
   }
 
-  /** delaySec 뒤에 그 사건을 실행하도록 타이머를 건다 */
+  /**
+   * delaySec 뒤에 그 사건을 실행하도록 타이머를 건다.
+   * 기다리는 시간은 지금 밀려 있는 혼잣말이 다 나온 뒤부터 센다.
+   * 그래야 다음 메시지와 선택지가 뜰 때 앞 장면의 혼잣말이 남아 있지 않다
+   */
   const wait = ({ eventId, delaySec }: Delayed) => {
-    timers.push(
-      setTimeout(() => {
-        const before = get().story
-        apply(runLater(before, get().script, eventId))
-        note(`${delaySec}초 기다린 사건 ${eventId}`, before)
-      }, delaySec * 1000),
+    afterMonologue(() =>
+      timers.push(
+        setTimeout(() => {
+          const before = get().story
+          apply(runLater(before, get().script, eventId))
+          note(`${delaySec}초 기다린 사건 ${eventId}`, before)
+        }, delaySec * 1000),
+      ),
     )
   }
 
@@ -193,14 +235,16 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     script: scriptOf(DAYS, 0),
     examined: {},
     begin: () => {
-      timers.forEach(clearTimeout)
-      timers = []
+      dropPending()
       usePhoneStore.getState().reset()
       useMonologueStore.setState({ queue: [] })
       useLaptopStore.getState().reset()
       useGameStore.getState().setLaptopScreen('off')
       useGameStore.setState({ mailTaken: [] })
       useGameStore.getState().setNight(false)
+      // 처음부터 다시 할 때를 위해 방과 휴대폰, 경계심, 웹캠도 처음으로 돌린다
+      useGameStore.setState({ view: 'room', hasPhone: false, webcamOn: false })
+      useGameStore.getState().setSuspicion(newStory().suspicion)
       if (import.meta.env.DEV) useStoryLog.getState().clear()
       const first = scriptOf(get().days, 0)
       set({
@@ -212,8 +256,7 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     },
     resumed: false,
     resume: ({ story, day, examined }) => {
-      timers.forEach(clearTimeout)
-      timers = []
+      dropPending()
       const { days } = get()
       const index = Math.max(
         0,
@@ -274,12 +317,28 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     sleep: () => {
       const { story } = get()
       const next = nextDayOf(get())
+      // 마지막 날이 끝난 뒤 잠들면 신고하지 않고 끝내는 길이다. 대본의 사건이 이 신호를 기다린다
+      if (story.dayOver && !story.dateCard && !next) {
+        get().send({ type: 'interact', objectId: LAST_SLEEP_SIGNAL })
+        return
+      }
       if (!story.dayOver || story.dateCard || !next) return
       // 전날에 기다리던 사건은 버린다
-      timers.forEach(clearTimeout)
-      timers = []
+      dropPending()
       set({ script: next, story: { ...story, dateCard: dayLabel(next.info) } })
       if (import.meta.env.DEV) useStoryLog.getState().add(`잠듦 → ${next.info.day}일차로`, [])
+    },
+    caughtWithPhone: () => {
+      const before = get().story
+      // 날짜 카드가 떠서 날이 넘어가는 중에는 세지 않는다
+      if (before.day !== get().script.info.day || before.dateCard) return
+      apply(
+        affect(before, get().script, [
+          { type: 'suspicion', delta: SUSPICION.delta.phoneInWebcamView },
+          { type: 'monologue', lines: [CAUGHT_LINE] },
+        ]),
+      )
+      note('웹캠 앞에서 휴대폰을 꺼냄', before)
     },
     dateCardDone: () => {
       const { story, script } = get()
@@ -300,6 +359,8 @@ useGameStore.subscribe((s, prev) => {
   if (prev.view === 'laptop') {
     useStoryStore.getState().send({ type: 'interact', objectId: laptopSignal.leave() })
   }
+  // 켜진 웹캠에 보이는 곳에서 휴대폰을 꺼내면 들킨다. 침대나 현관 쪽에서는 보이지 않는다
+  if (s.view === 'phone' && playerSpot.watched) useStoryStore.getState().caughtWithPhone()
   const objectId = VIEW_OBJECT[s.view]
   if (objectId) useStoryStore.getState().send({ type: 'interact', objectId })
   // 침대에 누우면 잠든다. 하루가 끝난 뒤라면 다음 날로 넘어간다
