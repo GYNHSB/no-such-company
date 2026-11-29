@@ -26,14 +26,23 @@ describe('stopAt', () => {
     expect(stopAt(INTERVIEW_STOPS, 3, [])).toBeUndefined()
     expect(stopAt(INTERVIEW_STOPS, 3.5, [])?.id).toBe('hello')
     expect(stopAt(INTERVIEW_STOPS, 5, ['hello'])).toBeUndefined()
-    expect(stopAt(INTERVIEW_STOPS, 24.3, ['hello', 'thanks'])?.id).toBe('praise')
+    expect(stopAt(INTERVIEW_STOPS, 26, ['hello', 'thanks'])?.id).toBe('praise')
   })
 
-  it('대답한 뒤 이어 가는 곳은 다음 자리보다 앞이다', () => {
+  it('자리마다 기다림, 끊기는 화면, 이어 가는 곳이 시간 차례로 놓인다', () => {
     INTERVIEW_STOPS.forEach((stop, i) => {
       expect(stop.resume).toBeGreaterThan(stop.at)
+      if (stop.drop) {
+        expect(stop.drop.from).toBeGreaterThan(stop.at)
+        expect(stop.resume).toBeGreaterThan(stop.drop.from)
+      }
       if (INTERVIEW_STOPS[i + 1]) expect(stop.resume).toBeLessThan(INTERVIEW_STOPS[i + 1].at)
     })
+  })
+
+  it('화면이 끊기는 길이는 자리마다 다르다', () => {
+    const lengths = INTERVIEW_STOPS.flatMap((stop) => stop.drop?.sec ?? [])
+    expect(new Set(lengths).size).toBe(lengths.length)
   })
 })
 
