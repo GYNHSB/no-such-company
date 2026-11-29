@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { EXAMINE } from '@/data/examine'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
-import { RECORD } from '@/data/days/given'
+import { GIVEN, RECORD } from '@/data/days/given'
 import { hintOf } from '@/engine/hint'
 import { awaitedObjects } from '@/engine/roomObjects'
 import { goalOf, useStoryStore } from '@/stores/storyStore'
@@ -75,6 +75,13 @@ const LEAVE_LABELS: Partial<Record<View, string>> = {
   bed: '일어나기',
   seat: '일어나기',
 }
+
+/** 결과 카드의 "넘긴 것"에 적을 이름. 넘김 기록의 순서대로다 */
+const GAVE = [
+  [GIVEN.signature, '전자 서명'],
+  [GIVEN.voice, '음성'],
+  [GIVEN.video, '영상'],
+] as const
 
 /**
  * 본편 3D 방 위에 겹치는 화면 전부. 휴대폰과 우편물 클로즈업, 왼쪽 위 날짜, 안내, 혼잣말, 선택지, 하루 정리, 날짜 카드,
@@ -267,6 +274,10 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
               signed: story.flags[RECORD.signed] === true,
               reported: story.flags[RECORD.reported] === true,
               maxSuspicion: story.maxSuspicion,
+              gave: GAVE.filter(([key]) => story.flags[key] === true).map(([, label]) => label),
+              readOath: story.flags[RECORD.readOath] === true,
+              vanished: story.flags[RECORD.vanished] === true,
+              wiped: story.flags[RECORD.wiped] === true,
             }}
             onRestart={() => useStoryStore.getState().begin()}
           />

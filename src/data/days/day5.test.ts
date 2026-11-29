@@ -122,9 +122,19 @@ describe('5일차 갈래 나: 취임식', () => {
     expect(press(step, phoneSignal.callConnected('1332')).state.ending).toBe('safe')
   })
 
-  it('문장을 다 맞추지 못한 채 신고하면 서류 위의 주범', () => {
+  it('문장을 다 맞추지 못한 채 신고하면 처음 한 번은 끊고, 다시 걸면 서류 위의 주범', () => {
     const step = pick(pick(toCeremony(), 'd5_sign_later'), 'd5_read_water')
-    expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('scapegoat')
+    const hungUp = press(step, phoneSignal.callConnected('112'))
+    expect(hungUp.state.ending).toBeNull()
+    expect(hungUp.state.flags[RECORD.reported]).toBeUndefined()
+    expect(hungUp.state.said.at(-1)).toContain('다시 걸면')
+    expect(press(hungUp, phoneSignal.callConnected('1332')).state.ending).toBe('scapegoat')
+  })
+
+  it('한 번 끊은 뒤 문장을 다 맞추고 신고하면 "휴, 위험했다"', () => {
+    let step = pick(pick(toCeremony(), 'd5_sign_later'), 'd5_read_water')
+    step = solveLast(press(step, phoneSignal.callConnected('112')))
+    expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('safe')
   })
 
   it('신고하지 않고 잠들면 서류 위의 주범', () => {

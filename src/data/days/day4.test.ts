@@ -49,10 +49,12 @@ describe('4일차', () => {
     expect(s.messages.map((m) => m.id)).toEqual([
       'm_d4_morning',
       'm_d4_voice',
+      'm_d4_voice_later',
       'd4-sms-victim-1',
       'd4-sms-victim-2',
       'd4-sms-victim-3',
       'm_d4_face_again',
+      'm_d4_video_later',
     ])
     expect(s.flags[GIVEN.voice]).toBeUndefined()
     expect(s.flags[GIVEN.video]).toBeUndefined()

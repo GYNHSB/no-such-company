@@ -97,16 +97,45 @@ export const day3: DayScript = {
           type: 'choice',
           prompt: '팀장에게 뭐라고 답할까',
           choices: [
-            { id: ANSWER[0], label: '"업무 자료에 나온 회사라 궁금해서요."', effects: [] },
+            {
+              id: ANSWER[0],
+              label: '"업무 자료에 나온 회사라 궁금해서요."',
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead(
+                    'm_d3_answer_work',
+                    '09:02',
+                    '아, 그랬구나 :) 궁금한 건 저한테 먼저 물어봐요. 그게 더 빨라요.',
+                  ),
+                },
+              ],
+            },
             {
               id: ANSWER[1],
               label: '"아무것도 아니에요. 오늘 업무 바로 시작할게요!"',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.agree }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead('m_d3_answer_nothing', '09:02', '네네, 오늘도 잘 부탁해요 :)'),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.agree },
+              ],
             },
             {
               id: ANSWER[2],
               label: '"제 명의로 모르는 계좌가 만들어졌던데요. 팀장님은 아세요?"',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.probeWrong }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead(
+                    'm_d3_answer_ask',
+                    '09:02',
+                    '계좌요? 글쎄요, 저는 잘 모르겠네요. 일단 오늘 업무부터 할까요?',
+                  ),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.probeWrong },
+              ],
             },
           ],
         },
@@ -201,6 +230,10 @@ export const day3: DayScript = {
               id: SIGN[0],
               label: '서명해서 보낸다',
               effects: [
+                {
+                  type: 'message',
+                  message: fromLead('m_d3_sign_yes', '09:41', '확인했어요. 고마워요 :)'),
+                },
                 { type: 'flag', key: GIVEN.signature, value: true },
                 { type: 'suspicion', delta: SUSPICION.delta.taskDone },
               ],
@@ -208,12 +241,28 @@ export const day3: DayScript = {
             {
               id: SIGN[1],
               label: '"급한 업무부터 끝내고 이따 할게요."',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.taskPostponed }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead('m_d3_sign_later', '09:41', '네, 오늘 안에만 부탁해요 :)'),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.taskPostponed },
+              ],
             },
             {
               id: SIGN[2],
               label: '"어디에 쓰이는 서명인가요?"',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.probeRight }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead(
+                    'm_d3_sign_ask',
+                    '09:41',
+                    '급여랑 보험 서류에만 써요. 다들 하는 거라 걱정 안 하셔도 돼요 :)',
+                  ),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.probeRight },
+              ],
             },
           ],
         },

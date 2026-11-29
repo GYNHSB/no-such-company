@@ -167,6 +167,8 @@ describe('1일차부터 엔딩까지', () => {
       'd5_wipe_stopped',
       'd5_wiped',
       'd5_report',
+      'd5_report_anyway',
+      'd5_report_early',
       'd5_no_report',
     ]
     expect([...run.state.fired].sort()).toEqual(
@@ -196,7 +198,8 @@ describe('1일차부터 엔딩까지', () => {
 
   it('서류 위의 주범: 앞날의 문장을 맞추지 않은 채 신고한다', () => {
     const run = solveLast(answerCeremony(toDay5(LATER, false), 'd5_sign_later', 'd5_read_water'))
-    run.press(phoneSignal.callConnected('112'))
+    // 문장이 남아서 처음 한 번은 끊고, 다시 걸어야 신고가 된다
+    run.press(phoneSignal.callConnected('112'), phoneSignal.callConnected('112'))
     expect(run.state.solved).toEqual(['s5_same_person'])
     expect(run.state.ending).toBe('scapegoat')
   })

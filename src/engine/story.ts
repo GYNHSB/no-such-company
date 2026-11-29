@@ -118,6 +118,7 @@ export function startDay(prev: StoryState, script: DayScript): Step {
     dayOver: false,
     night: false,
   }
+  markSolved(state, script)
   return run(state, (s, later) => emit(s, script, { type: 'dayStart' }, later))
 }
 
@@ -129,6 +130,19 @@ export function signal(prev: StoryState, script: DayScript, sig: Signal): Step {
 /** 타이머가 끝난 사건을 실행한다 */
 export function runLater(prev: StoryState, script: DayScript, eventId: string): Step {
   return run(structuredClone(prev), (s, later) => fire(s, script, eventId, later))
+}
+
+/**
+ * 그날까지 열린 빈칸 문장을 모두 맞췄는지 적어 두는 기록의 이름. 엔진이 날이 시작될 때와 문장을 맞출 때 적는다.
+ * 대본에서는 사건의 조건(when)에 쓴다(5일차에 문장이 남은 채 신고할 때)
+ */
+export const ALL_SOLVED = 'sentences:allSolved'
+
+const markSolved = (s: StoryState, script: DayScript) => {
+  // 문장이 없는 날에는 적지 않는다. 남은 문장이 생기면(새 날) 지운다
+  if (script.sentences.length && script.sentences.every((q) => s.solved.includes(q.id)))
+    s.flags[ALL_SOLVED] = true
+  else delete s.flags[ALL_SOLVED]
 }
 
 /** 경계심이 끝까지(100) 찼다는 신호 이름. 대본에서는 interact 트리거의 objectId로 쓴다 */
@@ -206,6 +220,7 @@ export function submitSentence(
     }
     delete s.wrong[sentenceId]
     s.solved.push(sentenceId)
+    markSolved(s, script)
     emit(s, script, { type: 'sentenceSolved', sentenceId }, later)
   })
 }
