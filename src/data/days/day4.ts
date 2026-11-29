@@ -257,10 +257,14 @@ export const day4: DayScript = {
     // 장면 4. 블라블라
     {
       id: E.blabla,
-      // 그 칭찬을 검색하거나, 같은 칭찬이 나오는 글 두 개 가운데 하나만 읽어도 넘어간다(검색 결과에 문장이 다 보인다)
+      // 같은 칭찬이 나오는 글 두 개 가운데 하나가 검색 결과에 뜨거나(검색어는 무엇이든. 결과에 문장이 다 보인다), 그 글을 읽으면 넘어간다
       trigger: {
         type: 'interact',
-        objectId: [phoneSignal.search('blabla', PRAISE), ...BLABLA_POSTS.map(phoneSignal.readPost)],
+        objectId: [
+          phoneSignal.search('blabla', PRAISE),
+          ...BLABLA_POSTS.map(phoneSignal.found),
+          ...BLABLA_POSTS.map(phoneSignal.readPost),
+        ],
         after: E.sns,
       },
       hint: `블라블라 앱에서 면접 때 들은 칭찬 "${PRAISE}"를 검색해 보세요.`,

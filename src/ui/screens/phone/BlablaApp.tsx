@@ -32,8 +32,8 @@ interface Props {
   posts: BlablaPost[]
   /** 검색창 아래에 미리 보여 줄 검색어. 누르면 그 말로 검색한다 */
   suggestions?: string[]
-  /** 검색했을 때 */
-  onSearch?: (query: string) => void
+  /** 검색했을 때. found는 결과에 뜬 글의 id */
+  onSearch?: (query: string, found: string[]) => void
   /** 글 본문을 열었을 때. 읽은 글로 무엇을 할지는 받는 쪽이 정한다 */
   onRead?: (postId: string) => void
   /** 왼쪽 위 "홈"이나 아래 막대를 눌렀을 때. 홈 화면으로 돌아간다 */
@@ -119,7 +119,10 @@ export function BlablaApp({
     setTyped(next)
     setQuery(next)
     setView({ kind: 'results' })
-    onSearch?.(next)
+    onSearch?.(
+      next,
+      posts.filter((p) => includes(p, next)).map((p) => p.id),
+    )
   }
   const openPost = (id: string) => {
     setFrom(view)
