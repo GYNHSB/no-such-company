@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { day1 } from '@/data/days/day1'
 import { day2 } from '@/data/days/day2'
+import { day3 } from '@/data/days/day3'
 import type { DayScript } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
 import { checkTransfer, type TransferCheck, type TransferRequest } from '@/engine/bank'
@@ -25,7 +26,7 @@ import { PHONE_CHANNELS, usePhoneStore } from './phoneStore'
 import { useStoryLog } from './storyLog'
 
 // 진행할 날의 대본을 차례대로 둔다. day2~5가 생기면 여기에 더하기만 하면 된다.
-const DAYS: DayScript[] = [day1, day2]
+const DAYS: DayScript[] = [day1, day2, day3]
 
 /** 다음 날이 있을 때, 하루가 끝난 뒤 화면 위 안내에 덧붙이는 말 */
 const SLEEP_HINT = '침대에 누워 하루를 마치세요.'

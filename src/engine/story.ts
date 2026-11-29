@@ -115,12 +115,22 @@ export function runLater(prev: StoryState, script: DayScript, eventId: string): 
   return run(structuredClone(prev), (s, later) => fire(s, script, eventId, later))
 }
 
+/**
+ * 선택지를 골랐다는 신호 이름. 대본에서는 interact 트리거의 objectId로 쓴다.
+ * 어느 것을 골라도 이어지는 사건은 objectId에 그 선택지들을 모두 적는다.
+ */
+export const choiceSignal = (choiceId: string) => `choice:${choiceId}`
+
 /** 선택지를 고른다. 지금 선택지에 없는 id면 아무것도 하지 않는다 */
 export function choose(prev: StoryState, script: DayScript, choiceId: string): Step {
   const picked = prev.choice?.choices.find((c) => c.id === choiceId)
   if (!picked) return { state: prev, later: [] }
   const state = { ...structuredClone(prev), choice: null }
-  return run(state, (s, later) => applyEffects(s, script, picked.effects, later))
+  return run(state, (s, later) => {
+    applyEffects(s, script, picked.effects, later)
+    // 고른 뒤에 이어질 사건이 이 신호를 기다린다
+    emit(s, script, { type: 'interact', objectId: choiceSignal(choiceId) }, later)
+  })
 }
 
 /**
