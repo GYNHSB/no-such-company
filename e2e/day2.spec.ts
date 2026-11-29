@@ -18,7 +18,7 @@ const store = (page: Page, file: string, run: string) =>
   )
 
 /** 방을 걸어 물건을 누르는 대신 보는 것을 바꾼다 */
-const look = (page: Page, view: 'room' | 'laptop' | 'phone' | 'bed') =>
+const look = (page: Page, view: 'room' | 'laptop' | 'phone' | 'bed' | 'mail') =>
   store(page, 'gameStore', `m.useGameStore.getState().openView('${view}')`)
 
 const guide = (page: Page, text: string, timeout = 40_000) =>
@@ -45,8 +45,17 @@ test('2일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   )
   await look(page, 'bed')
 
-  // 장면 1~3: 우편물 안내가 뜨고, 노트북에 앉으면 업무가 지나간다
+  // 장면 1~2: 우편물 안내가 뜬다. 현관의 우편물을 집어 들면 겉봉이 보이고, 열어 보면 속 서류가 보인다
   await guide(page, '현관의 우편물을 확인하세요.')
+  await store(page, 'storyStore', `m.useStoryStore.getState().inspect('interact_mail')`)
+  await look(page, 'mail')
+  await expect(page.getByText('DT 고객센터')).toBeVisible()
+  await page.getByRole('button', { name: '열어 보기' }).click()
+  await expect(page.getByText('신규 회선 개통 안내')).toBeVisible()
+  await guide(page, '출근 시간입니다. 노트북을 켜세요.')
+  await page.getByRole('button', { name: '내려놓기' }).click()
+
+  // 장면 3: 노트북에 앉으면 업무가 지나간다
   await look(page, 'laptop')
 
   // 장면 4: 모르는 계좌

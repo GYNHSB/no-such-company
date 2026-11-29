@@ -94,6 +94,12 @@ const fired = (page: Page, eventId: string) =>
     )
     .toBe(true)
 
+/** 현관의 우편물을 집어 들고 속 서류를 펼쳐 본 것으로 엔진에 알린다. 우편물 화면은 2일차 테스트가 본다 */
+async function readMail(page: Page, messageId: string) {
+  await phoneDid(page, 'interact_mail')
+  await phoneDid(page, `mail_read:${messageId}`)
+}
+
 /** 엔딩 장면을 건너뛰고 결과 카드의 결말 이름을 본다 */
 async function expectEnding(page: Page, title: string) {
   // 마지막 혼잣말이 다 나온 뒤에 엔딩 장면이 뜬다
@@ -121,6 +127,7 @@ test('요청을 넘기지 않고 취임식을 거절한 뒤 신고하면 "휴, �
 
   // 장면 1~3: 출석 요구서, 취임식 초대, 화상 취임식
   await guide(page, '현관에 우편물이 도착했습니다.')
+  await readMail(page, 'd5-post-summons')
   await look(page, 'laptop')
   await guide(page, '오전 10시입니다. 노트북에서 취임식에 접속하세요.')
   await page.getByRole('button', { name: /천천히 읽어 보고/ }).click({ timeout: 60_000 })
@@ -163,7 +170,7 @@ test('요청 세 가지에 모두 응했으면 취임식 없이 등기 우편이
     `m.useStoryStore.setState((s) => ({ story: { ...s.story, flags: { ...s.story.flags, 'given:signature': true, 'given:voice': true, 'given:video': true } } }))`,
   )
   await toDay5(page, 'd5_wake_given')
-  await look(page, 'laptop')
+  await readMail(page, 'd5-post-registry')
   await expectEnding(page, '공범')
 })
 
@@ -173,6 +180,7 @@ test('취임식에서 서명하면 그 자리에서 공범으로 끝난다', asy
 
   await startGame(page)
   await toDay5(page, 'd5_wake')
+  await readMail(page, 'd5-post-summons')
   await look(page, 'laptop')
   await page.getByRole('button', { name: '서명한다' }).click({ timeout: 60_000 })
   await expectEnding(page, '공범')
