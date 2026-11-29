@@ -26,6 +26,15 @@ describe('gameStore', () => {
     expect(useGameStore.getState()).toMatchObject({ view: 'room', hasPhone: true })
   })
 
+  it('우편물을 집어 들어도 방으로 돌아오고, 펼쳐 본 우편물은 한 번만 적힌다', () => {
+    useGameStore.setState({ mailTaken: [] })
+    useGameStore.getState().openView('mail')
+    useGameStore.getState().takeMail('post-1')
+    useGameStore.getState().takeMail('post-1')
+    useGameStore.getState().closeView()
+    expect(useGameStore.getState()).toMatchObject({ view: 'room', mailTaken: ['post-1'] })
+  })
+
   it('천장등과 스탠드는 누를 때마다 켜졌다 꺼진다', () => {
     useGameStore.setState({ ceilingLight: false, deskLamp: false })
     useGameStore.getState().toggleCeilingLight()

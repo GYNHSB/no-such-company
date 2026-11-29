@@ -2,6 +2,7 @@
 // 아침에 두 갈래로 나뉜다. 3·4일차의 요청 세 가지에 모두 응했으면 등기 우편이 오고 그 자리에서 공범 엔딩이다.
 // 하나라도 응하지 않았으면 출석 요구서 → 취임식 → (원격 초기화) → 마지막 증거 → 신고로 간다.
 // 갈림은 사건의 조건(when)으로 적는다. 엔딩은 ending 효과로 가고, 엔딩을 적지 않으면 엔진이 기록을 보고 판정한다.
+import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { phoneUnlock } from '@/engine/phoneUnlock'
 import { LAST_SLEEP_SIGNAL, choiceSignal } from '@/engine/story'
@@ -24,8 +25,10 @@ const fromLead = (id: string, time: string, body: string): Message => ({
 const E = {
   wakeGiven: 'd5_wake_given',
   registry: 'd5_registry',
+  registryRead: 'd5_registry_read',
   wake: 'd5_wake',
   summons: 'd5_summons',
+  summonsRead: 'd5_summons_read',
   invite: 'd5_invite',
   ceremony: 'd5_ceremony',
   signDeclined: 'd5_sign_declined',
@@ -52,8 +55,12 @@ const NOTE = {
   wipeStopped: 'd5:wipe_stopped',
 } as const
 
+/** 우편 메시지의 이름. 겉봉(src/data/mail.ts)과 짝이다 */
+const REGISTRY_MAIL = 'd5-post-registry'
+const SUMMONS_MAIL = 'd5-post-summons'
+
 /** 화면이 엔진에 보내는 신호 */
-const ROUTER = 'interact_router' // 공유기 전원 플러그를 눌렀다(#148에서 생긴다)
+const ROUTER = 'interact_router' // 공유기 전원 플러그를 눌렀다(#165에서 생긴다)
 const WIPE_DONE = 'wipe_done' // 원격 초기화 화면이 끝까지 갔다
 
 /** 취임식이 끝난 뒤 공통으로 이어지는 일: 휴대폰에 원격 관리 페이지가 생기고, 마지막 증거를 찾으라고 안내한다 */
@@ -104,33 +111,34 @@ export const day5: DayScript = {
       effects: [
         { type: 'goal', text: '현관에 우편물이 도착했습니다.' },
         { type: 'laptop', screen: 'work' },
-      ],
-    },
-    {
-      id: E.registry,
-      // shortcut: 현관 우편물을 누르는 신호(interact_mail)는 #148에서 생긴다. 그 전에도 진행되게 노트북에 앉는 것도 받는다
-      trigger: {
-        type: 'interact',
-        objectId: ['interact_mail', 'interact_laptop'],
-        after: E.wakeGiven,
-      },
-      note: '등기 우편은 이 갈래에서만 나온다. 승낙에 필요한 것을 다 넘겼으니 사기꾼이 바로 등기했다',
-      hint: '현관문 앞 바닥의 우편물을 클릭해 보세요.',
-      effects: [
+        // 우편(channel: post)이 도착해 있어야 현관 바닥에 우편물이 보인다
         {
           type: 'message',
           message: {
-            id: 'd5-post-registry',
+            id: REGISTRY_MAIL,
             channel: 'post',
             from: '법인등기 안내',
             time: '08:30',
             body: '임원 변경 등기가 완료되었음을 알려 드립니다.\n상호: 주식회사 세움파트너스\n대표이사: {name}',
           },
         },
+      ],
+    },
+    {
+      id: E.registry,
+      trigger: { type: 'interact', objectId: 'interact_mail', after: E.wakeGiven },
+      hint: '현관문 앞 바닥의 우편물에 커서를 올리고 클릭해 보세요.',
+      effects: [{ type: 'monologue', lines: ['등기 우편? 내 앞으로?'] }],
+    },
+    {
+      id: E.registryRead,
+      trigger: { type: 'interact', objectId: mailSignal.read(REGISTRY_MAIL), after: E.registry },
+      note: '등기 우편은 이 갈래에서만 나온다. 승낙에 필요한 것을 다 넘겼으니 사기꾼이 바로 등기했다',
+      hint: '우편물을 집어 들고 "열어 보기"를 눌러 속 서류를 확인해 보세요.',
+      effects: [
         {
           type: 'monologue',
           lines: [
-            '등기 우편? 내 앞으로?',
             '주식회사 세움파트너스. 대표이사 {name}.',
             '나는 취임식에 간 적도 없다.',
             '서명도, 목소리도, 얼굴도. 전부 내가 보냈다.',
@@ -151,29 +159,33 @@ export const day5: DayScript = {
       effects: [
         { type: 'goal', text: '현관에 우편물이 도착했습니다.' },
         { type: 'laptop', screen: 'work' },
-      ],
-    },
-    {
-      id: E.summons,
-      // shortcut: #148 전까지는 노트북에 앉는 것도 받는다(2일차와 같다)
-      trigger: { type: 'interact', objectId: ['interact_mail', 'interact_laptop'], after: E.wake },
-      hint: '현관문 앞 바닥의 우편물을 클릭해 보세요.',
-      effects: [
         {
           type: 'message',
           message: {
-            id: 'd5-post-summons',
+            id: SUMMONS_MAIL,
             channel: 'post',
             from: '경찰서 수사과',
             time: '08:30',
             body: '출석 요구서\n{name} 님은 주식회사 세움파트너스 투자 사기 사건의 피의자로 내일 오후 2시까지 출석해 주시기 바랍니다.',
           },
         },
+      ],
+    },
+    {
+      id: E.summons,
+      trigger: { type: 'interact', objectId: 'interact_mail', after: E.wake },
+      hint: '현관문 앞 바닥의 우편물에 커서를 올리고 클릭해 보세요.',
+      effects: [{ type: 'monologue', lines: ['또 우편물이다.'] }],
+    },
+    {
+      id: E.summonsRead,
+      trigger: { type: 'interact', objectId: mailSignal.read(SUMMONS_MAIL), after: E.summons },
+      hint: '우편물을 집어 들고 "열어 보기"를 눌러 속 서류를 확인해 보세요.',
+      effects: [
         { type: 'evidence', cardId: 'summons' },
         {
           type: 'monologue',
           lines: [
-            '또 우편물이다.',
             '출석 요구서. 피의자 {name}.',
             '내 명의 계좌로 돈이 들어갔고, 안내문에는 내가 대표로 적혀 있다.',
             '내일 오후 두 시.',
@@ -186,7 +198,7 @@ export const day5: DayScript = {
     // 장면 2. 취임식 초대
     {
       id: E.invite,
-      trigger: { type: 'interact', objectId: 'interact_laptop', after: E.summons },
+      trigger: { type: 'interact', objectId: 'interact_laptop', after: E.summonsRead },
       hint: '책상으로 가서 노트북을 클릭해 보세요.',
       effects: [
         {
@@ -410,7 +422,7 @@ export const day5: DayScript = {
       trigger: {
         type: 'interact',
         objectId: [phoneSignal.callConnected('112'), phoneSignal.callConnected('1332')],
-        after: E.summons,
+        after: E.summonsRead,
       },
       hint: '휴대폰(Q) 전화 앱에서 신고할 수 있어요. 번호는 112나 1332예요.',
       effects: [
