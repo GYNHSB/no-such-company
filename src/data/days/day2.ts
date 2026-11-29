@@ -2,11 +2,14 @@
 // 대본 v1-3에서 2일차 우편이 등기 우편에서 휴대폰 개통 안내로 바뀌었다. 그 증거 카드와 빈칸 문장의 id는 메모장 견본(notebookSample.ts)과 다르다.
 // 은행 알림과 계좌의 id는 휴대폰 견본(src/ui/screens/phone/phoneContent.ts)과 같다.
 import { laptopSignal } from '@/engine/laptopSignal'
+import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { SUSPICION } from '../rules'
 import type { DayScript, Message } from '../types'
 
 const LEAD = '김아영 팀장'
+/** 개통 안내 우편의 메시지 id. 겉봉(src/data/mail.ts)과 서류를 펼친 신호가 이 이름으로 짝지어진다 */
+const LINE_MAIL = 'd2-post-line'
 const BANK = '하나로은행'
 
 const bankNotice = (id: string, time: string, body: string): Message => ({
@@ -21,6 +24,7 @@ const bankNotice = (id: string, time: string, body: string): Message => ({
 const E = {
   wake: 'd2_wake',
   post: 'd2_post',
+  postRead: 'd2_post_read',
   work: 'd2_work',
   workDone: 'd2_work_done',
   accounts: 'd2_accounts',
@@ -71,36 +75,36 @@ export const day2: DayScript = {
         },
         { type: 'goal', text: '현관의 우편물을 확인하세요.' },
         { type: 'laptop', screen: 'work' },
-      ],
-    },
-
-    // 장면 2. 개통 안내 우편
-    {
-      id: E.post,
-      // shortcut: 현관 우편물을 누르는 신호(interact_mail)는 #148에서 생긴다. 그 전에도 진행되게 노트북에 앉는 것도 받는다.
-      // #148이 들어오면 interact_laptop을 빼서, 우편물을 봐야만 넘어가게 한다.
-      trigger: {
-        type: 'interact',
-        objectId: ['interact_mail', 'interact_laptop'],
-        after: E.wake,
-      },
-      hint: '현관문 앞 바닥에 떨어진 우편물에 커서를 올리고 클릭해 보세요.',
-      effects: [
+        // 우편(channel: post)이 도착해 있어야 현관 바닥에 우편물이 보인다
         {
           type: 'message',
           message: {
-            id: 'd2-post-line',
+            id: LINE_MAIL,
             channel: 'post',
             from: 'DT 고객센터',
             time: '08:40',
             body: '신규 회선 개통 안내\n{name} 님 명의로 휴대폰 회선이 새로 개통되었습니다.\n본인이 신청하지 않았다면 고객센터로 연락해 주세요.',
           },
         },
+      ],
+    },
+
+    // 장면 2. 개통 안내 우편. 집어 들면 겉봉이 보이고, 열어 보면 속 서류가 보인다
+    {
+      id: E.post,
+      trigger: { type: 'interact', objectId: 'interact_mail', after: E.wake },
+      hint: '현관문 앞 바닥에 떨어진 우편물에 커서를 올리고 클릭해 보세요.',
+      effects: [{ type: 'monologue', lines: ['개통 안내? 내 앞으로?'] }],
+    },
+    {
+      id: E.postRead,
+      trigger: { type: 'interact', objectId: mailSignal.read(LINE_MAIL), after: E.post },
+      hint: '우편물을 집어 들고 "열어 보기"를 눌러 속 서류를 확인해 보세요.',
+      effects: [
         { type: 'evidence', cardId: 'line_opened_mail' },
         {
           type: 'monologue',
           lines: [
-            '개통 안내? 내 앞으로?',
             '나는 휴대폰을 새로 만든 적이 없다.',
             '잘못 온 거겠지.',
             '…그런데 이름도 주소도 맞다.',
@@ -113,7 +117,7 @@ export const day2: DayScript = {
     // 장면 3. 업무
     {
       id: E.work,
-      trigger: { type: 'interact', objectId: 'interact_laptop', after: E.post },
+      trigger: { type: 'interact', objectId: 'interact_laptop', after: E.postRead },
       hint: '책상으로 가서 노트북을 클릭해 보세요.',
       effects: [
         {
