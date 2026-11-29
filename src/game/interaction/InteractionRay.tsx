@@ -65,6 +65,8 @@ interface InteractionRayProps {
   usable?: readonly string[]
   /** room.glb 밖에서 코드로 만든 누를 수 있는 물체(화면에 올린 것). 배열은 컴포넌트 밖에 두고 같은 것을 넘긴다. */
   extra?: readonly Object3D[]
+  /** extra의 물체가 자리를 옮겼으면 다른 값을 준다. 물건의 자리를 다시 잰다 */
+  revision?: unknown
   /** 고를 수 있는 물건이 바뀔 때 알린다. 값은 interact_* 이름이고, 없으면 null이다. */
   onAim: (id: string | null) => void
   /** 물건을 골랐을 때 알린다 */
@@ -86,6 +88,7 @@ export function InteractionRay({
   named,
   usable,
   extra,
+  revision,
   onAim,
   onPick,
 }: InteractionRayProps) {
@@ -99,6 +102,11 @@ export function InteractionRay({
   const present = useRef(false)
   /** 누를 수 있는 물건마다의 자리(겉을 감싼 상자). 처음 찾을 때 한 번 만든다 */
   const boxes = useRef<Map<string, Box3> | null>(null)
+
+  // 물체가 옮겨졌으면 다음에 찾을 때 자리를 다시 잰다
+  useEffect(() => {
+    boxes.current = null
+  }, [revision])
 
   /** 원본 장면은 화면에 그리지 않아서 위치 계산이 저절로 되지 않는다. 한 번 해 두고 물건마다 상자를 만든다 */
   const boxesOf = useCallback(() => {

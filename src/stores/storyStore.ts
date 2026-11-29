@@ -256,7 +256,15 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       useMonologueStore.setState({ queue: [] })
       useLaptopStore.getState().reset()
       useGameStore.getState().setLaptopScreen('off')
-      useGameStore.setState({ mailTaken: [] })
+      useGameStore.setState({
+        mailTaken: [],
+        unplugged: [],
+        propSpots: {},
+        carrying: null,
+        crouched: false,
+        chairOut: false,
+        tidied: 0,
+      })
       useGameStore.getState().setNight(false)
       // 처음부터 다시 할 때를 위해 방과 휴대폰, 경계심, 웹캠도 처음으로 돌린다
       useGameStore.setState({ view: 'room', hasPhone: false, webcamOn: false })

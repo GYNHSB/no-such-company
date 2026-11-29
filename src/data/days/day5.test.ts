@@ -15,6 +15,7 @@ import {
 } from '@/engine/story'
 import type { DayScript } from '../types'
 import { day5 } from './day5'
+import { plugObject } from '../plugs'
 import { GIVEN, RECORD } from './given'
 import { vanishEvent } from './vanish'
 
@@ -164,6 +165,26 @@ describe('5일차 원격 초기화', () => {
     expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('escaped')
   })
 
+  it('다른 플러그를 뽑으면 무슨 선인지 알려 줄 뿐 멈추지 않고, 공유기 플러그를 뽑아야 멈춘다', () => {
+    const began = choose(
+      pick(toCeremony({ suspicion: 60 }), 'd5_sign_later').state,
+      script,
+      'd5_read_mic',
+    )
+    const wrong = signal(began.state, script, { type: 'interact', objectId: plugObject('lamp') })
+    expect(wrong.state.fired).not.toContain('d5_wipe_stopped')
+    expect(wrong.state.said.at(-1)).toBe('아니다. 이건 스탠드 선이다.')
+    // 공유기 몸통을 누르는 것으로는 뽑히지 않는다
+    const body = signal(wrong.state, script, { type: 'interact', objectId: 'interact_router' })
+    expect(body.state.fired).not.toContain('d5_wipe_stopped')
+
+    const right = signal(body.state, script, { type: 'interact', objectId: plugObject('router') })
+    expect(right.state.fired).toContain('d5_wipe_stopped')
+    // 멈춘 뒤에는 다른 플러그를 뽑아도 대본이 반응하지 않는다
+    const after = signal(right.state, script, { type: 'interact', objectId: plugObject('fan') })
+    expect(after.state.fired).not.toContain('d5_pull_fan')
+  })
+
   it('공유기를 뽑으면 멈추고, 그 뒤에는 지워지지 않는다', () => {
     // 초기화가 시작됐고 30초 타이머는 아직 돌고 있다
     const began = choose(
@@ -172,7 +193,10 @@ describe('5일차 원격 초기화', () => {
       'd5_read_mic',
     )
     expect(began.later).toEqual([{ eventId: 'd5_wiped', delaySec: 30 }])
-    const stopped = signal(began.state, script, { type: 'interact', objectId: 'interact_router' })
+    const stopped = signal(began.state, script, {
+      type: 'interact',
+      objectId: plugObject('router'),
+    })
     // 그 뒤에 타이머가 끝나도 지워지지 않는다
     let step = flush({ state: stopped.state, later: [...began.later, ...stopped.later] })
     expect(step.state.flags[RECORD.wiped]).toBeUndefined()

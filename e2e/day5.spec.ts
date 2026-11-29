@@ -205,3 +205,45 @@ test('취임식에서 서명하면 그 자리에서 공범으로 끝난다', asy
   await page.getByRole('button', { name: '서명한다' }).click({ timeout: 60_000 })
   await expectEnding(page, '공범')
 })
+
+test('원격 초기화가 시작되면 남은 시간이 뜨고, 공유기 전원을 뽑으면 멈춘다', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, '본편은 PC 브라우저 전용')
+  test.setTimeout(240_000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+
+  await startGame(page)
+  await toDay5(page, 'd5_wake')
+  // 4일차까지 의심스러운 답을 골라 온 것으로 친다. 취임식의 두 답을 더하면 70을 넘는다
+  await store(
+    page,
+    'storyStore',
+    `m.useStoryStore.setState((s) => ({ story: { ...s.story, suspicion: 60 } }))`,
+  )
+
+  await guide(page, '현관에 우편물이 도착했습니다.')
+  await readMail(page, 'd5-post-summons')
+  await look(page, 'laptop')
+  await guide(page, '오전 10시입니다. 노트북에서 취임식에 접속하세요.')
+  await page.getByRole('button', { name: /천천히 읽어 보고/ }).click({ timeout: 60_000 })
+  await page.getByRole('button', { name: /마이크가 이상한/ }).click({ timeout: 60_000 })
+
+  // 장면 4: 원격 초기화. 방으로 나와도 남은 시간이 보인다
+  await guide(page, '공유기 전원을 뽑으세요!')
+  await look(page, 'room')
+  const timer = page.getByRole('timer', { name: '원격 초기화 남은 시간' })
+  await expect(timer).toBeVisible()
+
+  // 방의 멀티탭에서 플러그를 고른 것으로 엔진에 알린다. 다른 플러그를 뽑으면 멈추지 않는다
+  await store(page, 'storyStore', `m.useStoryStore.getState().inspect('interact_plug_lamp')`)
+  await expect(timer).toBeVisible()
+  await store(page, 'storyStore', `m.useStoryStore.getState().inspect('interact_plug_router')`)
+  await expect(timer).toBeHidden()
+  await guide(page, '웹캠이 보지 않는 곳에서 휴대폰을 여세요.')
+  await look(page, 'laptop')
+  await expect(page.getByText('네트워크 연결이 끊겨 초기화가 멈췄습니다')).toBeVisible()
+  expect(errors).toEqual([])
+})

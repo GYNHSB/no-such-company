@@ -48,6 +48,26 @@
 - 화면(`laptop_screen`, 스스로 빛나는 면)의 방향·크기는 `room.glb`의 노트북과 같고, 가운데는 약 1mm 앞이다. 원점 기준 가운데 (0, 0.1240, -0.1097) m(glTF 좌표), 바라보는 방향 (0, 0.2571, 0.9664), 0.31 x 0.19 m.
 - 조명을 굽지 않았다(두 번째 UV 없음). 게임에서는 `room.glb`의 `interact_laptop`을 감추고 그 자리(-1.3, 0.74, 0.489)에 그린다(`src/game/world/Laptop.tsx`). 조명을 다시 구울지는 원룸 담당과 정한다.
 
+## 멀티탭, 플러그, 선풍기, 헤어 드라이어 (`public/models/props.glb`, 원본 `assets-src/props/props.blend`)
+
+- 기본 도형을 조합해 직접 만듦 (2026-11-29, Claude Code + Blender MCP). 외부 자료를 쓰지 않았다.
+  - `prop_fan`: 선풍기(받침과 단추, 기둥, 모터, 날개 3장, 살 달린 덮개)
+  - `prop_dryer`: 헤어 드라이어(몸통, 바람 나오는 곳, 손잡이, 단추)
+  - `prop_strip`: 6구 멀티탭(구멍 간격 0.1m, 전원 단추)
+  - `prop_plug`: 플러그 하나(쇠막대 2개, 선이 옆으로 나감). 게임이 여섯 개로 복사해 색을 입힌다
+- 원점은 각 물체의 바닥면 가운데(플러그는 구멍 윗면 가운데).
+- 그늘 굽기: Blender 5.3 Cycles, AO, 96 샘플, 꼭짓점 색(`Col`)으로 구움. 바닥에 닿는 곳이 어두워지게 굽는 동안 바닥면을 두었고, 너무 짙지 않게 `0.4 + 0.6 x sqrt(AO)`로 옅게 했다.
+- 방의 조명(`room_lightmap.png`)에는 굽지 않았다(옮길 수 있는 물건이라서). 대신 아래 "자리마다의 빛"을 놓인 자리에 맞춰 입힌다.
+- 놓는 자리와 전선이 지나는 길은 `src/game/world/powerStrip.ts`에 있다. 전선은 코드로 만든다.
+
+## 자리마다의 빛 (`src/game/world/roomProbes.ts`)
+
+- 방의 조명을 구운 것과 같은 장면(main의 `assets-src/room/room.blend`, 빛은 `light_window`와 `light_desk_lamp`)에서 구웠다 (2026-11-29, Claude Code + Blender MCP).
+- 3cm 상자 468개를 격자로 놓았다: x -1.9부터 0.475m 간격 9개, z -2.2부터 0.45m 간격 13개, 높이 0.06 / 0.45 / 0.85 / 1.3m(게임 좌표).
+- Blender 5.3 Cycles, Diffuse(Direct + Indirect, Color 끔), 256 샘플, 꼭짓점 색으로 구워 상자마다 여섯 면의 값을 평균했다. 방 조명과 같은 설정이라 방의 밝기와 맞는다.
+- 값은 제곱근을 씌워 0~255로 적었다. 게임은 물건의 꼭짓점마다 둘레 여덟 상자의 값을 섞어 쓴다(`src/game/world/roomLight.ts`).
+- 방 모델이나 조명을 바꾸면 다시 구워야 한다. `room.blend`는 고치지 않았다.
+
 ## 화상 면접 영상 (`public/videos/interview_laptop_talk.mp4`, `interview_laptop_listen.mp4`)
 
 - 원본은 `interview_full_v3style_cropped.mp4`(1236 x 720, 24fps, 47.88초, 26MB)이고 레포에는 넣지 않았다. 원본을 만든 도구와 날짜는 만든 사람이 적는다.

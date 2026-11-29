@@ -82,6 +82,16 @@
   translate: none;
 }
 
+/* 혼잣말이 떠 있으면 그 상자와 겹치지 않게 커서 위로 올리고 상자보다 앞에 둔다 */
+.layer[data-talking] .aim {
+  z-index: 1;
+  top: calc(50% - 60px);
+}
+
+.layer[data-cursor][data-talking] .aim {
+  top: max(calc(var(--cursor-y) - 52px), 8px);
+}
+
 /* 조작 안내. 처음 걷거나 돌기 전까지만 화면 아래 가운데에 보인다 */
 .hint {
   position: absolute;
