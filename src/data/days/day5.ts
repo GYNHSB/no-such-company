@@ -5,7 +5,7 @@
 import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { phoneUnlock } from '@/engine/phoneUnlock'
-import { LAST_SLEEP_SIGNAL, choiceSignal } from '@/engine/story'
+import { ALL_SOLVED, LAST_SLEEP_SIGNAL, choiceSignal } from '@/engine/story'
 import { SUSPICION } from '../rules'
 import type { DayScript, Effect, Message } from '../types'
 import { GIVEN, RECORD } from './given'
@@ -20,6 +20,22 @@ const fromLead = (id: string, time: string, body: string): Message => ({
   time,
   body,
 })
+
+/** 신고처 전화가 연결됐다는 신호 */
+const REPORT_CALLS = [phoneSignal.callConnected('112'), phoneSignal.callConnected('1332')]
+const REPORT_HINT = '휴대폰(Q) 전화 앱에서 신고할 수 있어요. 번호는 112나 1332예요.'
+/** 신고가 됐을 때 일어나는 일. 엔딩은 엔진이 기록으로 판정한다 */
+const REPORT: Effect[] = [
+  { type: 'flag', key: RECORD.reported, value: true },
+  {
+    type: 'monologue',
+    lines: [
+      '여보세요. 신고할 게 있습니다.',
+      '제 이름으로 된 회사가 있는데, 저는 그 회사를 모릅니다.',
+    ],
+  },
+  { type: 'ending' },
+]
 
 /** 이 날의 사건 이름 */
 const E = {
@@ -40,6 +56,8 @@ const E = {
   lastEvidence: 'd5_last_evidence',
   closing: 'd5_closing',
   report: 'd5_report',
+  reportAnyway: 'd5_report_anyway',
+  reportEarly: 'd5_report_early',
   noReport: 'd5_no_report',
 } as const
 
@@ -264,12 +282,32 @@ export const day5: DayScript = {
             {
               id: SIGN[1],
               label: '"서류를 천천히 읽어 보고 서명할게요."',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.taskPostponed }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead(
+                    'm_d5_sign_later',
+                    '10:02',
+                    '네, 천천히 보세요. 형식적인 서류예요 :)',
+                  ),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.taskPostponed },
+              ],
             },
             {
               id: SIGN[2],
               label: '"제가 왜 대표가 되는 거죠?"',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.probeWrong }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead(
+                    'm_d5_sign_why',
+                    '10:02',
+                    '형식적인 절차예요. {name} 씨를 그만큼 믿는다는 뜻이고요 :)',
+                  ),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.probeWrong },
+              ],
             },
           ],
         },
@@ -317,12 +355,24 @@ export const day5: DayScript = {
             {
               id: READ[1],
               label: '"목이 잠겨서요. 물 좀 가져올게요."',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.taskPostponed }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead('m_d5_read_water', '10:04', '네, 기다릴게요 :)'),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.taskPostponed },
+              ],
             },
             {
               id: READ[2],
               label: '"마이크가 이상한 것 같아요. 잠시만요."',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.excuseRepeated }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead('m_d5_read_mic', '10:04', '마이크요? 방금까지 잘 들렸는데요.'),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.excuseRepeated },
+              ],
             },
           ],
         },
@@ -419,25 +469,36 @@ export const day5: DayScript = {
         { type: 'dayEnd' },
       ],
     },
+    // 출석 요구서를 본 뒤라면 언제든 신고할 수 있다. 문장이 남았으면 처음 한 번은 끊고, 그래도 다시 걸면 신고가 된다(서류 위의 주범).
+    // 한 번의 전화로 아래 사건이 차례로 걸리므로 순서를 바꾸지 않는다: 다시 건 신고(reportAnyway)가 끊는 사건(reportEarly)보다 앞에 있어야 한다
     {
       id: E.report,
-      // 출석 요구서를 본 뒤라면 언제든 신고할 수 있다. 문장을 다 맞추기 전에 신고하면 서류 위의 주범이다
-      trigger: {
-        type: 'interact',
-        objectId: [phoneSignal.callConnected('112'), phoneSignal.callConnected('1332')],
-        after: E.summonsRead,
-      },
-      hint: '휴대폰(Q) 전화 앱에서 신고할 수 있어요. 번호는 112나 1332예요.',
+      trigger: { type: 'interact', objectId: REPORT_CALLS, after: E.summonsRead },
+      when: { hasAll: [ALL_SOLVED] },
+      hint: REPORT_HINT,
+      effects: REPORT,
+    },
+    {
+      id: E.reportAnyway,
+      trigger: { type: 'interact', objectId: REPORT_CALLS, after: E.reportEarly },
+      hint: REPORT_HINT,
+      effects: REPORT,
+    },
+    {
+      id: E.reportEarly,
+      trigger: { type: 'interact', objectId: REPORT_CALLS, after: E.summonsRead },
+      when: { lacksAny: [ALL_SOLVED] },
+      hint: REPORT_HINT,
       effects: [
-        { type: 'flag', key: RECORD.reported, value: true },
         {
           type: 'monologue',
           lines: [
-            '여보세요. 신고할 게 있습니다.',
-            '제 이름으로 된 회사가 있는데, 저는 그 회사를 모릅니다.',
+            '…끊어 버렸다.',
+            '지금 걸면 내밀 수 있는 게 내 이름이 찍힌 서류뿐이다.',
+            '메모장의 문장을 다 맞추고 나서 걸자.',
+            '그래도 걸겠다면, 다시 걸면 된다.',
           ],
         },
-        { type: 'ending' },
       ],
     },
     {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { EndingId } from '@/data/types'
 import styles from './EndingScreen.module.css'
-import { ENDINGS, HELP_LINES } from './endingText'
+import { ENDINGS, HELP_LINES, causeLine } from './endingText'
 
 /** 엔딩 장면에서 한 줄이 나오고 다음 줄까지 기다리는 시간(ms) */
 const LINE_MS = 2200
@@ -20,6 +20,14 @@ export interface EndingRecord {
   reported: boolean
   /** 팀장의 경계심이 가장 높았을 때(0~100) */
   maxSuspicion: number
+  /** 팀장에게 넘긴 것의 이름("전자 서명", "음성"…). 없으면 빈 배열 */
+  gave: string[]
+  /** 5일차 취임식에서 승낙문을 읽었는지 */
+  readOath: boolean
+  /** 경계심이 100이 되어 팀장이 잠적했는지 */
+  vanished: boolean
+  /** 노트북이 원격으로 지워졌는지 */
+  wiped: boolean
 }
 
 interface Props {
@@ -38,7 +46,10 @@ interface Props {
  */
 export function EndingScreen({ ending, name, record, onRestart }: Props) {
   const text = ENDINGS[ending]
-  const lines = text.lines.map((line) => line.replaceAll('{name}', name))
+  const cause = causeLine(ending, record)
+  const lines = [...(cause ? [cause] : []), ...text.lines].map((line) =>
+    line.replaceAll('{name}', name),
+  )
   const [shown, setShown] = useState(1)
   const done = shown > lines.length
 
@@ -82,7 +93,9 @@ export function EndingScreen({ ending, name, record, onRestart }: Props) {
               <Fact label="모은 증거" value={`${record.evidence[0]} / ${record.evidence[1]}`} />
               <Fact label="맞춘 문장" value={`${record.sentences[0]} / ${record.sentences[1]}`} />
               <Fact label="취임 서류" value={record.signed ? '서명함' : '서명하지 않음'} />
+              <Fact label="넘긴 것" value={record.gave.join(', ') || '없음'} />
               <Fact label="신고" value={record.reported ? '성공' : '실패'} />
+              <Fact label="노트북" value={record.wiped ? '원격으로 지워짐' : '남아 있음'} />
               <Fact label="팀장의 경계심" value={`최고 ${record.maxSuspicion}`} />
             </dl>
 

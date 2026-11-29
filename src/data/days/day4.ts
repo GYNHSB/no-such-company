@@ -156,6 +156,10 @@ export const day4: DayScript = {
               id: VOICE[0],
               label: '녹음해서 보낸다',
               effects: [
+                {
+                  type: 'message',
+                  message: fromLead('m_d4_voice_yes', '09:11', '잘 받았어요. 고마워요 :)'),
+                },
                 { type: 'flag', key: GIVEN.voice, value: true },
                 { type: 'suspicion', delta: SUSPICION.delta.taskDone },
               ],
@@ -163,12 +167,32 @@ export const day4: DayScript = {
             {
               id: VOICE[1],
               label: '"감기 기운이 있어서요. 나으면 바로 할게요."',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.taskPostponed }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead(
+                    'm_d4_voice_later',
+                    '09:11',
+                    '어머, 몸조리 잘하세요. 그래도 이번 주 안에는 꼭 부탁해요 :)',
+                  ),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.taskPostponed },
+              ],
             },
             {
               id: VOICE[2],
               label: '"녹음한 음성은 어디에 저장되나요?"',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.probeRight }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead(
+                    'm_d4_voice_ask',
+                    '09:11',
+                    '회사 보안 서버에요. 본인 확인에만 쓰니까 걱정 마세요 :)',
+                  ),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.probeRight },
+              ],
             },
           ],
         },
@@ -355,6 +379,10 @@ export const day4: DayScript = {
               id: VIDEO[0],
               label: '찍어서 보낸다',
               effects: [
+                {
+                  type: 'message',
+                  message: fromLead('m_d4_video_yes', '16:31', '확인했어요. 역시 {name} 씨 :)'),
+                },
                 { type: 'flag', key: GIVEN.video, value: true },
                 { type: 'suspicion', delta: SUSPICION.delta.taskDone },
                 {
@@ -366,12 +394,32 @@ export const day4: DayScript = {
             {
               id: VIDEO[1],
               label: '"웹캠이 고장 난 것 같아요. 내일 보내 드릴게요."',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.taskPostponed }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead(
+                    'm_d4_video_later',
+                    '16:31',
+                    '웹캠이요? 아까 화면에는 잘 나오던데… 그럼 내일 아침에 제일 먼저 부탁해요.',
+                  ),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.taskPostponed },
+              ],
             },
             {
               id: VIDEO[2],
               label: '"지난번에 보낸 영상으로는 안 되나요?"',
-              effects: [{ type: 'suspicion', delta: SUSPICION.delta.probeRight }],
+              effects: [
+                {
+                  type: 'message',
+                  message: fromLead(
+                    'm_d4_video_ask',
+                    '16:31',
+                    '정책이 바뀌어서 새로 찍은 것만 돼요. 금방이잖아요 :)',
+                  ),
+                },
+                { type: 'suspicion', delta: SUSPICION.delta.probeRight },
+              ],
             },
           ],
         },

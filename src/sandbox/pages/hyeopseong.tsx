@@ -323,6 +323,10 @@ const ENDING_SAMPLES: Record<EndingId, EndingRecord> = {
     signed: false,
     reported: true,
     maxSuspicion: 62,
+    gave: [],
+    readOath: false,
+    vanished: false,
+    wiped: false,
   },
   escaped: {
     period: '5일차 · 입사 8주 차',
@@ -331,6 +335,10 @@ const ENDING_SAMPLES: Record<EndingId, EndingRecord> = {
     signed: false,
     reported: true,
     maxSuspicion: 85,
+    gave: ['음성'],
+    readOath: false,
+    vanished: false,
+    wiped: true,
   },
   scapegoat: {
     period: '4일차 · 입사 6주 차',
@@ -339,6 +347,10 @@ const ENDING_SAMPLES: Record<EndingId, EndingRecord> = {
     signed: false,
     reported: false,
     maxSuspicion: 100,
+    gave: ['전자 서명'],
+    readOath: false,
+    vanished: true,
+    wiped: false,
   },
   accomplice: {
     period: '5일차 · 입사 8주 차',
@@ -347,6 +359,10 @@ const ENDING_SAMPLES: Record<EndingId, EndingRecord> = {
     signed: true,
     reported: false,
     maxSuspicion: 40,
+    gave: ['전자 서명', '음성'],
+    readOath: false,
+    vanished: false,
+    wiped: false,
   },
 }
 const ENDING_LABELS = {

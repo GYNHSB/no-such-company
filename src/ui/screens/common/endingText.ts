@@ -51,13 +51,42 @@ export const ENDINGS: Record<
   accomplice: {
     title: '공범',
     stamp: '공범',
+    // 첫 줄은 어떻게 공범이 됐는지에 따라 causeLine이 넣는다
     lines: [
-      '내 손으로 서명했다.',
       '얼굴도, 목소리도, 이름도 내가 건넸다.',
       '"저희 서로 믿어야죠."',
       '6년 만에 들어간 회사에서, 나는 그들의 일부가 되었다.',
     ],
   },
+}
+
+/** 엔딩이 갈린 까닭을 고르는 데 쓰는 기록 */
+export interface EndingCause {
+  /** 5일차 취임 승낙서에 서명했다 */
+  signed: boolean
+  /** 5일차 취임식에서 승낙문을 읽었다 */
+  readOath: boolean
+  /** 경계심이 100이 되어 팀장이 잠적했다 */
+  vanished: boolean
+  reported: boolean
+}
+
+/**
+ * 엔딩 장면의 첫 줄. 같은 엔딩이라도 어떻게 거기에 닿았는지에 따라 다르다(판정 순서는 src/engine/ending.ts).
+ * 갈림길이 하나뿐인 엔딩은 null이고, 그때는 lines만 나온다. 새로 쓴 글이라 작가 확인이 필요하다.
+ */
+export function causeLine(ending: EndingId, cause: EndingCause): string | null {
+  if (ending === 'accomplice') {
+    if (cause.signed) return '내 손으로 서명했다.'
+    if (cause.readOath) return '카메라를 보고, 내 입으로 승낙문을 읽었다.'
+    return '달라는 것은 전부 보냈다.'
+  }
+  if (ending === 'scapegoat') {
+    if (cause.vanished) return '너무 많이 물었다. 팀장이 먼저 눈치챘다.'
+    if (!cause.reported) return '나는 신고하지 않았다.'
+    return '신고는 했다. 하지만 증거를 하나로 엮지 못했다.'
+  }
+  return null
 }
 
 /**
