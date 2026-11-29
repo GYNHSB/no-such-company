@@ -27,6 +27,7 @@ import { PICK_KEY } from '@/game/input/controls'
 import { bandOf, buildRopes, WALL_INDEX } from '@/minigames/cables/layout'
 import { pointsOf } from '@/minigames/cables/rope'
 import { useGameStore, type PropSpot } from '@/stores/gameStore'
+import type { Vec3 } from './anchors'
 import { PROPS_URL, ROOM_URL } from './assets'
 import { relight, roomTint } from './roomLight'
 import {
@@ -166,6 +167,27 @@ function wallOutlet() {
   return outlet
 }
 
+/**
+ * 휴대폰 충전기 선 끝의 단자: 손잡이(하얀 몸통)와 꽂는 쇠 부분.
+ * 휴대폰이 책상에 있을 때는 쇠 부분이 휴대폰 속에 들어가 손잡이만 보이고, 휴대폰을 집으면 단자가 통째로 보인다.
+ * 선의 마지막 두 점을 받아 선이 가던 방향으로 눕힌다
+ */
+function chargerTip(before: Vec3, end: Vec3) {
+  const dx = end[0] - before[0]
+  const dz = end[2] - before[2]
+  const d = Math.hypot(dx, dz) || 1
+  const tip = new Group()
+  // 손잡이는 선의 끝을 덮고, 쇠 부분은 그 앞으로 나온다(긴 쪽이 z)
+  const grip = new Mesh(new BoxGeometry(0.0085, 0.0042, 0.013), lit('#e6e4dd'))
+  grip.position.z = -0.0045
+  const metal = new Mesh(new BoxGeometry(0.0062, 0.0021, 0.007), lit('#a9abb0'))
+  metal.position.z = 0.0055
+  tip.add(grip, metal)
+  tip.position.set(end[0], end[1], end[2])
+  tip.rotation.y = Math.atan2(dx / d, dz / d)
+  return tip
+}
+
 /** 물체가 지금 놓인 자리의 빛을 다시 적는다 */
 function relightObject(object: Object3D) {
   object.updateWorldMatrix(true, true)
@@ -250,6 +272,10 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
 
   const strip = useMemo(() => copyOf(nodes.prop_strip), [nodes])
   const outlet = useMemo(() => wallOutlet(), [])
+  const tip = useMemo(() => {
+    const rise = deskRise('phone')
+    return chargerTip(rise[rise.length - 2], rise[rise.length - 1])
+  }, [])
   const plugs = useMemo(
     () =>
       PLUG_IDS.map((id) =>
@@ -289,13 +315,13 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
 
   // 놓인 자리가 바뀌면 그 자리의 빛을 다시 적는다. 자리(position)가 물체에 들어간 뒤에 해야 해서 effect로 한다
   useEffect(() => {
-    for (const object of [strip, outlet, ...plugs, ...movable]) relightObject(object)
-  }, [strip, outlet, plugs, movable, poses, spots, carrying, stripAt])
+    for (const object of [strip, outlet, tip, ...plugs, ...movable]) relightObject(object)
+  }, [strip, outlet, tip, plugs, movable, poses, spots, carrying, stripAt])
   useEffect(() => {
     const tint = roomTint(night, ceilingLight)
-    for (const object of [strip, outlet, ...plugs, ...movable]) tintObject(object, tint)
+    for (const object of [strip, outlet, tip, ...plugs, ...movable]) tintObject(object, tint)
     for (const material of [black, white]) material.color.copy(material.userData.day).multiply(tint)
-  }, [strip, outlet, plugs, movable, night, ceilingLight])
+  }, [strip, outlet, tip, plugs, movable, night, ceilingLight])
 
   const heldCable = useRef<Mesh>(null)
   /** 든 물건의 빛을 마지막으로 적은 자리와 방향 */
@@ -415,6 +441,7 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
     <>
       <primitive object={strip} position={stripAt.at} rotation-y={Math.PI + stripAt.turn} />
       <primitive object={outlet} />
+      <primitive object={tip} />
       <group position={stripAt.at} rotation-y={stripAt.turn}>
         <mesh position={[0, 0.002, -0.02]} rotation-x={-Math.PI / 2} material={stripShade}>
           <planeGeometry args={[0.16, 0.84]} />
