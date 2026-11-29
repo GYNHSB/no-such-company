@@ -164,6 +164,18 @@ describe('5일차 원격 초기화', () => {
     expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('escaped')
   })
 
+  it('공유기 몸통을 골라도, 전원 플러그를 골라도 멈춘다', () => {
+    for (const objectId of ['interact_router', 'interact_router_plug']) {
+      const began = choose(
+        pick(toCeremony({ suspicion: 60 }), 'd5_sign_later').state,
+        script,
+        'd5_read_mic',
+      )
+      const stopped = signal(began.state, script, { type: 'interact', objectId })
+      expect(stopped.state.fired, objectId).toContain('d5_wipe_stopped')
+    }
+  })
+
   it('공유기를 뽑으면 멈추고, 그 뒤에는 지워지지 않는다', () => {
     // 초기화가 시작됐고 30초 타이머는 아직 돌고 있다
     const began = choose(

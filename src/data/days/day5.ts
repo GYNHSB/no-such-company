@@ -78,7 +78,8 @@ const REGISTRY_MAIL = 'd5-post-registry'
 const SUMMONS_MAIL = 'd5-post-summons'
 
 /** 화면이 엔진에 보내는 신호 */
-const ROUTER = 'interact_router' // 공유기 전원 플러그를 눌렀다(#165에서 생긴다)
+// 방에서 공유기를 골랐다. 공유기 몸통을 눌러도, 벽의 전원 플러그를 눌러도 뽑는다(room.glb의 두 물건)
+const ROUTER = ['interact_router', 'interact_router_plug']
 /** 원격 초기화가 다 지우기까지 걸리는 시간(초). 엔진이 잰다. 화면(LaptopDisplay)의 진행 막대도 이 시간으로 찬다 */
 export const WIPE_SEC = 30
 

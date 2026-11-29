@@ -34,6 +34,8 @@ const MAX_DPR = Math.min(2, window.devicePixelRatio)
 
 /** 현관 바닥의 우편물. 우편물이 도착해 있을 때만 보이고 고를 수 있다 */
 const MAIL = 'interact_mail'
+/** 공유기 전원 플러그. 뽑은 뒤에는 콘센트에서 사라진다 */
+const ROUTER_PLUG = 'interact_router_plug'
 
 /** 누르면 보는 것이 바뀌는 물건(room.glb의 interact_* 이름) */
 const VIEWS: Record<string, View> = {
@@ -122,7 +124,12 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
     ],
     [hasPhone, mailWaiting, seated],
   )
-  const hide = useMemo(() => (mailWaiting ? ROOM_HIDE : [...ROOM_HIDE, MAIL]), [mailWaiting])
+  /** 5일차에 공유기 전원을 뽑았는지 */
+  const unplugged = story.fired.includes('d5_wipe_stopped')
+  const hide = useMemo(
+    () => [...ROOM_HIDE, ...(mailWaiting ? [] : [MAIL]), ...(unplugged ? [ROUTER_PLUG] : [])],
+    [mailWaiting, unplugged],
+  )
   // 고를 수 있는 물건: 언제든 쓰는 것, 그날 살펴볼 말이 있는 것, 대본이 지금 기다리는 것.
   // 내용이 같으면 같은 배열을 넘기려고 글자로 이어 붙여 비교한다(사건이 실행될 때마다 물건 찾기를 새로 만들지 않는다)
   const usableKey = [

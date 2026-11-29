@@ -11,6 +11,7 @@ import {
 import { inWebcamView } from '@/game/world/zones'
 import { useGameStore } from '@/stores/gameStore'
 import { pulse } from '@/stores/pulse'
+import { useStoryStore } from '@/stores/storyStore'
 import { audio, buzz, heartbeat, mailDrop, nearness, noiseBuffer, switchClick, tick } from './sound'
 
 /** 계속 나는 소리의 크기(가까이 갔을 때) */
@@ -124,6 +125,16 @@ export function RoomSounds() {
         }
       }),
     [camera],
+  )
+
+  // 공유기 전원을 뽑는 소리. 뽑는 사람은 바로 앞에 있으므로 거리로 줄이지 않는다
+  useEffect(
+    () =>
+      useStoryStore.subscribe((state, prev) => {
+        const pulled = (fired: string[]) => fired.includes('d5_wipe_stopped')
+        if (pulled(state.story.fired) && !pulled(prev.story.fired)) switchClick(1)
+      }),
+    [],
   )
 
   const heart = useRef({ level: 0, next: 0 })
