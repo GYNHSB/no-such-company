@@ -12,6 +12,7 @@ import { usePhoneStore } from '@/stores/phoneStore'
 import { useStoryLog } from '@/stores/storyLog'
 import { nextDayOf, useStoryStore } from '@/stores/storyStore'
 import { balanceRange, meaning } from './describe'
+import { dropSampleMail, skipToDay } from './devActions'
 import { ScriptTimeline } from './ScriptTimeline'
 import styles from './StoryInspector.module.css'
 
@@ -120,7 +121,8 @@ function List({ items }: { items: ReactNode[] }) {
  * - 방금 엔진에 알린 일과, 그 결과 실행된 대본의 사건
  * - 엔진이 지금 기다리는 것(다음에 무엇을 하면 진행되는지)
  * - 엔진과 각 스토어에 저장된 값
- * 보기만 하고 값을 바꾸지 않는다. 배포판에는 들어가지 않는다(GameCanvas가 개발 모드에서만 불러온다).
+ * 값은 보기만 한다. "시험해 보기"의 버튼만 진행을 건너뛰거나 값을 넣는다(devActions.ts).
+ * 배포판에는 들어가지 않는다(GameCanvas가 개발 모드에서만 불러온다).
  */
 export default function StoryInspector() {
   const [open, setOpen] = useState(() => {
@@ -193,6 +195,29 @@ export default function StoryInspector() {
         <ScriptTimeline story={story} days={days} today={script.info.day} />
       ) : (
         <>
+          <Section
+            title="시험해 보기"
+            about="진행을 건너뛰거나 값을 넣어 봐요. 건너뛰면 앞날은 엔진이 끝까지 저절로 진행한 것으로 치고(선택지는 둘째 것, 빈칸 문장은 맞추지 않음), 그 날의 날짜 카드부터 시작해요."
+          >
+            <div className={styles.days} role="group" aria-label="그 날의 처음으로 건너뛰기">
+              {days.map((day, index) => (
+                <button
+                  key={day.info.day}
+                  type="button"
+                  aria-pressed={day.info.day === script.info.day}
+                  onClick={() => skipToDay(index)}
+                >
+                  {day.info.day}일차로
+                </button>
+              ))}
+            </div>
+            <div className={styles.days}>
+              <button type="button" onClick={dropSampleMail}>
+                현관에 우편물 도착시키기 (시험용)
+              </button>
+            </div>
+          </Section>
+
           <Section
             title={`방금 일어난 일 (${entries.length})`}
             about="내가 한 일이 엔진에 전달됐는지 여기서 봐요. 새 것이 위에 와요."
