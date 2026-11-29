@@ -2,20 +2,26 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Euler } from 'three'
 
-/** 커서가 화면 끝에 있을 때 고개가 돌아가는 각도(라디안). 좌우 약 26도, 위아래 약 20도 */
+/**
+ * 커서가 화면 끝에 있을 때 고개가 돌아가는 각도(라디안). 좌우 약 26도, 위아래 약 49도.
+ * 위아래는 화면 끝에서 발밑 바닥과 머리 위 천장이 보일 만큼 넓게 잡았다(화면에 보이는 위아래 35도를 더하면 84도).
+ * 그래야 바로 앞 바닥에 놓인 물건(공유기)과 높은 곳의 물건을 가까이에서도 겨눌 수 있다
+ */
 const MAX_YAW = 0.45
-const MAX_PITCH = 0.35
+const MAX_PITCH = 0.85
 /** 고개가 커서를 따라가는 빠르기(1/초). 클수록 바로 따라가고, 작을수록 천천히 따라간다 */
 const SMOOTH = 7
 /** 화면 가운데 근처에서는 덜 움직이게 하는 정도. 1이면 커서가 간 만큼 그대로, 클수록 가운데가 잔잔하다 */
 const CURVE = 1.4
+/** 위아래는 도는 각도가 커서, 가운데 근처가 좌우만큼 잔잔하도록 더 크게 휜다 */
+const PITCH_CURVE = 2
 /** 고개를 들고 숙일 수 있는 한계에서 조금 남겨 두는 각도. 바로 위나 아래를 보면 좌우가 뒤집히기 때문이다 */
 const EDGE = 0.01
 
 // 매 프레임 새로 만들지 않도록 재사용한다
 const euler = new Euler(0, 0, 0, 'YXZ')
 
-const curve = (v: number) => Math.sign(v) * Math.abs(v) ** CURVE
+const curve = (v: number, power = CURVE) => Math.sign(v) * Math.abs(v) ** power
 
 interface CursorLookProps {
   /** false면 고개를 기울이지 않고 정면으로 되돌린다(노트북이나 휴대폰을 보는 동안) */
@@ -51,17 +57,10 @@ export function CursorLook({ enabled, pose, maxPolarAngle }: CursorLookProps) {
       cursor.current.x = Math.max(-1, Math.min(1, x))
       cursor.current.y = Math.max(-1, Math.min(1, y))
     }
-    // 커서가 창 밖으로 나가면 정면으로 돌아온다
-    const leave = () => {
-      cursor.current.x = 0
-      cursor.current.y = 0
-    }
+    // 커서가 창 밖으로 나가도 보던 곳을 그대로 본다. 정면으로 되돌리면 바닥을 보려고 커서를
+    // 아래 끝까지 내렸을 때(창 밖으로 나간다) 화면이 튕긴다
     window.addEventListener('pointermove', move)
-    document.documentElement.addEventListener('mouseleave', leave)
-    return () => {
-      window.removeEventListener('pointermove', move)
-      document.documentElement.removeEventListener('mouseleave', leave)
-    }
+    return () => window.removeEventListener('pointermove', move)
   }, [canvas])
 
   useEffect(() => {
@@ -92,7 +91,8 @@ export function CursorLook({ enabled, pose, maxPolarAngle }: CursorLookProps) {
     // 커서 쪽으로 조금씩 다가간다. 프레임 수가 달라도 같은 빠르기로 따라간다
     const step = 1 - Math.exp(-Math.min(delta, 0.1) * SMOOTH)
     const yaw = state.yaw + (-curve(cursor.current.x) * MAX_YAW - state.yaw) * step
-    const pitch = state.pitch + (curve(cursor.current.y) * MAX_PITCH - state.pitch) * step
+    const pitch =
+      state.pitch + (curve(cursor.current.y, PITCH_CURVE) * MAX_PITCH - state.pitch) * step
     // 좌우는 키로도 도니까 달라진 만큼만 더하고, 위아래는 정면에서 잰 각도로 둔다
     euler.y += yaw - state.yaw
     euler.x = Math.max(
