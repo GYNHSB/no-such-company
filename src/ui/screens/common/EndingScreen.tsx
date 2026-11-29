@@ -30,13 +30,17 @@ interface Props {
   record: EndingRecord
   /** "처음부터 다시"를 눌렀을 때 */
   onRestart: () => void
+  /** 있으면 결과 카드 아래에 "피드백 남기기" 단추를 보여 준다. 누르면 피드백 카드를 띄운다 */
+  onFeedback?: () => void
+  /** 피드백을 이미 보냈는지. 보냈으면 단추 대신 고맙다는 말을 보여 준다 */
+  feedbackSent?: boolean
 }
 
 /**
  * 엔딩 장면과 결과 카드. 검은 화면에 엔딩 글이 한 줄씩 나오고(클릭하면 건너뜀),
  * 이어서 인사 기록 카드 모양의 결과 카드가 올라온다. 결말에 맞는 도장이 찍힌다.
  */
-export function EndingScreen({ ending, name, record, onRestart }: Props) {
+export function EndingScreen({ ending, name, record, onRestart, onFeedback, feedbackSent }: Props) {
   const text = ENDINGS[ending]
   const lines = text.lines.map((line) => line.replaceAll('{name}', name))
   const [shown, setShown] = useState(1)
@@ -101,6 +105,14 @@ export function EndingScreen({ ending, name, record, onRestart }: Props) {
             ))}
           </ul>
 
+          {onFeedback &&
+            (feedbackSent ? (
+              <p className={styles.thanks}>피드백을 보내 주셔서 고마워요.</p>
+            ) : (
+              <button type="button" className={styles.feedback} onClick={onFeedback}>
+                피드백 남기기
+              </button>
+            ))}
           <button type="button" className={styles.restart} onClick={onRestart}>
             처음부터 다시
           </button>
