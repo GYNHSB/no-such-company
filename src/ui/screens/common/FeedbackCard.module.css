@@ -1,0 +1,208 @@
+/* 날짜 카드, 선택지와 같은 어두운 게임 화면 말투. 뒤 장면을 가라앉히고 가운데에 카드를 띄운다.
+   게임 속 물건이 아니라 게임 밖에서 묻는 것으로 보이게, 장면 위에 따로 뜬 판으로 그린다.
+   shortcut: 게임 화면용 글자 크기·간격 토큰이 아직 없어 크기와 여백만 숫자로 둔다. 토큰이 생기면 바꾼다. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--game-bg) 72%, transparent);
+  animation: fade 240ms ease-out both;
+}
+
+.card {
+  box-sizing: border-box;
+  display: grid;
+  gap: 20px;
+  width: min(520px, 100%);
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 12%, transparent);
+  border-radius: 16px;
+  background: var(--game-bg);
+  color: var(--game-ink);
+  font-family: var(--font-ui);
+  word-break: keep-all;
+  animation: rise 280ms ease-out both;
+}
+
+.from {
+  margin: 0 0 -12px;
+  color: color-mix(in srgb, var(--game-ink) 56%, transparent);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* 앞의 점수를 고르면 다음 문항이 아래에서 떠오르며 나타난다 */
+.question {
+  display: grid;
+  gap: 8px;
+  animation: rise 240ms ease-out both;
+}
+
+.text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.scale {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.step,
+.option {
+  min-height: 40px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 24%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--game-ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.step:hover,
+.option:hover {
+  background: color-mix(in srgb, var(--game-ink) 8%, transparent);
+}
+
+.step[aria-pressed='true'],
+.option[aria-pressed='true'] {
+  border-color: var(--game-ink);
+  background: var(--game-ink);
+  color: var(--game-bg);
+  font-weight: 600;
+}
+
+.step:focus-visible,
+.option:focus-visible,
+.skip:focus-visible,
+.send:focus-visible {
+  outline: 2px solid var(--game-ink);
+  outline-offset: 2px;
+}
+
+/* 다섯 단계의 양 끝과 가운데에 붙는 말 */
+.ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 56%, transparent);
+  font-size: 12px;
+}
+
+.ends span:nth-child(2) {
+  text-align: center;
+}
+
+.ends span:nth-child(3) {
+  text-align: right;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.option {
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 24%, transparent);
+  border-radius: 8px;
+  outline: none;
+  background: color-mix(in srgb, var(--game-ink) 6%, transparent);
+  color: var(--game-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: none;
+}
+
+.input:focus-visible {
+  border-color: var(--game-ink);
+}
+
+.notice {
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 48%, transparent);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.skip,
+.send {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 24%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--game-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.skip {
+  color: color-mix(in srgb, var(--game-ink) 64%, transparent);
+}
+
+.send {
+  border-color: var(--game-ink);
+  background: var(--game-ink);
+  color: var(--game-bg);
+  font-weight: 600;
+}
+
+.send:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .card,
+  .question {
+    animation: none;
+  }
+}
