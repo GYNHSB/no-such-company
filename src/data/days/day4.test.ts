@@ -85,6 +85,15 @@ describe('4일차', () => {
     expect(step.state.evidence).toContain('blabla_posts')
   })
 
+  it('다른 말로 검색해도 그 글이 결과에 뜨면 게시글 증거를 얻는다', () => {
+    let step = pick(press(start(), 'interact_laptop'), 'd4_voice_later')
+    step = press(step, phoneSignal.endVideo('interview_recording'))
+    step = press(step, phoneSignal.seePhoto('sns_handwriting', 2))
+    // '한빛웍스'로 검색해 그 회사의 글이 결과에 떴다
+    step = press(step, phoneSignal.found('blabla_hanbit'))
+    expect(step.state.evidence).toContain('blabla_posts')
+  })
+
   it('빈칸 문장 두 개는 SNS 게시물과 블라블라 게시글로 맞춘다', () => {
     let s = play('d4_voice_later', 'd4_video_later').state
     s = submitSentence(s, day4, 's4_praise', ['my_sns_post']).state

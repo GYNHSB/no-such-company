@@ -1,6 +1,6 @@
 import { Html } from '@react-three/drei'
 import { LAPTOP_SCREEN, type Vec3 } from '@/game/world/anchors'
-import { laptopSignal } from '@/engine/laptopSignal'
+import { laptopSearchSignals, laptopSignal } from '@/engine/laptopSignal'
 import { WIPE_SEC } from '@/data/days/day5'
 import { RECORD } from '@/data/days/given'
 import { useGameStore, type LaptopScreen } from '@/stores/gameStore'
@@ -144,7 +144,7 @@ function BrowserWindow() {
       case 'search':
         return (
           <SearchScreen
-            onSearch={(query) => press(laptopSignal.search(query))}
+            onSearch={(query) => laptopSearchSignals(query).forEach(press)}
             onClose={() => close('search')}
           />
         )

@@ -51,6 +51,12 @@ describe('휴대폰에서 한 일의 신호 이름', () => {
     )
   })
 
+  it('검색 결과에 뜬 글마다 신호가 하나씩 더 나온다', () => {
+    expect(
+      phoneSignalsOf({ type: 'search', app: 'blabla', query: '합격', found: ['blabla_daon'] }),
+    ).toEqual(['phone_search:blabla:합격', 'phone_found:blabla_daon'])
+  })
+
   it('대본이 그 이름을 interact 트리거로 받으면 사건이 일어난다', () => {
     const script: DayScript = {
       info: { day: 2, week: 3, weekday: '월', title: '흔적' },

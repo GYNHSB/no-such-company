@@ -17,7 +17,8 @@ export type PhoneEvent =
   /** SNS 게시물의 사진이 보였다. index는 0부터 */
   | { type: 'seePhoto'; postId: string; index: number }
   /** 블라블라나 인터넷에서 검색했다 */
-  | { type: 'search'; app: 'blabla' | 'browser'; query: string }
+  // found: 검색 결과에 뜬 글의 id(블라블라)
+  | { type: 'search'; app: 'blabla' | 'browser'; query: string; found?: string[] }
   /** 블라블라 글 본문을 열었다 */
   | { type: 'readPost'; id: string }
   /** 원격 관리 프로그램의 기기 정보 페이지가 보였다 */
@@ -51,6 +52,8 @@ export const phoneSignal = {
   /** 블라블라나 인터넷에서 그 말로 검색했다. 앞뒤 빈칸은 떼고 사이의 빈칸은 하나로 줄여서 견준다 */
   search: (app: 'blabla' | 'browser', query: string) =>
     `phone_search:${app}:${query.trim().replace(/\s+/g, ' ')}`,
+  /** 블라블라 검색 결과에 그 글이 떴다. 검색어가 무엇이든 그 글이 보이면 온다 */
+  found: (postId: string) => `phone_found:${postId}`,
   /** 블라블라 글 본문을 열었다 */
   readPost: (postId: string) => `phone_post:${postId}`,
   /** 원격 관리 프로그램의 기기 정보 페이지가 보였다 */
@@ -84,7 +87,10 @@ export function phoneSignalsOf(event: PhoneEvent): string[] {
     case 'seePhoto':
       return [phoneSignal.seePhoto(event.postId, event.index)]
     case 'search':
-      return [phoneSignal.search(event.app, event.query)]
+      return [
+        phoneSignal.search(event.app, event.query),
+        ...(event.found ?? []).map(phoneSignal.found),
+      ]
     case 'readPost':
       return [phoneSignal.readPost(event.id)]
     case 'seeRemoteAdmin':

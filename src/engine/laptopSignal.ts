@@ -14,3 +14,12 @@ export const laptopSignal = {
   /** 플레이어가 노트북의 검색 사이트에서 그 말로 검색했다. 앞뒤 빈칸은 떼고 사이의 빈칸은 하나로 줄여서 견준다 */
   search: (query: string) => `laptop_search:${query.trim().replace(/\s+/g, ' ')}`,
 }
+
+/**
+ * 검색 한 번이 내는 신호 전부. 검색어 그대로에 더해, 빈칸을 뺀 것과 낱말 하나하나로도 낸다.
+ * 그래서 대본이 '세움파트너스'를 기다리면 '세움 파트너스', '세움파트너스 사기', '(주)세움파트너스'로 검색해도 넘어간다
+ */
+export function laptopSearchSignals(query: string): string[] {
+  const words = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  return [...new Set([query, words.join(''), ...words].map(laptopSignal.search))]
+}
