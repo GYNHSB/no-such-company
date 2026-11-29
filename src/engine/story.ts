@@ -138,6 +138,15 @@ export const SUSPICION_MAX_SIGNAL = 'suspicion_max'
 export const LAST_SLEEP_SIGNAL = 'sleep_last_day'
 
 /**
+ * 대본의 사건이 아닌 게임 규칙이 일으키는 일을 적용한다(웹캠 앞에서 휴대폰을 봐서 경계심이 오르는 것 등).
+ * 사건의 효과와 똑같이 실행되므로, 경계심이 끝까지 차면 잠적 사건이 이어진다. 게임이 끝난 뒤에는 아무것도 하지 않는다
+ */
+export function affect(prev: StoryState, script: DayScript, effects: Effect[]): Step {
+  if (prev.ending) return { state: prev, later: [] }
+  return run(structuredClone(prev), (s, later) => applyEffects(s, script, effects, later))
+}
+
+/**
  * 선택지를 골랐다는 신호 이름. 대본에서는 interact 트리거의 objectId로 쓴다.
  * 어느 것을 골라도 이어지는 사건은 objectId에 그 선택지들을 모두 적는다.
  */
