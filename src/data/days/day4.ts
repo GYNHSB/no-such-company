@@ -28,6 +28,8 @@ const sms = (id: string, from: string, time: string, body: string): Message => (
 const RECORDING = 'interview_recording'
 const SNS_POST = 'sns_handwriting'
 const BLABLA_POSTS = ['blabla_daon', 'blabla_hanbit']
+/** 면접 때 들은 칭찬. 블라블라에서 이 말을 검색한다 */
+const PRAISE = '남들이 안 보는 걸 보시더라고요'
 const COMPLAINTS = ['d4-sms-victim-1', 'd4-sms-victim-2', 'd4-sms-victim-3']
 
 /** 이 날의 사건 이름 */
@@ -41,6 +43,8 @@ const E = {
   sns: 'd4_sns',
   blabla: 'd4_blabla',
   complaints: 'd4_complaints',
+  complaints2: 'd4_complaints_2',
+  complaints3: 'd4_complaints_3',
   complaintsRead: 'd4_complaints_read',
   videoRequest: 'd4_video_request',
   videoAnswered: 'd4_video_answered',
@@ -173,7 +177,7 @@ export const day4: DayScript = {
     {
       id: E.voiceAnswered,
       trigger: { type: 'interact', objectId: VOICE.map(choiceSignal), after: E.voiceRequest },
-      hint: '팀장이 메신저를 보냈어요. 화면의 선택지 가운데 하나를 골라 답해 보세요.',
+      hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [{ type: 'goal', text: '웹캠이 보지 않는 곳에서 면접 녹화를 다시 보세요.' }],
     },
 
@@ -229,9 +233,13 @@ export const day4: DayScript = {
     // 장면 4. 블라블라
     {
       id: E.blabla,
-      // 같은 칭찬이 나오는 글 두 개 가운데 하나만 읽어도 넘어간다
-      trigger: { type: 'interact', objectId: BLABLA_POSTS.map(phoneSignal.readPost), after: E.sns },
-      hint: '블라블라 앱에서 면접 때 들은 칭찬 "남들이 안 보는 걸 보시더라고요"를 검색해 보세요.',
+      // 그 칭찬을 검색하거나, 같은 칭찬이 나오는 글 두 개 가운데 하나만 읽어도 넘어간다(검색 결과에 문장이 다 보인다)
+      trigger: {
+        type: 'interact',
+        objectId: [phoneSignal.search('blabla', PRAISE), ...BLABLA_POSTS.map(phoneSignal.readPost)],
+        after: E.sns,
+      },
+      hint: `블라블라 앱에서 면접 때 들은 칭찬 "${PRAISE}"를 검색해 보세요.`,
       effects: [
         { type: 'evidence', cardId: 'blabla_posts' },
         {
@@ -260,6 +268,14 @@ export const day4: DayScript = {
             '세움파트너스 대표 {name} 씨 맞죠? 원금 보장이라면서요. 제 돈 돌려주세요.',
           ),
         },
+        { type: 'goal', text: '문자가 계속 도착하고 있습니다.' },
+      ],
+    },
+    // 나머지 두 통은 3초 간격으로 따로 온다. 올 때마다 휴대폰이 울린다
+    {
+      id: E.complaints2,
+      trigger: { type: 'afterEvent', eventId: E.complaints, delaySec: 3 },
+      effects: [
         {
           type: 'message',
           message: sms(
@@ -269,6 +285,12 @@ export const day4: DayScript = {
             '대표가 직접 운용한다면서요. {name} 대표님, 전화 좀 받으세요.',
           ),
         },
+      ],
+    },
+    {
+      id: E.complaints3,
+      trigger: { type: 'afterEvent', eventId: E.complaints2, delaySec: 3 },
+      effects: [
         {
           type: 'message',
           message: sms(
@@ -278,7 +300,6 @@ export const day4: DayScript = {
             '매월 8% 확정 수익이라더니 출금이 안 됩니다. 신고합니다.',
           ),
         },
-        { type: 'goal', text: '문자가 계속 도착하고 있습니다.' },
       ],
     },
     {
@@ -310,7 +331,7 @@ export const day4: DayScript = {
     // 장면 6. 다시 온 요구. 요청 3. 응하면 넘김 기록(얼굴 영상)이 남는다
     {
       id: E.videoRequest,
-      // 대본은 노트북 앞에 앉으면 선택지가 뜬다고 했지만, 이미 앉아 있을 때 막히지 않도록 메시지와 함께 바로 띄운다
+      // 선택지는 노트북 앞에 앉아 있을 때만 보인다(StoryLayer). 휴대폰을 보던 중이면 안내를 보고 노트북으로 간다
       trigger: { type: 'afterEvent', eventId: E.complaintsRead, delaySec: 6 },
       effects: [
         {
@@ -325,6 +346,7 @@ export const day4: DayScript = {
           type: 'monologue',
           lines: ['또 영상을 달라고 한다.', '지난번 영상이 어디에 쓰였는지 이제 안다.'],
         },
+        { type: 'goal', text: '팀장이 메신저를 보냈습니다. 노트북에서 답하세요.' },
         {
           type: 'choice',
           prompt: '영상을 다시 찍어 보낼까',
@@ -358,7 +380,7 @@ export const day4: DayScript = {
     {
       id: E.videoAnswered,
       trigger: { type: 'interact', objectId: VIDEO.map(choiceSignal), after: E.videoRequest },
-      hint: '팀장이 메신저를 보냈어요. 화면의 선택지 가운데 하나를 골라 답해 보세요.',
+      hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [
         // 빈칸 문장은 하루를 끝내는 조건이 아니다. 맞추지 못해도 침대에 누우면 다음 날로 간다
         { type: 'goal', text: '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.' },

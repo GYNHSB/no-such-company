@@ -146,16 +146,25 @@ describe('5일차 원격 초기화', () => {
     expect(s.fired).not.toContain('d5_no_wipe')
   })
 
-  it('막지 못하면, 신고하고 문장을 다 맞춰도 "잡히지 않은 사람"', () => {
-    let step = press(toWipe(), 'wipe_done')
+  it('막지 못하면(30초가 지나면), 신고하고 문장을 다 맞춰도 "잡히지 않은 사람"', () => {
+    // toWipe는 타이머를 기다린 셈 치므로 이미 다 지워졌다
+    let step = toWipe()
     expect(step.state.flags[RECORD.wiped]).toBe(true)
     step = solveLast(step)
     expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('escaped')
   })
 
   it('공유기를 뽑으면 멈추고, 그 뒤에는 지워지지 않는다', () => {
-    let step = press(toWipe(), 'interact_router')
-    step = press(step, 'wipe_done')
+    // 초기화가 시작됐고 30초 타이머는 아직 돌고 있다
+    const began = choose(
+      pick(toCeremony({ suspicion: 60 }), 'd5_sign_later').state,
+      script,
+      'd5_read_mic',
+    )
+    expect(began.later).toEqual([{ eventId: 'd5_wiped', delaySec: 30 }])
+    const stopped = signal(began.state, script, { type: 'interact', objectId: 'interact_router' })
+    // 그 뒤에 타이머가 끝나도 지워지지 않는다
+    let step = flush({ state: stopped.state, later: [...began.later, ...stopped.later] })
     expect(step.state.flags[RECORD.wiped]).toBeUndefined()
     step = solveLast(step)
     expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('safe')

@@ -1,6 +1,7 @@
 import { Html } from '@react-three/drei'
 import { LAPTOP_SCREEN, type Vec3 } from '@/game/world/anchors'
 import { laptopSignal } from '@/engine/laptopSignal'
+import { WIPE_SEC } from '@/data/days/day5'
 import { RECORD } from '@/data/days/given'
 import { useGameStore, type LaptopScreen } from '@/stores/gameStore'
 import {
@@ -226,12 +227,12 @@ function AppWindow({ screen }: { screen: AppScreen }) {
         />
       )
     case 'wipe':
-      // 공유기 전원을 뽑으면(#148에서 생기는 interact_router 신호) 멈추고, 끝까지 가면 엔진에 알린다
+      // 공유기 전원을 뽑으면(interact_router 신호) 멈춘다. 다 지워졌는지는 엔진이 시간을 재서 기록으로 알려 준다.
+      // 이미 지워졌으면 진행 시간을 아주 짧게 넘겨 바로 끝난 화면을 보여 준다
       return (
         <RemoteWipe
           stopped={story.fired.includes('d5_wipe_stopped')}
-          durationMs={30_000}
-          onWiped={() => press('wipe_done')}
+          durationMs={story.flags[RECORD.wiped] ? 1 : WIPE_SEC * 1000}
         />
       )
   }

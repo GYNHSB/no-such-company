@@ -101,11 +101,13 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
     const id = setTimeout(() => setStuckAt(progress), HINT_AFTER_MS)
     return () => clearTimeout(id)
   }, [progress])
-  /** 같은 진행에서 정해진 시간이 지났는지. 날짜 카드나 선택지가 떠 있을 때는 막힌 것이 아니다 */
-  const stuck = stuckAt === progress && !story.dateCard && !story.choice
+  const view = useGameStore((s) => s.view)
+  // 선택지는 노트북 앞에 앉아 있을 때만 뜬다(대본의 진행 규칙). 다른 곳에 있으면 안내와 힌트가 노트북으로 부른다
+  const choice = view === 'laptop' ? story.choice : null
+  /** 같은 진행에서 정해진 시간이 지났는지. 날짜 카드나 선택지가 보일 때는 막힌 것이 아니다 */
+  const stuck = stuckAt === progress && !story.dateCard && !choice
   const pick = useStoryStore((s) => s.pick)
   const dateCardDone = useStoryStore((s) => s.dateCardDone)
-  const view = useGameStore((s) => s.view)
   const hasPhone = useGameStore((s) => s.hasPhone)
   const aim = useGameStore((s) => s.aim)
   const openView = useGameStore((s) => s.openView)
@@ -222,9 +224,9 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
       {/* 진행이 한동안 없으면 안내 자리에 힌트가 새 알림으로 온다. 진행되면 다시 대본의 안내로 돌아간다 */}
       <GuideBanner text={stuck && hint ? hint : goal} />
       <Monologue line={line} onDone={next} place={view === 'phone' ? 'top' : 'bottom'} />
-      {story.choice && (
+      {choice && (
         <div className={styles.interactive}>
-          <ChoiceMenu prompt={story.choice.prompt} choices={story.choice.choices} onChoose={pick} />
+          <ChoiceMenu prompt={choice.prompt} choices={choice.choices} onChoose={pick} />
         </div>
       )}
       {story.dateCard && (

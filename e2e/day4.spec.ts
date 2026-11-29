@@ -111,7 +111,9 @@ test('4일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await guide(page, '문자가 계속 도착하고 있습니다.')
   await phoneDid(page, 'phone_read:d4-sms-victim-1')
 
-  // 장면 6: 다시 온 요구
+  // 장면 6: 다시 온 요구. 선택지는 노트북 앞에서만 뜬다
+  await look(page, 'room')
+  await look(page, 'laptop')
   await page.getByRole('button', { name: /웹캠이 고장 난 것 같아요/ }).click({ timeout: 60_000 })
   await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
   expect(errors).toEqual([])
