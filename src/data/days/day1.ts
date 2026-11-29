@@ -230,7 +230,7 @@ export const day1: DayScript = {
       ],
     },
 
-    // 장면 6. 최종 합격과 업무용 노트북
+    // 장면 6. 최종 합격과 업무 프로그램 설치. 회사 노트북을 받지 않고, 원래 쓰던 내 노트북에 설치한다
     {
       id: 'd1_final',
       trigger: { type: 'afterEvent', eventId: 'd1_interview_end', delaySec: 9 },
@@ -241,25 +241,40 @@ export const day1: DayScript = {
           message: mail(
             'm_final',
             '13:30',
-            '{name} 님, 최종 합격을 축하드립니다. 업무 환경을 다 세팅한 노트북을 보내 드렸어요.',
+            "{name} 님, 최종 합격을 축하드립니다. 저희는 전원 재택이라 업무는 전용 프로그램 '모레온 워크'로 진행합니다. 아래 버튼으로 업무 환경을 설치해 주세요. 설치하면 필요한 설정이 자동으로 끝납니다.",
           ),
         },
         {
           type: 'monologue',
           lines: ['됐다.', '진짜 됐다.', '엄마한테 전화해야 하는데, 손이 떨려서 못 하겠다.'],
         },
-        { type: 'goal', text: '업무용 노트북이 도착했습니다. 노트북을 열어 보세요.' },
-        { type: 'laptop', screen: 'work' },
+        { type: 'goal', text: "메일의 '업무 환경 설치하기'를 눌러 설치하세요." },
+      ],
+    },
+    {
+      id: 'd1_work_install',
+      trigger: { type: 'interact', objectId: 'btn_install_work_app', after: 'd1_final' },
+      hint: "받은편지함에서 최종 합격 메일을 열고 '업무 환경 설치하기'를 눌러 보세요.",
+      effects: [{ type: 'laptop', screen: 'workInstall' }],
+    },
+    {
+      id: 'd1_work_installing',
+      trigger: { type: 'interact', objectId: 'btn_workapp_install', after: 'd1_work_install' },
+      note: '여기서 허락한 권한(화면 공유, 카메라, 마이크, 파일 접근, 원격 관리)이 3일차 감시와 5일차 원격 초기화로 이어진다',
+      hint: '설치 화면에서 동의하고 설치를 눌러 보세요.',
+      effects: [
+        { type: 'monologue', lines: ['권한을 꽤 많이 달라고 한다.', '재택이니까 그런가 보다.'] },
       ],
     },
     {
       id: 'd1_work_laptop',
-      trigger: { type: 'interact', objectId: 'interact_laptop', after: 'd1_final' },
-      hint: '노트북을 다시 확인해 보세요.',
+      trigger: { type: 'interact', objectId: 'btn_workapp_open', after: 'd1_work_installing' },
+      hint: '설치가 끝나면 모레온 워크를 열어 보세요.',
       effects: [
+        { type: 'laptop', screen: 'work' },
         {
           type: 'monologue',
-          lines: ['업무 환경이 다 세팅돼 있다.', '나는 켜기만 하면 된다.', '이런 게 회사구나.'],
+          lines: ['업무 환경이 알아서 다 세팅됐다.', '나는 켜기만 하면 된다.', '이런 게 회사구나.'],
         },
       ],
     },
@@ -274,7 +289,7 @@ export const day1: DayScript = {
           message: fromLead(
             'm_docs',
             '14:02',
-            '{name} 씨 환영해요! 노트북 받으셨죠? 입사 서류(신분증 사본, 등본, 통장 사본, 졸업증명서) 올려주세요 :)',
+            '{name} 씨 환영해요! 설치 잘 되셨죠? 입사 서류(신분증 사본, 등본, 통장 사본, 졸업증명서) 올려주세요 :)',
           ),
         },
         {

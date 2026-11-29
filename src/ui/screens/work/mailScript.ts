@@ -40,7 +40,8 @@ export const DAY1_MAILS: readonly Mail[] = [
     id: 'm_final',
     subject: '최종 합격 안내',
     time: '13:30',
-    body: '{name} 님, 최종 합격을 축하드립니다. 업무 환경을 다 세팅한 노트북을 보내 드렸어요.',
+    body: "{name} 님, 최종 합격을 축하드립니다. 저희는 전원 재택이라 업무는 전용 프로그램 '모레온 워크'로 진행합니다. 아래 버튼으로 업무 환경을 설치해 주세요. 설치하면 필요한 설정이 자동으로 끝납니다.",
+    action: { id: 'btn_install_work_app', label: '업무 환경 설치하기' },
   },
 ]
 

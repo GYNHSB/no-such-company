@@ -27,6 +27,7 @@ import { NewTabPage } from '@/ui/screens/laptop/NewTabPage'
 import { RemoteWipe } from '@/ui/screens/laptop/RemoteWipe'
 import { SearchScreen } from '@/ui/screens/laptop/SearchScreen'
 import { VideoInterview } from '@/ui/screens/laptop/VideoInterview'
+import { WorkAppInstall } from '@/ui/screens/laptop/WorkAppInstall'
 import { DAY1_MAILS, REJECTION_MAILS } from '@/ui/screens/work/mailScript'
 import { WebMail } from '@/ui/screens/work/WebMail'
 import { WorkScreen } from '@/ui/screens/work/WorkScreen'
@@ -187,6 +188,13 @@ function AppWindow({ screen }: { screen: AppScreen }) {
     case 'interview':
       // 면접 영상이 끝나면 화면이 보내는 신호. 누르는 버튼은 아니다
       return <VideoInterview playerName={name} onEnd={() => press('interview_end')} />
+    case 'workInstall':
+      return (
+        <WorkAppInstall
+          onInstall={() => press('btn_workapp_install')}
+          onOpen={() => press('btn_workapp_open')}
+        />
+      )
     case 'work':
       return (
         <WorkScreen
@@ -214,6 +222,7 @@ const PICKS: LaptopScreen[] = [
   'mail',
   'install',
   'interview',
+  'workInstall',
   'work',
   'search',
   'inauguration',

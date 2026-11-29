@@ -41,7 +41,7 @@ const DOCS_SENT = mine(
 const VIDEO_SENT = mine('m_sent_video', '14:22', '[본인확인_영상.mp4] 동영상 · 0:15')
 
 /**
- * 본편 업무용 노트북의 모레온 워크. 팀장 DM에서 입사 서류와 본인 확인 영상을 보내고 안내문을 검수한다.
+ * 본편의 모레온 워크. 1일차에 내 노트북에 설치한 업무 프로그램이다. 팀장 DM에서 입사 서류와 본인 확인 영상을 보내고 안내문을 검수한다.
  * 메시지가 언제 오는지는 엔진이 정하고, 이 화면은 받은 것을 그리고 누른 버튼을 알리기만 한다.
  */
 export function WorkScreen({ info, messages, playerName, docsSent, videoSent, onPress }: Props) {

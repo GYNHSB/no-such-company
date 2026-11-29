@@ -38,7 +38,10 @@ const DAY1_PRESSES = [
   'btn_install_interview_app',
   'btn_interview_join',
   'interview_end',
-  'interact_laptop',
+  // 최종 합격 메일의 설치 버튼, 설치 화면의 동의하고 설치, 모레온 워크 열기
+  'btn_install_work_app',
+  'btn_workapp_install',
+  'btn_workapp_open',
   'btn_work_send',
   'btn_work_video_send',
 ]
