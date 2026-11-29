@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { day1 } from '@/data/days/day1'
 import { day2 } from '@/data/days/day2'
+import { day3 } from '@/data/days/day3'
 import { EXAMINE } from '@/data/examine'
 import type { DayScript } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
@@ -27,7 +28,7 @@ import { PHONE_CHANNELS, usePhoneStore } from './phoneStore'
 import { useStoryLog } from './storyLog'
 
 // 진행할 날의 대본을 차례대로 둔다. day2~5가 생기면 여기에 더하기만 하면 된다.
-const DAYS: DayScript[] = [day1, day2]
+const DAYS: DayScript[] = [day1, day2, day3]
 
 /** 노트북 앞에 앉거나 휴대폰을 보면 그 물건을 누른 것으로 엔진에 알린다(맨 아래의 구독) */
 const VIEW_OBJECT: Partial<Record<string, string>> = {
