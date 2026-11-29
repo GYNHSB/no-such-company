@@ -313,6 +313,29 @@ describe('늦게 오는 사건과 혼잣말', () => {
     expect(store().story.goal).toBe('다음 장면')
   })
 
+  it('기다리는 사건이 일어날 시각을 타이머를 걸 때 적고, 처음부터 다시 하면 지운다', () => {
+    startWith([talky])
+    // 혼잣말이 남아 있는 동안에는 타이머가 걸리지 않아 시각도 없다
+    expect(store().due.d1_next).toBeUndefined()
+    useMonologueStore.getState().next()
+    useMonologueStore.getState().next()
+    expect(store().due.d1_next).toBe(Date.now() + 1000)
+
+    store().begin()
+    expect(store().due).toEqual({})
+  })
+
+  it('제한 시간은 혼잣말이 남아 있어도 바로 센다', () => {
+    const limited: DayScript = {
+      ...talky,
+      events: [talky.events[0], { ...talky.events[1], id: 'd5_wiped' }],
+    }
+    startWith([limited])
+    expect(store().due.d5_wiped).toBe(Date.now() + 1000)
+    vi.advanceTimersByTime(1100)
+    expect(store().story.fired).toEqual(['d1_talk', 'd5_wiped'])
+  })
+
   it('처음부터 다시 하면 기다리던 사건을 버린다', () => {
     startWith([talky])
     store().begin()

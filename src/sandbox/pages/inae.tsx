@@ -124,11 +124,7 @@ function RoomLaptopTest() {
                   />
                 </InaugurationCall>
               ) : (
-                <RemoteWipe
-                  stopped={unplugged}
-                  durationMs={8000}
-                  onWiped={() => console.info('[inae] wiped')}
-                />
+                <RemoteWipe stopped={unplugged} durationMs={8000} />
               )}
             </div>
           </Html>

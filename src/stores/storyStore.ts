@@ -88,6 +88,11 @@ interface StoryStore {
    * 엔진이 판단에 쓰지 않는 값이라 엔진이 아니라 여기에 둔다
    */
   examined: Record<string, number>
+  /**
+   * 기다리는 사건이 일어날 시각(사건 id → Date.now()와 같은 ms). 타이머를 걸 때 적는다.
+   * 화면이 남은 시간을 엔진과 똑같이 보여 줄 때 읽는다(원격 초기화의 진행 막대)
+   */
+  due: Record<string, number>
   /** 1일차 날짜 카드부터 다시 연다. 날짜 카드가 끝나면 그날 첫 사건이 시작된다 */
   begin: () => void
   /** 물건이나 화면 버튼을 눌렀을 때 */
@@ -127,6 +132,12 @@ interface StoryStore {
   /** 켜진 웹캠에 보이는 곳에서 휴대폰을 꺼냈을 때. 경계심이 오른다(대본 v1-3의 진행 규칙) */
   caughtWithPhone: () => void
 }
+
+/**
+ * 제한 시간으로 쓰는 사건. 혼잣말이 끝나기를 기다리지 않고 앞 사건이 일어난 그때부터 센다.
+ * 말이 나오는 동안에도, 플레이어가 어디에 있든 시간이 흐른다(5일차 원격 초기화)
+ */
+const TIME_LIMITS = ['d5_wiped']
 
 let timers: ReturnType<typeof setTimeout>[] = []
 /** 혼잣말이 끝나기를 기다리는 것들을 그만두게 하는 함수 */
@@ -203,18 +214,21 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
   /**
    * delaySec 뒤에 그 사건을 실행하도록 타이머를 건다.
    * 기다리는 시간은 지금 밀려 있는 혼잣말이 다 나온 뒤부터 센다.
-   * 그래야 다음 메시지와 선택지가 뜰 때 앞 장면의 혼잣말이 남아 있지 않다
+   * 그래야 다음 메시지와 선택지가 뜰 때 앞 장면의 혼잣말이 남아 있지 않다. 제한 시간(TIME_LIMITS)만 바로 센다
    */
   const wait = ({ eventId, delaySec }: Delayed) => {
-    afterMonologue(() =>
+    const start = () => {
+      set((s) => ({ due: { ...s.due, [eventId]: Date.now() + delaySec * 1000 } }))
       timers.push(
         setTimeout(() => {
           const before = get().story
           apply(runLater(before, get().script, eventId))
           note(`${delaySec}초 기다린 사건 ${eventId}`, before)
         }, delaySec * 1000),
-      ),
-    )
+      )
+    }
+    if (TIME_LIMITS.includes(eventId)) start()
+    else afterMonologue(start)
   }
 
   /** 개발 모드의 "엔진 보기" 패널에 방금 알린 일과 그 결과(새로 실행된 사건)를 남긴다. 배포판에서는 남기지 않는다 */
@@ -234,8 +248,10 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     days: DAYS,
     script: scriptOf(DAYS, 0),
     examined: {},
+    due: {},
     begin: () => {
       dropPending()
+      set({ due: {} })
       usePhoneStore.getState().reset()
       useMonologueStore.setState({ queue: [] })
       useLaptopStore.getState().reset()
@@ -257,6 +273,7 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     resumed: false,
     resume: ({ story, day, examined }) => {
       dropPending()
+      set({ due: {} })
       const { days } = get()
       const index = Math.max(
         0,
@@ -325,7 +342,7 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       if (!story.dayOver || story.dateCard || !next) return
       // 전날에 기다리던 사건은 버린다
       dropPending()
-      set({ script: next, story: { ...story, dateCard: dayLabel(next.info) } })
+      set({ due: {}, script: next, story: { ...story, dateCard: dayLabel(next.info) } })
       if (import.meta.env.DEV) useStoryLog.getState().add(`잠듦 → ${next.info.day}일차로`, [])
     },
     caughtWithPhone: () => {

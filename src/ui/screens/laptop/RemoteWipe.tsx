@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Icon } from './icons'
 import styles from './RemoteWipe.module.css'
 import { TARGETS, wipedCount } from './remoteWipeTargets'
@@ -8,35 +8,37 @@ interface Props {
   stopped: boolean
   /** 0%에서 100%까지 걸리는 시간(ms) */
   durationMs?: number
-  /** 끝까지 지워졌을 때 한 번 부른다 */
-  onWiped?: () => void
+  /**
+   * 다 지워지는 시각(Date.now()와 같은 ms). 엔진이 지우는 때와 같은 값을 넘기면 막대가 그때 다 찬다.
+   * 다시 앉아도 이 시각으로 이어서 찬다. 넘기지 않으면 화면이 뜬 때부터 durationMs 동안 찬다
+   */
+  endsAt?: number
 }
 
 const TICK_MS = 100
+
+// shortcut: 멈춘 자리를 화면이 다시 뜰 때도 기억하려고 모듈에 둔다. 초기화 화면이 한 번에 하나만 뜨는 동안만 맞다
+let frozen: number | undefined
 
 /**
  * 5일차 장면 5. 취임식 중 경계심이 70을 넘으면 엔진이 띄운다.
  * 노트북이 원격으로 지워지고, 공유기 전원을 뽑으면(stopped) 멈춘다. 끝까지 가면 지워진 화면으로 남는다.
  */
-export function RemoteWipe({ stopped, durationMs = 20000, onWiped }: Props) {
-  const [progress, setProgress] = useState(0)
-  const done = progress >= 1
-  const onWipedRef = useRef(onWiped)
-  useEffect(() => {
-    onWipedRef.current = onWiped
-  })
+export function RemoteWipe({ stopped, durationMs = 20000, endsAt }: Props) {
+  const [ownEnd] = useState(() => Date.now() + durationMs)
+  const end = endsAt ?? ownEnd
+  const at = () => Math.min(1, Math.max(0, 1 - (end - Date.now()) / durationMs))
+  const [progress, setProgress] = useState(() => (stopped ? (frozen ?? at()) : at()))
+  const done = !stopped && progress >= 1
 
   useEffect(() => {
+    frozen = stopped ? progress : undefined
     if (stopped || done) return
-    const timer = setInterval(() => {
-      setProgress((p) => Math.min(1, p + TICK_MS / durationMs))
-    }, TICK_MS)
+    const timer = setInterval(() => setProgress(at()), TICK_MS)
     return () => clearInterval(timer)
-  }, [stopped, done, durationMs])
-
-  useEffect(() => {
-    if (done) onWipedRef.current?.()
-  }, [done])
+    // at은 end와 durationMs로만 정해진다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stopped, done, end, durationMs])
 
   if (done) {
     return (

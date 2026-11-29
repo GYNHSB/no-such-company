@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { EXAMINE } from '@/data/examine'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
+import { WIPE_SEC } from '@/data/days/day5'
 import { GIVEN, RECORD } from '@/data/days/given'
 import { hintOf } from '@/engine/hint'
 import { awaitedObjects } from '@/engine/roomObjects'
@@ -13,6 +14,7 @@ import { DayRecapCard } from './common/DayRecapCard'
 import { dayRecapOf } from './common/dayRecap'
 import { dayLabel } from './common/dayLabel'
 import { EndingScreen } from './common/EndingScreen'
+import { WipeCountdown } from './common/WipeCountdown'
 import { GuideBanner } from './common/GuideBanner'
 import { HeartRate } from './common/HeartRate'
 import { MailView } from './MailView'
@@ -99,6 +101,15 @@ interface StoryLayerProps {
 
 export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
   const story = useStoryStore((s) => s.story)
+  // 원격 초기화가 진행되는 동안(시작됐고, 멈추지도 다 지워지지도 않았다)에만 남은 시간을 띄운다
+  const wipeEndsAt = useStoryStore((s) =>
+    s.story.fired.includes('d5_wipe') &&
+    !s.story.fired.includes('d5_wipe_stopped') &&
+    !s.story.flags[RECORD.wiped] &&
+    !s.story.ending
+      ? s.due.d5_wiped
+      : undefined,
+  )
   // 하루가 끝났고 다음 날이 있으면 침대에 누우라는 말이 덧붙는다
   const goal = useStoryStore(goalOf)
   // 지금 기다리는 사건의 힌트. 진행이 한동안 없을 때 안내 알림으로 보낸다
@@ -245,6 +256,9 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
       </div>
       <DayBadge text={opening ? null : `${story.day}일차`} />
       <HeartRate />
+      {wipeEndsAt !== undefined && (
+        <WipeCountdown endsAt={wipeEndsAt} durationMs={WIPE_SEC * 1000} />
+      )}
       {/* 진행이 한동안 없으면 안내 자리에 힌트가 새 알림으로 온다. 진행되면 다시 대본의 안내로 돌아간다 */}
       <GuideBanner text={stuck && hint ? hint : goal} />
       <Monologue line={line} onDone={next} place={view === 'phone' ? 'top' : 'bottom'} />

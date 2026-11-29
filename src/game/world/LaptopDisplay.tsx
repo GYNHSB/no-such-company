@@ -181,6 +181,8 @@ function AppWindow({ screen }: { screen: AppScreen }) {
   const name = useGameStore((s) => s.playerName)
   const story = useStoryStore((s) => s.story)
   const info = useStoryStore((s) => s.script.info)
+  /** 엔진이 노트북을 다 지우기로 한 시각. 타이머가 걸리기 전에는 없다 */
+  const wipeEndsAt = useStoryStore((s) => s.due.d5_wiped)
   const send = useStoryStore((s) => s.send)
   const press = (objectId: string) => send({ type: 'interact', objectId })
   switch (screen) {
@@ -227,12 +229,13 @@ function AppWindow({ screen }: { screen: AppScreen }) {
         />
       )
     case 'wipe':
-      // 공유기 전원을 뽑으면(interact_router 신호) 멈춘다. 다 지워졌는지는 엔진이 시간을 재서 기록으로 알려 준다.
-      // 이미 지워졌으면 진행 시간을 아주 짧게 넘겨 바로 끝난 화면을 보여 준다
+      // 공유기 전원을 뽑으면(interact_router 신호) 멈춘다. 막대는 엔진이 지우기로 한 시각(wipeEndsAt)에 맞춰 찬다.
+      // 이미 지워졌으면 끝난 화면이고, 엔진의 타이머가 아직 걸리지 않았으면(앞 혼잣말이 나오는 중) 0%에서 기다린다
       return (
         <RemoteWipe
           stopped={story.fired.includes('d5_wipe_stopped')}
-          durationMs={story.flags[RECORD.wiped] ? 1 : WIPE_SEC * 1000}
+          durationMs={WIPE_SEC * 1000}
+          endsAt={story.flags[RECORD.wiped] ? 0 : (wipeEndsAt ?? Infinity)}
         />
       )
   }
