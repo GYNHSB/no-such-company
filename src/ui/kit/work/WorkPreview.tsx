@@ -32,7 +32,7 @@ const DM_MESSAGES: WorkChannelMessage[] = [
     id: 'd1',
     name: '김아영 팀장',
     time: '오후 2:02',
-    text: '{name} 씨 환영해요! 노트북 받으셨죠?',
+    text: '{name} 씨 환영해요! 설치 잘 되셨죠?',
   },
   {
     id: 'd2',
