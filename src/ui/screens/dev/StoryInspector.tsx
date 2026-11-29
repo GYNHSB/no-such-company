@@ -9,6 +9,14 @@ import { useGameStore, type View } from '@/stores/gameStore'
 import { isBrowserSite, useLaptopStore } from '@/stores/laptopStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { usePhoneStore } from '@/stores/phoneStore'
+import {
+  browserStorage,
+  clearSave,
+  readSave,
+  resumeFrom,
+  SAVE_KEY,
+  type SaveData,
+} from '@/stores/saveGame'
 import { useStoryLog } from '@/stores/storyLog'
 import { nextDayOf, useStoryStore } from '@/stores/storyStore'
 import { balanceRange, meaning } from './describe'
@@ -139,6 +147,21 @@ export default function StoryInspector() {
   const examined = useStoryStore((s) => s.examined)
   const nextDay = nextDayOf({ days, script })
   const entries = useStoryLog((s) => s.entries)
+  // 브라우저에 저장된 것. 저장은 값이 바뀐 조금 뒤에 적히므로, 그릴 때마다 잠깐 뒤에 다시 읽어 온다.
+  // 저장된 글이 그대로면 상태를 바꾸지 않아서 되풀이되지 않는다.
+  // text는 저장된 글 그대로, save는 그 가운데 지금의 게임에서 이어할 수 있는 것(맞지 않으면 null)
+  const [saved, setSaved] = useState<{ text: string | null; save: SaveData | null }>({
+    text: null,
+    save: null,
+  })
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const text = browserStorage()?.getItem(SAVE_KEY) ?? null
+      setSaved((prev) => (prev.text === text ? prev : { text, save: readSave() }))
+    }, 50)
+    return () => clearTimeout(id)
+  })
+  const { text: savedText, save } = saved
   const game = useGameStore()
   const phone = usePhoneStore()
   const laptop = useLaptopStore()
@@ -210,6 +233,39 @@ export default function StoryInspector() {
                   {day.info.day}일차로
                 </button>
               ))}
+            </div>
+          </Section>
+
+          <Section
+            title="브라우저에 저장된 진행"
+            about={`브라우저의 localStorage에 ${SAVE_KEY}라는 이름으로 들어 있어요. 본편에서 진행이 바뀔 때마다 적히고, 시작 화면의 "이어하기"가 이것을 읽어요. 브라우저와 주소(예: localhost:5201)마다 따로예요.`}
+          >
+            <dl>
+              <Row label="상태">
+                {save
+                  ? `${save.story.day}일차 · 실행한 사건 ${save.story.state.fired.length}개 · 이름 ${save.name}`
+                  : savedText
+                    ? '저장은 있지만 지금의 게임과 맞지 않아요(대본이나 엔진이 바뀜). 이어하기에 쓰지 않아요.'
+                    : '없음'}
+              </Row>
+              <Row label="크기">
+                {savedText ? `${savedText.length.toLocaleString('ko-KR')}자` : '-'}
+              </Row>
+            </dl>
+            <div className={styles.days}>
+              <button type="button" disabled={!save} onClick={() => save && resumeFrom(save)}>
+                저장된 데로 되돌리기
+              </button>
+              <button
+                type="button"
+                disabled={!savedText}
+                onClick={() => {
+                  clearSave()
+                  setSaved({ text: null, save: null })
+                }}
+              >
+                저장 지우기
+              </button>
             </div>
           </Section>
 
