@@ -30,6 +30,8 @@ export interface Box {
   min: Vec3
   max: Vec3
   turn?: number
+  /** 윗면에 얹힌 선이 가까운 옆으로 미끄러져 내려오는지. 멀티탭처럼 선이 걸쳐 있으면 어색한 것에 쓴다 */
+  slippery?: boolean
 }
 
 /** 찍찍이로 묶은 곳. 묶인 마디들([줄, 마디])은 한데 붙어 같이 움직인다 */
@@ -54,6 +56,8 @@ const FLOOR_GRIP = 0.55
 const ITERATIONS = 8
 /** 한 칸 건너 마디가 이만큼(간격의 배수)보다 가까워지면 벌린다. 선이 뾰족하게 접히지 않게 한다 */
 const BEND = 1.9
+/** 미끄러운 상자 위의 마디가 한 번의 되풀이에 옆으로 밀리는 거리(m) */
+const SLIDE = 0.0006
 const BEND_PUSH = 0.5
 
 const length = (points: readonly Vec3[]) =>
@@ -421,6 +425,12 @@ export function step(
           rope.touch[i] = 1
           if (top <= outX && top <= outZ) {
             p[j + 1] += top
+            if (box.slippery) {
+              // 긴 쪽 가장자리 가운데 가까운 데로 조금씩 민다. 몇 단계 뒤에는 옆으로 떨어진다
+              const slide = (lx < 0 ? -1 : 1) * SLIDE
+              p[j] += slide * cos
+              p[j + 2] -= slide * sin
+            }
             continue
           }
           const nx = outX <= outZ ? Math.sign(lx || 1) * hx : lx
