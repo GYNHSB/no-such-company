@@ -61,6 +61,8 @@ test('2일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
     `m.useStoryStore.setState((s) => ({ story: { ...s.story, dayOver: true } }))`,
   )
   await look(page, 'bed')
+  // 하루가 끝나 잠들면 그날의 정리가 뜬다. 다음 날로를 누르면 다음 날 카드가 나온다
+  await page.getByRole('button', { name: '다음 날로' }).click()
 
   // 장면 1~2: 우편물 안내가 뜬다. 현관의 우편물을 집어 들면 겉봉이 보이고, 열어 보면 속 서류가 보인다
   await guide(page, '현관의 우편물을 확인하세요.')

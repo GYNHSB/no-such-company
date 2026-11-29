@@ -30,6 +30,8 @@ async function sleepToNextDay(page: Page) {
   )
   await look(page, 'room')
   await look(page, 'bed')
+  // 하루가 끝나 잠들면 그날의 정리가 뜬다. 다음 날로를 누르면 다음 날 카드가 나온다
+  await page.getByRole('button', { name: '다음 날로' }).click()
 }
 
 /** 휴대폰 앱 안에서 한 일을 엔진에 알린다. 앱 화면을 하나씩 누르는 것은 휴대폰 화면의 테스트가 본다 */
