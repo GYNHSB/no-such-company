@@ -28,6 +28,7 @@ import {
 import { NewTabPage } from '@/ui/screens/laptop/NewTabPage'
 import { RemoteWipe } from '@/ui/screens/laptop/RemoteWipe'
 import { SearchScreen } from '@/ui/screens/laptop/SearchScreen'
+import { INTERVIEW_VIDEO } from '@/game/world/assets'
 import { VideoInterview } from '@/ui/screens/laptop/VideoInterview'
 import { WorkAppInstall } from '@/ui/screens/laptop/WorkAppInstall'
 import { DAY1_MAILS, DAY5_MAILS, REJECTION_MAILS } from '@/ui/screens/work/mailScript'
@@ -196,7 +197,14 @@ function AppWindow({ screen }: { screen: AppScreen }) {
       )
     case 'interview':
       // 면접 영상이 끝나면 화면이 보내는 신호. 누르는 버튼은 아니다
-      return <VideoInterview playerName={name} onEnd={() => press('interview_end')} />
+      return (
+        <VideoInterview
+          playerName={name}
+          videoSrc={INTERVIEW_VIDEO.talk}
+          listenSrc={INTERVIEW_VIDEO.listen}
+          onEnd={() => press('interview_end')}
+        />
+      )
     case 'workInstall':
       return (
         <WorkAppInstall

@@ -9,6 +9,10 @@ interface Props {
   remoteName: string
   /** 상대 영상. 없으면 이름만 있는 정지 화면 */
   videoSrc?: string
+  /** 상대 영상을 직접 그릴 때 준다(멈추고 이어 가야 하는 면접). 주면 videoSrc 대신 이것을 그린다 */
+  remote?: ReactNode
+  /** 영상 위에 띄울 것(대답 고르기) */
+  overlay?: ReactNode
   /** 영상이 끝났을 때 */
   onVideoEnded?: () => void
   /** 영상 재생 위치(초)가 바뀔 때. 자막 시간 맞추기에 쓴다 */
@@ -40,6 +44,8 @@ export function VideoCall({
   title,
   remoteName,
   videoSrc,
+  remote,
+  overlay,
   onVideoEnded,
   onVideoTime,
   recording,
@@ -67,7 +73,9 @@ export function VideoCall({
       </header>
       <div className={side ? `${styles.stage} ${styles.withSide}` : styles.stage}>
         <div className={styles.remote}>
-          {videoSrc ? (
+          {remote ? (
+            remote
+          ) : videoSrc ? (
             <video
               className={styles.video}
               src={videoSrc}
@@ -88,6 +96,7 @@ export function VideoCall({
             <span className={styles.nameTag}>나</span>
           </div>
           {caption && <p className={styles.caption}>{caption}</p>}
+          {overlay}
         </div>
         {side && <aside className={styles.side}>{side}</aside>}
       </div>

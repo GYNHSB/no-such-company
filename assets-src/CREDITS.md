@@ -37,6 +37,15 @@
 - 화면(`laptop_screen`, 스스로 빛나는 면)의 방향·크기는 `room.glb`의 노트북과 같고, 가운데는 약 1mm 앞이다. 원점 기준 가운데 (0, 0.1240, -0.1097) m(glTF 좌표), 바라보는 방향 (0, 0.2571, 0.9664), 0.31 x 0.19 m.
 - 조명을 굽지 않았다(두 번째 UV 없음). 게임에서는 `room.glb`의 `interact_laptop`을 감추고 그 자리(-1.3, 0.74, 0.489)에 그린다(`src/game/world/Laptop.tsx`). 조명을 다시 구울지는 원룸 담당과 정한다.
 
+## 화상 면접 영상 (`public/videos/interview_laptop_talk.mp4`, `interview_laptop_listen.mp4`)
+
+- 원본은 `interview_full_v3style_cropped.mp4`(1236 x 720, 24fps, 47.88초, 26MB)이고 레포에는 넣지 않았다. 원본을 만든 도구와 날짜는 만든 사람이 적는다.
+- `interview_laptop_talk.mp4`: 원본 전체를 가볍게 다시 인코딩한 것(H.264 CRF 27, 0.5초마다 키프레임, AAC 96k, 약 5MB). 2026-11-29, ffmpeg.
+- 글리치 구간(원본의 437~448번째 프레임, 0.5초)을 네 배로 느리게 늘려 2초로 만들었다. 그 구간은 소리가 없어서 소리에는 1.5초의 빈 구간을 넣었다. 그래서 영상 길이는 49.38초이고, 글리치 뒤의 시각은 타임코드 파일보다 1.5초씩 늦다.
+- `interview_laptop_listen.mp4`: 원본의 24.5 ~ 28.333초(면접관이 고개를 끄덕이며 듣는 모습)를 소리 없이 자른 것. 첫 장면(정면을 보는 모습)과 끝 장면이 거의 같아서(SSIM 0.99) 이어 붙여도 튀지 않는다. 게임은 첫 장면에 멈춰 두었다가 한 번씩 트는 것을 불규칙하게 되풀이한다. 타임코드 파일의 듣는 구간(24.49 ~ 28.99초)보다 짧게 잘랐다.
+- 대사와 구간의 시각은 `assets-src/interview/interview_v3style_timecodes.json`과 같은 내용의 자막 파일 `.srt`에 있다. 게임이 쓰는 값은 `src/ui/screens/laptop/videoScript.ts`에 옮겨 적었다.
+- 영상 안에 플레이어 이름은 없다.
+
 ## 모레온 로고 (`public/images/logo_moraeon.svg`)
 
 - 둥근 사각형 두 장이 겹친 모양을 SVG 코드로 직접 그림 (2026-11-27, Claude Code). 외부 자료를 쓰지 않았다.
