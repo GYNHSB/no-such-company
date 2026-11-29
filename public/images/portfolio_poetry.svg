@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif">
+  <rect width="800" height="600" fill="#e6ddd0"/>
+  <!-- 표지 -->
+  <g transform="translate(110 70)">
+    <rect x="8" y="10" width="270" height="400" fill="#00000026"/>
+    <rect width="270" height="400" fill="#23304a"/>
+    <rect width="14" height="400" fill="#1a243a"/>
+    <circle cx="186" cy="150" r="62" fill="#e9a35a"/>
+    <path d="M14 250c60-36 110 26 170-6s60-30 86-22v178H14z" fill="#3a4c70"/>
+    <path d="M14 300c70-30 120 30 180 4s50-20 76-14v110H14z" fill="#4f648f"/>
+    <text x="40" y="70" font-size="34" font-weight="800" fill="#f3ead9">저녁의</text>
+    <text x="40" y="112" font-size="34" font-weight="800" fill="#f3ead9">온도</text>
+    <text x="40" y="372" font-size="14" fill="#f3ead9" letter-spacing="2">시집 · 물결출판</text>
+  </g>
+  <!-- 내지 펼침 -->
+  <g transform="translate(430 150)">
+    <rect x="6" y="8" width="290" height="250" fill="#00000022"/>
+    <rect width="145" height="250" fill="#fbf7ef"/>
+    <rect x="145" width="145" height="250" fill="#f6f0e4"/>
+    <rect x="144" width="2" height="250" fill="#d9cfbf"/>
+    <text x="24" y="52" font-size="15" font-weight="800" fill="#23304a">창가</text>
+    <g fill="#b9ae9c">
+      <rect x="24" y="76" width="96" height="5"/><rect x="24" y="94" width="78" height="5"/>
+      <rect x="24" y="112" width="88" height="5"/><rect x="24" y="146" width="70" height="5"/>
+      <rect x="24" y="164" width="92" height="5"/><rect x="24" y="182" width="60" height="5"/>
+    </g>
+    <circle cx="217" cy="100" r="34" fill="#e9a35a"/>
+    <g fill="#b9ae9c">
+      <rect x="170" y="162" width="96" height="5"/><rect x="170" y="180" width="74" height="5"/>
+      <rect x="170" y="198" width="86" height="5"/>
+    </g>
+    <text x="24" y="232" font-size="11" fill="#9a8f7e">12</text>
+    <text x="266" y="232" text-anchor="end" font-size="11" fill="#9a8f7e">13</text>
+  </g>
+  <text x="110" y="548" font-size="16" fill="#857a69">독립 출판 시집 표지 · 표지, 내지</text>
+</svg>
