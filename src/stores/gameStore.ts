@@ -24,6 +24,12 @@ export type LaptopScreen =
   | 'inauguration'
   | 'wipe'
 
+/** 방에서 옮겨 놓은 물건의 자리(m)와 도는 각(y축, 라디안) */
+export interface PropSpot {
+  at: [number, number, number]
+  turn: number
+}
+
 interface GameState {
   screen: Screen
   view: View
@@ -48,6 +54,18 @@ interface GameState {
   /** 천장등과 책상 스탠드가 켜져 있는지. 플레이어가 스위치와 스탠드를 눌러 켜고 끈다. */
   ceilingLight: boolean
   deskLamp: boolean
+  /** 멀티탭에서 뽑아 둔 플러그(src/data/plugs.ts의 이름) */
+  unplugged: string[]
+  /** 집어서 옮겨 놓은 물건의 자리(props.glb의 물건 이름 → 자리). 옮긴 적 없는 물건은 없다 */
+  propSpots: Partial<Record<string, PropSpot>>
+  /** 손에 들고 있는 물건(props.glb의 이름). 없으면 null. 저장하지 않는다 */
+  carrying: string | null
+  /** 쭈그려 앉았는지. 저장하지 않는다 */
+  crouched: boolean
+  /** 의자를 책상에서 빼 두었는지. 앉으면 다시 책상 앞으로 온다 */
+  chairOut: boolean
+  /** 풀어서 가지런히 놓은 전선의 수(멀티탭에 꽂힌 차례대로 푼다) */
+  tidied: number
   /** 노트북에 떠 있는 화면. 장면 진행(엔진)이 바꾼다 */
   laptopScreen: LaptopScreen
   /** 시작 화면에서 플레이어가 입력한 이름. 자료의 {name} 자리에 들어간다. 브라우저 밖으로 보내지 않는다. */
@@ -70,6 +88,16 @@ interface GameState {
   takeMail: (id: string) => void
   toggleCeilingLight: () => void
   toggleDeskLamp: () => void
+  /** 플러그를 뽑거나 다시 꽂는다 */
+  togglePlug: (id: string) => void
+  toggleCrouch: () => void
+  toggleChair: () => void
+  /** 전선 한 가닥을 풀어 가지런히 놓는다 */
+  tidyNext: () => void
+  /** 물건을 집어 든다 */
+  carry: (name: string) => void
+  /** 들고 있던 물건을 그 자리에 내려놓는다 */
+  putDown: (spot: PropSpot) => void
   setLaptopScreen: (screen: LaptopScreen) => void
 }
 
@@ -93,6 +121,12 @@ export const useGameStore = create<GameState>()((set) => ({
   mailTaken: [],
   ceilingLight: false,
   deskLamp: false,
+  unplugged: [],
+  propSpots: {},
+  carrying: null,
+  crouched: false,
+  chairOut: false,
+  tidied: 0,
   laptopScreen: 'off',
   playerName: '',
   start: (name) => set({ screen: 'world', playerName: name.trim() }),
@@ -102,6 +136,9 @@ export const useGameStore = create<GameState>()((set) => ({
       // 노트북과 휴대폰은 앉은 채로도, 선 채로도 본다. 그 밖의 것을 보면 앉았는지가 정해진다
       seated: view === 'laptop' || view === 'phone' ? state.seated : view === 'seat',
       hasPhone: state.hasPhone || view === 'phone',
+      crouched: false,
+      // 의자에 앉으려면(노트북을 볼 때도 앉는다) 빼 둔 의자를 다시 당겨 온다
+      chairOut: view === 'seat' || view === 'laptop' ? false : state.chairOut,
     })),
   closeView: () =>
     set((state) => {
@@ -120,5 +157,21 @@ export const useGameStore = create<GameState>()((set) => ({
     ),
   toggleCeilingLight: () => set((state) => ({ ceilingLight: !state.ceilingLight })),
   toggleDeskLamp: () => set((state) => ({ deskLamp: !state.deskLamp })),
+  togglePlug: (id) =>
+    set((state) => ({
+      unplugged: state.unplugged.includes(id)
+        ? state.unplugged.filter((other) => other !== id)
+        : [...state.unplugged, id],
+    })),
+  toggleCrouch: () => set((state) => ({ crouched: !state.crouched })),
+  toggleChair: () => set((state) => ({ chairOut: !state.chairOut })),
+  tidyNext: () => set((state) => ({ tidied: state.tidied + 1 })),
+  carry: (carrying) => set({ carrying }),
+  putDown: (spot) =>
+    set((state) =>
+      state.carrying
+        ? { carrying: null, propSpots: { ...state.propSpots, [state.carrying]: spot } }
+        : state,
+    ),
   setLaptopScreen: (laptopScreen) => set({ laptopScreen }),
 }))

@@ -17,5 +17,8 @@ export const keyboardMap: KeyboardControlsEntry<GameAction>[] = [
 /** 가까이에서 보고 있는 물건을 고르는 키. 클릭으로도 고른다 */
 export const PICK_KEY = { code: 'KeyE', label: 'E' }
 
+/** 쭈그려 앉고 일어서는 키. 바닥의 전선처럼 낮은 데 있는 것을 만질 때 쓴다 */
+export const CROUCH_KEY = { code: 'KeyC', label: 'C' }
+
 /** 집어 둔 휴대폰을 꺼내는 키. code는 KeyboardEvent.code, label은 화면에 보이는 이름이다. */
 export const PHONE_KEY = { code: 'KeyQ', label: 'Q' }

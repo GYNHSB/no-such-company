@@ -1,6 +1,7 @@
 // 방의 물건을 살펴봤을 때 나오는 혼잣말. 줄거리와 상관없이 언제든 볼 수 있는 말이다.
 // 대본 문서(docs/261126_대본_v1-2.md)에 없는 글이라 대본 담당의 확인이 필요하다.
 // 물건 이름은 room.glb의 이름 그대로다. 대본의 사건이 그 물건을 기다리는 중이면 사건이 먼저고, 이 말은 나오지 않는다.
+import { PLUGS, PLUG_IDS, plugObject } from './plugs'
 import type { DayNumber } from './types'
 
 export interface ExamineEntry {
@@ -78,4 +79,20 @@ export const EXAMINE: ExamineTable = {
     name: '싱크대',
     lines: ['싱크대. 컵라면 용기가 쌓여 있다.', '물이 한 방울씩 떨어진다.'],
   },
+  // 멀티탭의 플러그. 뽑거나 꽂으면서 무슨 선인지 안다. 커서 옆 글은 StoryLayer가 "플러그 뽑기"로 따로 정한다
+  ...Object.fromEntries(
+    PLUG_IDS.map((id): [string, ExamineEntry] => [
+      plugObject(id),
+      id === 'router'
+        ? {
+            name: '플러그',
+            // 뽑고 꽂을 때마다 차례로 나온다
+            lines: [
+              '공유기 선이었다. 인터넷이 끊겼다. 다시 꽂아야 한다.',
+              '공유기에 다시 불이 들어온다.',
+            ],
+          }
+        : { name: '플러그', lines: [`${PLUGS[id]} 선이다.`] },
+    ]),
+  ),
 }

@@ -8,18 +8,12 @@ import {
   type MeshStandardMaterial,
   type Object3D,
 } from 'three'
+import { CHAIR_OUT, type Vec3 } from './anchors'
 import { LIGHTMAP_URL, ROOM_URL } from './assets'
+import { roomTint } from './roomLight'
 
-/**
- * 구운 색에 곱하는 색. 구운 조명은 낮에 전등을 끈 상태라, 그 위에 밤과 천장등을 흉내 낸다.
- * shortcut: 색을 곱할 뿐이라 전등을 켜도 그림자는 바뀌지 않는다. 진짜처럼 하려면 Blender에서 전등별 빛을 따로 굽는다.
- */
-const ROOM_TINT = {
-  day: new Color(1, 1, 1),
-  dayLit: new Color(1.12, 1.08, 1),
-  night: new Color(0.2, 0.22, 0.32),
-  nightLit: new Color(0.8, 0.76, 0.68),
-}
+// 구운 색에 곱하는 색(roomTint). 구운 조명은 낮에 전등을 끈 상태라, 그 위에 밤과 천장등을 흉내 낸다.
+// shortcut: 색을 곱할 뿐이라 전등을 켜도 그림자는 바뀌지 않는다. 진짜처럼 하려면 Blender에서 전등별 빛을 따로 굽는다.
 /** 바깥 빛이 비치는 유리는 밤에 더 어둡게(짙은 남색) 한다 */
 const NIGHT_OUTSIDE = new Color(0.05, 0.06, 0.11)
 const NO_TINT = new Color(1, 1, 1)
@@ -58,13 +52,21 @@ interface RoomProps {
   ceilingLight?: boolean
   /** 스탠드가 켜져 있으면 전구가 빛난다 */
   deskLamp?: boolean
+  /** 의자를 책상에서 빼 두었는지 */
+  chairOut?: boolean
 }
 
 /**
  * Blender에서 만든 원룸(room.glb)에 미리 구운 조명(room_lightmap.png)을 입혀서 보여 준다.
  * 구운 색이 톤 매핑으로 바뀌지 않게 Canvas에 flat을 준다.
  */
-export function Room({ hide, night = false, ceilingLight = false, deskLamp = false }: RoomProps) {
+export function Room({
+  hide,
+  night = false,
+  ceilingLight = false,
+  deskLamp = false,
+  chairOut = false,
+}: RoomProps) {
   // Draco로 압축한 파일이라 해제기가 필요하다. drei 기본값(구글 CDN의 해제기)을 그대로 쓴다.
   const { scene } = useGLTF(ROOM_URL)
   const loaded = useTexture(LIGHTMAP_URL)
@@ -112,21 +114,25 @@ export function Room({ hide, night = false, ceilingLight = false, deskLamp = fal
     }
   }, [room, hide])
 
+  // 의자를 빼면 옆으로 옮겨 그린다. shortcut: 바닥에 구운 의자 그림자는 제자리에 남는다
+  useLayoutEffect(() => {
+    const chair = room.getObjectByName('chair')
+    if (!chair) return
+    chair.userData.home ??= chair.position.toArray()
+    const [x, y, z] = chair.userData.home as Vec3
+    const [dx, dy, dz] = chairOut ? CHAIR_OUT : [0, 0, 0]
+    chair.position.set(x + dx, y + dy, z + dz)
+  }, [room, chairOut])
+
   // 구운 조명은 바꿀 수 없어서 색을 곱해 밝기를 바꾼다. 처음 색은 재질에 적어 두고 매번 거기서 다시 곱한다.
   useEffect(() => {
-    const roomTint = night
-      ? ceilingLight
-        ? ROOM_TINT.nightLit
-        : ROOM_TINT.night
-      : ceilingLight
-        ? ROOM_TINT.dayLit
-        : ROOM_TINT.day
+    const tint = roomTint(night, ceilingLight)
     const tints: Record<Part, Color> = {
       screen: NO_TINT,
       outside: night ? NIGHT_OUTSIDE : NO_TINT,
       deskLamp: deskLamp ? NO_TINT : LAMP_OFF,
-      ceilingLamp: ceilingLight ? CEILING_ON : roomTint,
-      room: roomTint,
+      ceilingLamp: ceilingLight ? CEILING_ON : tint,
+      room: tint,
     }
     room.traverse((child) => {
       const material = (child as Mesh).material as MeshBasicMaterial | undefined
