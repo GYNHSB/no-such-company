@@ -73,7 +73,10 @@ describe('2일차', () => {
   })
 
   it('다른 말로 검색하면 넘어가지 않는다', () => {
-    let step = press(press(readMail(start()), 'interact_laptop'), phoneSignal.seeAccount('opened-1'))
+    let step = press(
+      press(readMail(start()), 'interact_laptop'),
+      phoneSignal.seeAccount('opened-1'),
+    )
     step = press(step, laptopSignal.search('모레온'))
     expect(step.state.dayOver).toBe(false)
   })
