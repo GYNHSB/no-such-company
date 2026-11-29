@@ -5,12 +5,13 @@ import type { DayScript } from '../types'
 import { day1 } from './day1'
 import { day2 } from './day2'
 import { day3 } from './day3'
+import { day4 } from './day4'
 
 // 모든 날의 대본에 똑같이 거는 검사. 그 날만의 흐름은 dayN.test.ts가 본다.
 // 새 날의 대본을 만들면 DAYS에 더하기만 하면 아래 검사가 그 날에도 돈다.
 
 /** 진행 순서대로 둔 대본 전부 */
-const DAYS: DayScript[] = [day1, day2, day3]
+const DAYS: DayScript[] = [day1, day2, day3, day4]
 
 /** 플레이어가 하는 일이 아니라 화면이 때가 되면 보내는 신호로 일어나는 사건. 기다리면 되므로 힌트가 없다 */
 const SCREEN_SIGNALS = ['d1_interview_end']
