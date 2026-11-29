@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
+import { RECORD } from '@/data/days/given'
 import { hintOf } from '@/engine/hint'
 import { goalOf, useStoryStore } from '@/stores/storyStore'
 import { ChoiceMenu } from './common/ChoiceMenu'
 import { DateCard } from './common/DateCard'
 import { DayBadge } from './common/DayBadge'
+import { dayLabel } from './common/dayLabel'
+import { EndingScreen } from './common/EndingScreen'
 import { GuideBanner } from './common/GuideBanner'
 import { HeartRate } from './common/HeartRate'
 import { Monologue } from './common/Monologue'
@@ -91,6 +94,9 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
   const leaveLabel = LEAVE_LABELS[view]
   const line = useMonologueStore((s) => s.queue[0] ?? null)
   const next = useMonologueStore((s) => s.next)
+  const playerName = useGameStore((s) => s.playerName)
+  const info = useStoryStore((s) => s.script.info)
+  const days = useStoryStore((s) => s.days)
   // 고를 수 있는 물건의 안내는 커서 옆에 띄운다. 커서가 움직일 때마다 다시 그리지 않도록 자리만 CSS 변수로 넘긴다.
   // 커서가 없으면(터치 기기, 커서가 창 밖에 있을 때) 화면 가운데에 띄운다.
   const layer = useRef<HTMLDivElement>(null)
@@ -195,6 +201,24 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
       )}
       {story.dateCard && (
         <DateCard key={story.dateCard} text={story.dateCard} onDone={dateCardDone} />
+      )}
+      {/* 게임이 끝났으면 마지막 혼잣말이 다 나온 뒤 엔딩 장면과 결과 카드를 띄운다. 판정은 엔진이 했다 */}
+      {story.ending && line === null && (
+        <div className={styles.interactive}>
+          <EndingScreen
+            ending={story.ending}
+            name={playerName}
+            record={{
+              period: dayLabel(info),
+              evidence: [story.evidence.length, days.flatMap((d) => d.evidence).length],
+              sentences: [story.solved.length, days.flatMap((d) => d.sentences).length],
+              signed: story.flags[RECORD.signed] === true,
+              reported: story.flags[RECORD.reported] === true,
+              maxSuspicion: story.maxSuspicion,
+            }}
+            onRestart={() => useStoryStore.getState().begin()}
+          />
+        </div>
       )}
     </div>
   )

@@ -116,6 +116,8 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
 
     const name = useGameStore.getState().playerName
     const lines = state.said.slice(prev.said.length).map((l) => l.replaceAll('{name}', name))
+    // 게임이 끝났으면 밀려 있던 혼잣말은 버리고 마지막 사건의 혼잣말만 들려준다. 엔딩 화면은 그 뒤에 뜬다
+    if (state.ending && !prev.ending) useMonologueStore.setState({ queue: [] })
     if (lines.length) useMonologueStore.getState().say(...lines)
 
     const arrived = state.messages.slice(prev.messages.length)
@@ -169,6 +171,9 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       useLaptopStore.getState().reset()
       useGameStore.getState().setLaptopScreen('off')
       useGameStore.getState().setNight(false)
+      // 처음부터 다시 할 때를 위해 방과 휴대폰, 경계심, 웹캠도 처음으로 돌린다
+      useGameStore.setState({ view: 'room', hasPhone: false, webcamOn: false })
+      useGameStore.getState().setSuspicion(newStory().suspicion)
       if (import.meta.env.DEV) useStoryLog.getState().clear()
       const first = scriptOf(get().days, 0)
       set({ story: { ...newStory(), dateCard: dayLabel(first.info) }, script: first })
