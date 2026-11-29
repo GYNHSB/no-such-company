@@ -138,6 +138,17 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
   const aimLabel = around && aim ? aimLabelOf(aim, awaitedObjects(story, script)) : undefined
   const leaveLabel = LEAVE_LABELS[view]
   const line = useMonologueStore((s) => s.queue[0] ?? null)
+  // 안내는 혼잣말 한 줄이 지나간 뒤에 바꾼다. 같이 뜨면 혼잣말을 읽는 동안 안내가 지나가 버린다(#196).
+  // 혼잣말이 다 끝날 때까지 미루면 긴 혼잣말(첫날은 여섯 줄, 30초쯤) 동안 무엇을 할지 알 수 없어서 한 줄만 기다린다
+  const [shownGoal, setShownGoal] = useState(goal)
+  /** 안내가 바뀌었을 때 떠 있던 혼잣말 줄. 이 줄이 지나가면 새 안내를 띄운다 */
+  const [heldBy, setHeldBy] = useState<number | null>(null)
+  if (shownGoal !== goal) {
+    if (line === null || (heldBy !== null && heldBy !== line.id)) {
+      setShownGoal(goal)
+      setHeldBy(null)
+    } else if (heldBy === null) setHeldBy(line.id)
+  }
   const next = useMonologueStore((s) => s.next)
   const playerName = useGameStore((s) => s.playerName)
   const info = useStoryStore((s) => s.script.info)
@@ -260,7 +271,7 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
         <WipeCountdown endsAt={wipeEndsAt} durationMs={WIPE_SEC * 1000} />
       )}
       {/* 진행이 한동안 없으면 안내 자리에 힌트가 새 알림으로 온다. 진행되면 다시 대본의 안내로 돌아간다 */}
-      <GuideBanner text={stuck && hint ? hint : goal} />
+      <GuideBanner text={stuck && hint ? hint : shownGoal} />
       <Monologue line={line} onDone={next} place={view === 'phone' ? 'top' : 'bottom'} />
       {choice && (
         <div className={styles.interactive}>
