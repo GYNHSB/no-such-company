@@ -220,7 +220,7 @@ export function PhoneDevice({
           myCompany={MY_COMPANY}
           posts={BLABLA_POSTS}
           suggestions={BLABLA_SUGGESTIONS}
-          onSearch={(query) => onEvent?.({ type: 'search', app: 'blabla', query })}
+          onSearch={(query, found) => onEvent?.({ type: 'search', app: 'blabla', query, found })}
           onRead={(id) => onEvent?.({ type: 'readPost', id })}
           onHome={goHome}
         />
