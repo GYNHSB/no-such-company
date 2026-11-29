@@ -4,8 +4,8 @@ import { SUSPICION } from '@/data/rules'
 /** 지금 보여줄 화면. 게임은 URL 라우팅 대신 이 상태로 화면을 전환한다. */
 export type Screen = 'title' | 'world'
 
-/** 방 안에서 무엇을 보고 있는지. room: 방을 걸어 다님, seat: 의자에 앉아 둘러봄, laptop: 의자에 앉아 노트북을 봄, phone: 휴대폰을 손에 쥠, bed: 침대에 누움 */
-export type View = 'room' | 'seat' | 'laptop' | 'phone' | 'bed'
+/** 방 안에서 무엇을 보고 있는지. room: 방을 걸어 다님, seat: 의자에 앉아 둘러봄, laptop: 의자에 앉아 노트북을 봄, phone: 휴대폰을 손에 쥠, bed: 침대에 누움, mail: 현관의 우편물을 집어 듦 */
+export type View = 'room' | 'seat' | 'laptop' | 'phone' | 'bed' | 'mail'
 
 /**
  * 노트북에 떠 있는 화면(src/ui/screens/laptop). off: 열린 창이 없는 바탕화면.
@@ -43,6 +43,8 @@ interface GameState {
   buzzAt: number
   /** 마지막으로 현관에 우편물이 들어온 시각(performance.now(), ms). 0이면 아직 없음 */
   mailAt: number
+  /** 펼쳐 본 우편물(우편 메시지의 id). 펼쳐 본 우편물은 현관에서 사라진다. 엔진이 판단에 쓰지 않고 방만 아는 값이다 */
+  mailTaken: string[]
   /** 천장등과 책상 스탠드가 켜져 있는지. 플레이어가 스위치와 스탠드를 눌러 켜고 끈다. */
   ceilingLight: boolean
   deskLamp: boolean
@@ -64,6 +66,8 @@ interface GameState {
   buzzPhone: () => void
   /** 현관 문틈으로 우편물이 들어온다 */
   dropMail: () => void
+  /** 우편물 속 서류를 펼쳐 봤다. 그 우편물은 현관에서 사라진다 */
+  takeMail: (id: string) => void
   toggleCeilingLight: () => void
   toggleDeskLamp: () => void
   setLaptopScreen: (screen: LaptopScreen) => void
@@ -80,6 +84,7 @@ export const useGameStore = create<GameState>()((set) => ({
   night: false,
   buzzAt: 0,
   mailAt: 0,
+  mailTaken: [],
   ceilingLight: false,
   deskLamp: false,
   laptopScreen: 'off',
@@ -103,6 +108,10 @@ export const useGameStore = create<GameState>()((set) => ({
   setNight: (night) => set({ night }),
   buzzPhone: () => set({ buzzAt: performance.now() }),
   dropMail: () => set({ mailAt: performance.now() }),
+  takeMail: (id) =>
+    set((state) =>
+      state.mailTaken.includes(id) ? state : { mailTaken: [...state.mailTaken, id] },
+    ),
   toggleCeilingLight: () => set((state) => ({ ceilingLight: !state.ceilingLight })),
   toggleDeskLamp: () => set((state) => ({ deskLamp: !state.deskLamp })),
   setLaptopScreen: (laptopScreen) => set({ laptopScreen }),

@@ -3,6 +3,7 @@ import type { DayScript } from '@/data/types'
 import { sentenceResult } from '@/engine/story'
 import { useGameStore } from './gameStore'
 import { useLaptopStore } from './laptopStore'
+import { useMonologueStore } from './monologueStore'
 import { goalOf, nextDayOf, scriptOf, useStoryStore } from './storyStore'
 
 /** 이틀 치 대본. 첫날은 증거 하나와 문장 하나를 주고 끝나고, 둘째 날은 시작하면서 안내를 바꾼다 */
@@ -195,5 +196,77 @@ describe('노트북 화면 띄우기', () => {
     useLaptopStore.getState().open('search')
     startWith([day])
     expect(useLaptopStore.getState().tabs).toEqual(['jobsite', 'mail'])
+  })
+})
+
+describe('방에서 물건 고르기', () => {
+  /** 우편물을 집으면 반응하는 사건과, 우편이 도착하는 사건이 있는 하루 */
+  const room: DayScript = {
+    info: { day: 1, week: 1, weekday: '월', title: '입사' },
+    evidence: [],
+    sentences: [],
+    events: [
+      {
+        id: 'post_arrives',
+        trigger: { type: 'dayStart' },
+        effects: [
+          {
+            type: 'message',
+            message: { id: 'post-1', channel: 'post', from: '보낸 곳', time: '08:40', body: '' },
+          },
+        ],
+      },
+      {
+        id: 'mail_picked',
+        trigger: { type: 'interact', objectId: 'interact_mail', after: 'post_arrives' },
+        effects: [{ type: 'flag', key: 'picked', value: true }],
+      },
+    ],
+  }
+  const said = () => useMonologueStore.getState().queue.map((line) => line.text)
+
+  beforeEach(() => {
+    useGameStore.setState({ mailAt: 0, mailTaken: ['old'], playerName: '한결' })
+    startWith([room])
+  })
+
+  it('우편이 도착하면 현관에 떨어지는 소리를 내고, 새 게임에서는 펼쳐 본 우편물을 비운다', () => {
+    expect(useGameStore.getState().mailAt).toBeGreaterThan(0)
+    expect(useGameStore.getState().mailTaken).toEqual([])
+  })
+
+  it('고른 물건의 이름을 엔진에 알린다. 대본의 사건이 일어나면 살펴보기 대사는 나오지 않는다', () => {
+    store().inspect('interact_mail')
+    expect(store().story.flags.picked).toBe(true)
+    expect(said()).toEqual([])
+  })
+
+  it('받는 사건이 없으면 살펴보기 대사가 한 줄 나오고, 볼 때마다 다음 줄로 넘어간다', () => {
+    store().inspect('interact_router')
+    expect(said()).toHaveLength(1)
+    expect(store().examined.interact_router).toBe(1)
+    useMonologueStore.getState().next()
+    store().inspect('interact_router')
+    expect(said()).toHaveLength(1)
+    expect(store().examined.interact_router).toBe(2)
+  })
+
+  it('하던 말이 남아 있으면 살펴보기 대사가 끼어들지 않는다', () => {
+    useMonologueStore.getState().say('하던 말')
+    store().inspect('interact_router')
+    expect(said()).toEqual(['하던 말'])
+    expect(store().examined.interact_router).toBeUndefined()
+  })
+
+  it('살펴볼 말이 없는 물건을 골라도 아무 말도 하지 않는다', () => {
+    store().inspect('bed')
+    expect(said()).toEqual([])
+  })
+
+  it('노트북과 휴대폰은 보는 것이 바뀔 때 알리므로 여기서는 알리지 않는다', () => {
+    const before = store().story
+    store().inspect('interact_laptop')
+    store().inspect('interact_phone')
+    expect(store().story).toBe(before)
   })
 })
