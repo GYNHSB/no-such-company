@@ -57,6 +57,22 @@ const dayStarted = (page: Page, day: number) =>
     )
     .toBe(true)
 
+/**
+ * 혼잣말을 바로바로 넘기는 플레이어처럼, 밀린 혼잣말을 계속 비운다.
+ * 다음 사건은 앞 장면의 혼잣말이 끝나야 오므로(#174), 넘기지 않으면 테스트가 혼잣말 길이만큼 기다려야 한다
+ */
+const skipTalk = (page: Page) =>
+  page.evaluate(async () => {
+    const url = performance
+      .getEntriesByType('resource')
+      .map((r) => r.name)
+      .find((n) => n.includes('/src/stores/monologueStore'))
+    const { useMonologueStore } = await import(/* @vite-ignore */ url!)
+    setInterval(() => {
+      if (useMonologueStore.getState().queue.length) useMonologueStore.setState({ queue: [] })
+    }, 200)
+  })
+
 test('4일차를 처음부터 끝까지 플레이한다', async ({ page, isMobile }) => {
   test.skip(isMobile, '본편은 PC 브라우저 전용')
   test.setTimeout(180_000)
@@ -69,6 +85,7 @@ test('4일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await page.getByLabel('이름을 입력해 주세요.').fill('한결')
   await page.getByRole('button', { name: '시작하기' }).click()
   await guide(page, '책상 위 노트북을 확인하세요.')
+  await skipTalk(page)
 
   // 1~3일차는 다른 테스트가 본다. 여기서는 끝난 것으로 치고 4일차로 넘어간다
   for (const day of [2, 3, 4]) {

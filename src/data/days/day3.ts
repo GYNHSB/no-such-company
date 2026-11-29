@@ -139,7 +139,15 @@ export const day3: DayScript = {
       id: E.work,
       trigger: { type: 'afterEvent', eventId: E.resolve, delaySec: 10 },
       effects: [
-        { type: 'message', message: fromLead('m_d3_work', '09:20', '오늘 업무도 부탁해요 :)') },
+        {
+          type: 'message',
+          // [이름] 줄은 메신저가 읽기만 하는 자료 카드로 그린다. 안내문에 내 이름이 대표로 적혀 있는 것을 여기서 본다
+          message: fromLead(
+            'm_d3_work',
+            '09:20',
+            '오늘 업무도 부탁해요 :)\n[투자 안내문] "… 문의: 세움파트너스 대표이사 {name}"\n[고객 명단] 황보미진, 마동현, 황보미진, 도경석',
+          ),
+        },
         { type: 'monologue', lines: ['평소처럼. 평소처럼 일하는 거다.'] },
       ],
     },
