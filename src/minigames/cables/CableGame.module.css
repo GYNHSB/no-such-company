@@ -1,0 +1,87 @@
+/* 전선 정리 미니게임. 방의 3D 화면 위를 가득 덮는다. 혼잣말과 안내(StoryLayer)는 이 위에 그대로 뜬다 */
+.game {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: var(--game-bg);
+  color: var(--game-ink);
+  font-family: var(--font-ui);
+  touch-action: none;
+}
+
+.game canvas {
+  cursor: grab;
+}
+
+/* 조작 안내. shortcut: 게임 화면용 간격 토큰이 아직 없어 크기와 여백만 숫자로 둔다(StoryLayer와 같다) */
+.help {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--game-bg) 72%, transparent);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.leave {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 10%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--game-bg) 78%, transparent);
+  color: var(--game-ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.leave:hover {
+  background: color-mix(in srgb, var(--game-bg) 92%, transparent);
+}
+
+.leave kbd {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--game-ink) 14%, transparent);
+  font: inherit;
+  font-size: 12px;
+}
+
+/* 찍찍이를 집는 단추. 집으면 눌린 채로 있고, 선을 묶으면 다시 올라온다 */
+.strap {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 10%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--game-bg) 78%, transparent);
+  color: var(--game-ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.strap[aria-pressed='true'] {
+  border-color: var(--game-ink);
+  background: color-mix(in srgb, var(--game-ink) 22%, var(--game-bg));
+}
+
+.strap:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

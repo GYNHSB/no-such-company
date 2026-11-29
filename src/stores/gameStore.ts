@@ -1,11 +1,12 @@
 import { create } from 'zustand'
+import { PLUG_IDS } from '@/data/plugs'
 import { SUSPICION } from '@/data/rules'
 
 /** 지금 보여줄 화면. 게임은 URL 라우팅 대신 이 상태로 화면을 전환한다. */
 export type Screen = 'title' | 'world'
 
-/** 방 안에서 무엇을 보고 있는지. room: 방을 걸어 다님, seat: 의자에 앉아 둘러봄, laptop: 의자에 앉아 노트북을 봄, phone: 휴대폰을 손에 쥠, bed: 침대에 누움, mail: 현관의 우편물을 집어 듦 */
-export type View = 'room' | 'seat' | 'laptop' | 'phone' | 'bed' | 'mail'
+/** 방 안에서 무엇을 보고 있는지. room: 방을 걸어 다님, seat: 의자에 앉아 둘러봄, laptop: 의자에 앉아 노트북을 봄, phone: 휴대폰을 손에 쥠, bed: 침대에 누움, mail: 현관의 우편물을 집어 듦, cables: 멀티탭 앞에 쭈그려 앉아 전선을 정리함(미니게임) */
+export type View = 'room' | 'seat' | 'laptop' | 'phone' | 'bed' | 'mail' | 'cables'
 
 /**
  * 노트북에 떠 있는 화면(src/ui/screens/laptop). off: 열린 창이 없는 바탕화면.
@@ -64,8 +65,17 @@ interface GameState {
   crouched: boolean
   /** 의자를 책상에서 빼 두었는지. 앉으면 다시 책상 앞으로 온다 */
   chairOut: boolean
-  /** 풀어서 가지런히 놓은 전선의 수(멀티탭에 꽂힌 차례대로 푼다) */
-  tidied: number
+  /** 플러그마다 꽂힌(뽑혀 있으면 마지막으로 꽂혀 있던) 구멍의 차례. 전선 정리 미니게임에서 옮겨 꽂는다 */
+  plugSockets: Record<string, number>
+  /**
+   * 전선 정리 미니게임에서 놓아 둔 전선의 모양(플러그 이름 → 마디의 자리). null이면 처음의 얽힌 모양이다.
+   * 방과 미니게임은 이 모양을 지금의 플러그와 물건 자리에 맞춰 가라앉혀 그린다(src/minigames/cables/layout.ts)
+   */
+  cables: Partial<Record<string, number[]>> | null
+  /** 멀티탭을 옮겨 놓은 자리. null이면 처음 자리다(src/game/world/powerStrip.ts의 STRIP_HOME) */
+  stripSpot: PropSpot | null
+  /** 찍찍이로 묶어 둔 곳. 묶인 마디들은 [줄의 차례, 마디의 차례]다(줄의 차례는 src/minigames/cables/layout.ts) */
+  cableTies: { members: [number, number][] }[]
   /** 노트북에 떠 있는 화면. 장면 진행(엔진)이 바꾼다 */
   laptopScreen: LaptopScreen
   /** 시작 화면에서 플레이어가 입력한 이름. 자료의 {name} 자리에 들어간다. 브라우저 밖으로 보내지 않는다. */
@@ -92,8 +102,11 @@ interface GameState {
   togglePlug: (id: string) => void
   toggleCrouch: () => void
   toggleChair: () => void
-  /** 전선 한 가닥을 풀어 가지런히 놓는다 */
-  tidyNext: () => void
+  /** 뽑혀 있는 플러그를 그 구멍에 꽂는다 */
+  plugInto: (id: string, socket: number) => void
+  /** 플러그를 뽑는다 */
+  unplug: (id: string) => void
+  setCables: (cables: Partial<Record<string, number[]>>) => void
   /** 물건을 집어 든다 */
   carry: (name: string) => void
   /** 들고 있던 물건을 그 자리에 내려놓는다 */
@@ -126,7 +139,10 @@ export const useGameStore = create<GameState>()((set) => ({
   carrying: null,
   crouched: false,
   chairOut: false,
-  tidied: 0,
+  plugSockets: Object.fromEntries(PLUG_IDS.map((id, i) => [id, i])),
+  cables: null,
+  stripSpot: null,
+  cableTies: [],
   laptopScreen: 'off',
   playerName: '',
   start: (name) => set({ screen: 'world', playerName: name.trim() }),
@@ -158,14 +174,32 @@ export const useGameStore = create<GameState>()((set) => ({
   toggleCeilingLight: () => set((state) => ({ ceilingLight: !state.ceilingLight })),
   toggleDeskLamp: () => set((state) => ({ deskLamp: !state.deskLamp })),
   togglePlug: (id) =>
+    set((state) => {
+      if (!state.unplugged.includes(id)) return { unplugged: [...state.unplugged, id] }
+      // 다시 꽂을 때는 있던 구멍에 꽂는다. 그 사이 다른 플러그가 거기 꽂혔으면 빈 구멍 가운데 첫 번째에 꽂는다
+      const taken = PLUG_IDS.filter(
+        (other) => other !== id && !state.unplugged.includes(other),
+      ).map((other) => state.plugSockets[other])
+      const socket = taken.includes(state.plugSockets[id])
+        ? PLUG_IDS.findIndex((_, i) => !taken.includes(i))
+        : state.plugSockets[id]
+      return {
+        unplugged: state.unplugged.filter((other) => other !== id),
+        plugSockets: { ...state.plugSockets, [id]: socket },
+      }
+    }),
+  plugInto: (id, socket) =>
     set((state) => ({
-      unplugged: state.unplugged.includes(id)
-        ? state.unplugged.filter((other) => other !== id)
-        : [...state.unplugged, id],
+      unplugged: state.unplugged.filter((other) => other !== id),
+      plugSockets: { ...state.plugSockets, [id]: socket },
     })),
+  unplug: (id) =>
+    set((state) =>
+      state.unplugged.includes(id) ? state : { unplugged: [...state.unplugged, id] },
+    ),
+  setCables: (cables) => set({ cables }),
   toggleCrouch: () => set((state) => ({ crouched: !state.crouched })),
   toggleChair: () => set((state) => ({ chairOut: !state.chairOut })),
-  tidyNext: () => set((state) => ({ tidied: state.tidied + 1 })),
   carry: (carrying) => set({ carrying }),
   putDown: (spot) =>
     set((state) =>

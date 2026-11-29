@@ -1,6 +1,7 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import { CABLES, PLUG_IDS, plugObject, PROP_NAMES, type PlugId, type PropName } from '@/data/plugs'
 import type { PropSpot } from '@/stores/gameStore'
+import type { Box } from '@/minigames/cables/rope'
 import type { Vec3 } from './anchors'
 
 /**
@@ -20,8 +21,8 @@ export const CABLE_RADIUS = 0.0045
 /** 바닥과 책상 윗면에 누운 전선의 가운데 높이 */
 const FLOOR_Y = CABLE_RADIUS + 0.001
 const DESK_Y = 0.745 + CABLE_RADIUS
-/** 멀티탭에서 이만큼(m)보다 멀리는 물건을 옮겨 놓을 수 없다. 전선의 길이다 */
-export const CABLE_REACH = 3.2
+/** 멀티탭에서 이만큼(m)보다 멀리는 물건을 옮겨 놓을 수 없다. 전선의 길이(ROPE_LENGTH)가 닿는 데까지다 */
+export const CABLE_REACH = 1.4
 
 export type PropSpots = Partial<Record<string, PropSpot>>
 
@@ -82,24 +83,10 @@ const DESK_IDS = Object.keys(ON_DESK)
 
 export const WHITE_CABLES: readonly PlugId[] = ['phone']
 
-/** 선마다 남는 길이가 옆으로 늘어진 정도(m). 차례대로 방향을 바꿔 서로 넘나든다 */
-const SLACK = [0.2, -0.16, 0.24, -0.2, 0.14, -0.22]
-
 const UP = new Vector3(0, 1, 0)
 
-/** 구멍의 z 자리. index는 꽂힌 차례 */
-const socketZ = (index: number) => STRIP[2] + (index - (PLUG_IDS.length - 1) / 2) * GAP
-
-/** 플러그가 놓인 자리. 꽂혀 있으면 구멍 위에 서 있고, 뽑으면 멀티탭 앞 바닥에 옆으로 눕는다 */
-export function plugPose(id: PlugId, pulled: boolean): { position: Vec3; rotation: Vec3 } {
-  const index = PLUG_IDS.indexOf(id)
-  return pulled
-    ? {
-        position: [STRIP[0] + 0.11 + 0.02 * (index % 2), 0.0195, socketZ(index) + 0.015],
-        rotation: [Math.PI / 2, 0, 0],
-      }
-    : { position: [STRIP[0], SOCKET_Y, socketZ(index)], rotation: [0, 0, 0] }
-}
+/** 멀티탭이 처음 놓인 자리. 전선 정리 미니게임에서 옮기고 돌릴 수 있다(gameStore의 stripSpot) */
+export const STRIP_HOME: PropSpot = { at: STRIP, turn: 0 }
 
 /** 물건 안의 한 점이 방에서 어디인지 */
 export function propPoint(spot: PropSpot, local: Vec3): Vec3 {
@@ -109,69 +96,120 @@ export function propPoint(spot: PropSpot, local: Vec3): Vec3 {
     .toArray()
 }
 
-/**
- * 플러그에서 기기까지 전선이 지나는 점들. 바닥에 누워 한 번 늘어졌다가 기기로 간다.
- * 구멍 차례와 기기 자리가 어긋나 있어서 저절로 엇갈린다. 겹칠 때 파묻히지 않게 선마다 높이를 조금씩 다르게 둔다.
- * spots는 옮겨 놓은 물건의 자리다(없으면 처음 자리). tidy면 풀어서 가지런히 놓은 선이라 늘어지지 않고 곧게 간다
- */
-export function cablePath(id: PlugId, pulled: boolean, spots: PropSpots, tidy = false): Vector3[] {
-  const index = PLUG_IDS.indexOf(id)
-  const slack = tidy ? 0 : SLACK[index]
-  const { position } = plugPose(id, pulled)
-  // 플러그 옆으로 선이 나오는 곳
-  const start: Vec3 = pulled
-    ? [position[0] + 0.045, position[1], position[2] + 0.011]
-    : [position[0] + 0.045, position[1] + 0.011, position[2]]
-  const h = FLOOR_Y + 0.003 * index
-  const z = start[2]
-  const points: Vec3[] = [start]
-  if (!pulled) points.push([start[0] + 0.08, h, z])
-  points.push([-1.58, h, z + slack])
+/** 멀티탭 안에서 구멍의 자리(긴 쪽이 z). index는 구멍의 차례 */
+const socketZ = (index: number) => (index - (PLUG_IDS.length - 1) / 2) * GAP
 
-  const desk = ON_DESK[id]
-  if (desk) {
-    const gap = -1.948 + 0.013 * DESK_IDS.indexOf(id)
-    points.push(
-      [-1.4, h, (z + 1.25) / 2 - slack],
-      [-1.7, h, 1.12 - 0.03 * DESK_IDS.indexOf(id)],
-      [gap + 0.02, FLOOR_Y, 0.92],
-      [gap, FLOOR_Y, 0.55],
-      [gap, FLOOR_Y, 0.3],
-      [gap, 0.35, 0.265],
-      [gap, 0.69, 0.262],
-      [-1.9, DESK_Y + 0.006, desk[0][1]],
-      ...desk.map(([x, dz]): Vec3 => [x, DESK_Y, dz]),
-    )
-  } else {
-    const prop = PROP_OF[id]
-    const spot = prop && (spots[prop] ?? PROPS[prop].home)
-    const end = spot ? propPoint(spot, PROPS[prop].cable) : (FIXED_END[id] ?? start)
-    const turn: Vec3 = [-1.4, h, (z + end[2]) / 2 - slack]
-    // 기기 바로 앞에서는 놓인 면에 누웠다가 들어간다
-    const back = new Vector3(turn[0] - end[0], 0, turn[2] - end[2]).normalize().multiplyScalar(0.16)
-    const rest = (spot?.at[1] ?? 0) + FLOOR_Y
-    points.push(turn)
-    // 높은 데 올려놓았으면 그 아래 바닥까지 갔다가 올라간다
-    if (rest > 0.2) points.push([end[0] + back.x * 2, h, end[2] + back.z * 2])
-    points.push([end[0] + back.x, rest, end[2] + back.z], end)
-  }
-  return points.map((p) => new Vector3(...p))
+/** 구멍 윗면의 가운데. 꽂힌 플러그가 서는 자리다 */
+export const socketAt = (index: number, strip: PropSpot = STRIP_HOME): Vec3 =>
+  propPoint(strip, [0, SOCKET_Y, socketZ(index)])
+
+/** 꽂힌 플러그에서 선이 옆으로 나오는 곳 */
+const exitOf = (socket: number, strip: PropSpot): Vec3 =>
+  propPoint(strip, [0.045, SOCKET_Y + 0.011, socketZ(socket)])
+
+// ── 줄(src/minigames/cables/rope.ts)로 계산하는 부분: 플러그에서 기기(또는 책상 뒤 벽 틈)까지, 멀티탭에서 벽 콘센트까지 ──
+
+/** 전선의 길이(m). 옮길 수 있는 물건의 선은 CABLE_REACH까지 닿게 길다 */
+export const ROPE_LENGTH: Record<PlugId, number> = {
+  dryer: 2,
+  lamp: 1.3,
+  router: 1.2,
+  fan: 2,
+  phone: 1.3,
+  laptop: 1.3,
+}
+/** 멀티탭에서 벽 콘센트로 가는 선의 길이(m). 멀티탭은 이 선이 닿는 데까지만 옮길 수 있다 */
+export const WALL_LENGTH = 1.7
+
+/** 줄이 들어가지 못하는 곳: 서쪽 벽(걸레받이 앞까지)과 멀티탭 몸통 */
+export const ropeBoxes = (strip: PropSpot = STRIP_HOME): Box[] => {
+  const [x, , z] = propPoint(strip, [0, 0, -0.02])
+  return [
+    { min: [-3, -1, -9], max: [-1.986, 3, 9] },
+    { min: [x - 0.031, 0, z - 0.35], max: [x + 0.031, 0.04, z + 0.35], turn: strip.turn },
+  ]
+}
+
+/** 처음에 선이 얽혀 늘어져 있는 바닥의 범위. 멀티탭 앞이다 */
+export const TANGLE_AREA = { minX: -1.72, maxX: -0.75, minZ: 1.0, maxZ: 2.75 }
+
+/** 책상 위 기기로 가는 선이 벽과 책상 사이 틈으로 들어가는 x 자리 */
+const gapX = (id: PlugId) => -1.948 + 0.013 * DESK_IDS.indexOf(id)
+
+/**
+ * 줄의 두 끝이 묶이는 자리. socket은 꽂힌 구멍의 차례이고, 뽑혀 있으면 null이다(그때 start는 null).
+ * 책상 위 기기의 선은 책상 뒤 벽 틈 앞 바닥까지가 줄이고, 그 위로는 움직이지 않는다(deskRise)
+ */
+export function ropeEnds(
+  id: PlugId,
+  socket: number | null,
+  spots: PropSpots,
+  strip: PropSpot = STRIP_HOME,
+): { start: Vec3 | null; end: Vec3 } {
+  const start = socket === null ? null : exitOf(socket, strip)
+  if (ON_DESK[id]) return { start, end: [gapX(id) + 0.02, FLOOR_Y, 0.92] }
+  const prop = PROP_OF[id]
+  if (prop) return { start, end: propPoint(spots[prop] ?? PROPS[prop].home, PROPS[prop].cable) }
+  return { start, end: FIXED_END[id]! }
 }
 
 /**
- * 멀티탭에서 벽의 콘센트로 가는 선. 벽을 따라 책상 밑으로 들어가 책상 뒤 콘센트(room.glb의 outlets)에 꽂혀 있다.
- * 손이 닿지 않는 데 있어서 뽑을 수 없다. 이것만 뽑으면 다 꺼지니 쉽게 닿으면 안 된다
+ * 멀티탭에서 벽의 콘센트로 가는 선의 두 끝. 멀티탭의 꼬리에서 나와 책상 뒤 콘센트(room.glb의 outlets)에 꽂혀 있다.
+ * 손이 닿지 않는 데 꽂혀 있어서 뽑을 수 없다. 이것만 뽑으면 다 꺼지니 쉽게 닿으면 안 된다
  */
-export const WALL_CABLE = (
-  [
-    [STRIP[0], 0.018, STRIP[2] - 0.37],
-    [STRIP[0] - 0.02, FLOOR_Y, STRIP[2] - 0.47],
-    [-1.968, FLOOR_Y, 1.05],
-    [-1.974, FLOOR_Y, 0.62],
-    [-1.978, 0.12, 0.51],
-    [-1.986, 0.29, 0.5],
-  ] satisfies Vec3[]
-).map((p) => new Vector3(...p))
+export const wallEnds = (strip: PropSpot = STRIP_HOME): { start: Vec3; end: Vec3 } => ({
+  start: propPoint(strip, [0, 0.018, -0.37]),
+  // 벽 콘센트에 꽂힌 플러그에서 선이 아래로 나오는 자리(cables.glb의 outlets)
+  end: [-1.97, 0.257, 0.5],
+})
+
+/** 책상 위 기기의 선이 벽 틈으로 올라가 기기까지 가는 길. 줄의 끝(ropeEnds의 end)에서 이어진다. 그런 선이 아니면 빈 배열 */
+export function deskRise(id: PlugId): Vec3[] {
+  const desk = ON_DESK[id]
+  if (!desk) return []
+  const gap = gapX(id)
+  return [
+    [gap, FLOOR_Y, 0.55],
+    [gap, FLOOR_Y, 0.3],
+    [gap, 0.35, 0.265],
+    [gap, 0.69, 0.262],
+    [-1.9, DESK_Y + 0.006, desk[0][1]],
+    ...desk.map(([x, dz]): Vec3 => [x, DESK_Y, dz]),
+  ]
+}
+
+/**
+ * 플러그가 놓인 자리와 방향. 꽂혀 있으면(socket) 구멍 위에 서 있고,
+ * 뽑혀 있으면 줄의 첫 마디(first)에서 둘째 마디(second) 쪽을 보고 바닥에 옆으로 눕는다
+ */
+export function plugPose(
+  socket: number | null,
+  first: Vec3,
+  second: Vec3,
+  strip: PropSpot = STRIP_HOME,
+): { position: Vec3; yaw: number; lying: boolean } {
+  if (socket !== null) return { position: socketAt(socket, strip), yaw: strip.turn, lying: false }
+  const dx = second[0] - first[0]
+  const dz = second[2] - first[2]
+  const d = Math.hypot(dx, dz) || 1
+  return {
+    position: [first[0] - (dx / d) * 0.045, first[1], first[2] - (dz / d) * 0.045],
+    yaw: Math.atan2(-dz, dx),
+    lying: true,
+  }
+}
+
+/** 손에 든 물건의 선. 들고 다니는 동안에는 줄을 계산하지 않고 플러그에서 물건까지 바닥에 늘어뜨려 잇는다 */
+export function heldPath(from: Vec3, to: Vec3): Vector3[] {
+  const points: Vec3[] = [
+    from,
+    [from[0] + 0.1, FLOOR_Y, from[2]],
+    [(from[0] + to[0]) / 2 + 0.1, FLOOR_Y, (from[2] + to[2]) / 2],
+    [to[0], Math.max(FLOOR_Y, to[1] - 0.3), to[2]],
+    to,
+  ]
+  return points.map((p) => new Vector3(...p))
+}
 
 /** 전선이 누운 면의 높이. 바닥이나 책상 위에 누운 곳에만 그림자를 깐다. 떠 있는 곳은 null */
 export function restingOn(p: Vector3): number | null {
@@ -197,21 +235,22 @@ const propBoxes = PROP_NAMES.map((name) => {
 /** 얽힌 전선 뭉치를 고르는 납작한 상자. 멀티탭 앞 바닥에 전선이 늘어진 자리다 */
 const cablesBox = new Mesh(new BoxGeometry(0.34, 0.025, 0.9), unseen)
 cablesBox.name = CABLES
-cablesBox.position.set(-1.47, 0.0125, STRIP[2])
 
 export const PROP_HITS = new Group()
 PROP_HITS.name = 'prop_hits'
 PROP_HITS.add(...plugBoxes, ...propBoxes, cablesBox)
 
-/** 상자를 물건이 지금 놓인 자리로 옮긴다 */
-export function placeHits(pulled: readonly string[], spots: PropSpots) {
-  PLUG_IDS.forEach((id, i) => {
-    const [x, y, z] = plugPose(id, pulled.includes(id)).position
-    plugBoxes[i].position.set(x, pulled.includes(id) ? y : y + 0.015, z)
-  })
+/** 상자를 플러그와 물건, 멀티탭이 지금 놓인 자리로 옮긴다. plugs는 PLUG_IDS 차례의 플러그 자리다 */
+export function placeHits(plugs: readonly Vec3[], spots: PropSpots, strip: PropSpot = STRIP_HOME) {
+  plugs.forEach(([x, y, z], i) => plugBoxes[i].position.set(x, y + 0.012, z))
   PROP_NAMES.forEach((name, i) => {
     const { at } = spots[name] ?? PROPS[name].home
     propBoxes[i].position.set(at[0], at[1] + PROPS[name].size[1] / 2, at[2])
   })
+  cablesBox.position.set(...propPoint(strip, [0.35, 0.0125, 0]))
+  cablesBox.rotation.y = strip.turn
 }
-placeHits([], {})
+placeHits(
+  PLUG_IDS.map((_, i) => socketAt(i)),
+  {},
+)

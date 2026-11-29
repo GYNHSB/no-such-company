@@ -2,36 +2,44 @@ import { useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
+  BoxGeometry,
   BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
   Color,
+  CylinderGeometry,
+  DoubleSide,
   Float32BufferAttribute,
+  Group,
   Matrix4,
   MeshBasicMaterial,
   type MeshStandardMaterial,
+  Quaternion,
   Raycaster,
   TubeGeometry,
   Vector2,
   Vector3,
-  type Mesh,
+  Mesh,
   type Object3D,
 } from 'three'
 import { CARRY_AIM, PLUG_IDS, PROP_NAMES, type PlugId, type PropName } from '@/data/plugs'
 import { PICK_KEY } from '@/game/input/controls'
+import { bandOf, buildRopes, WALL_INDEX } from '@/minigames/cables/layout'
+import { pointsOf } from '@/minigames/cables/rope'
 import { useGameStore, type PropSpot } from '@/stores/gameStore'
 import { PROPS_URL, ROOM_URL } from './assets'
 import { relight, roomTint } from './roomLight'
 import {
   CABLE_RADIUS,
   CABLE_REACH,
-  cablePath,
+  deskRise,
+  heldPath,
   placeHits,
   plugPose,
+  propPoint,
   PROPS,
   restingOn,
-  STRIP,
-  WALL_CABLE,
+  STRIP_HOME,
   WHITE_CABLES,
 } from './powerStrip'
 
@@ -47,6 +55,9 @@ const lit = (color: Color | string) => {
 const black = lit('#1b1b1e')
 const white = lit('#dddbd4')
 const NO_TURN = new Matrix4()
+const UP_Y = new Vector3(0, 1, 0)
+/** 찍찍이 띠 */
+const velcro = new MeshBasicMaterial({ color: '#2f3f6e', side: DoubleSide })
 const shade = new MeshBasicMaterial({
   color: '#000000',
   transparent: true,
@@ -125,6 +136,35 @@ function copyOf(source: Object3D, tint?: string) {
   return copy
 }
 
+/**
+ * 책상 뒤 벽의 콘센트와 거기 꽂힌 멀티탭의 플러그. room.glb의 콘센트(얇은 판 두 개) 대신 그린다.
+ * 전선 정리 미니게임의 무대(cables.glb의 outlets)와 같은 자리, 같은 모양이다: 벽판, 둥근 플러그, 선이 아래로 나가는 목.
+ * 멀티탭에서 오는 선(wallEnds의 end)이 이 목에서 끝난다
+ */
+function wallOutlet() {
+  const part = (
+    geometry: BufferGeometry,
+    color: string,
+    at: [number, number, number],
+    lying = true,
+  ) => {
+    const mesh = new Mesh(geometry, lit(color))
+    mesh.position.set(...at)
+    // 원기둥은 벽에서 방 쪽(+x)으로 눕힌다
+    if (lying) mesh.rotation.z = Math.PI / 2
+    return mesh
+  }
+  const outlet = new Group()
+  outlet.add(
+    part(new BoxGeometry(0.008, 0.086, 0.086), '#f4f2ec', [-1.996, 0.3, 0.5], false),
+    part(new CylinderGeometry(0.0235, 0.0235, 0.003, 20), '#ccccc4', [-1.9905, 0.3, 0.5]),
+    part(new CylinderGeometry(0.0185, 0.0185, 0.014, 20), '#e6e3db', [-1.982, 0.3, 0.5]),
+    part(new CylinderGeometry(0.0195, 0.0215, 0.012, 20), '#e6e3db', [-1.969, 0.3, 0.5]),
+    part(new CylinderGeometry(0.006, 0.0085, 0.03, 12), '#b8b5ad', [-1.97, 0.272, 0.5], false),
+  )
+  return outlet
+}
+
 /** 물체가 지금 놓인 자리의 빛을 다시 적는다 */
 function relightObject(object: Object3D) {
   object.updateWorldMatrix(true, true)
@@ -173,15 +213,42 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
   const unplugged = useGameStore((s) => s.unplugged)
   const spots = useGameStore((s) => s.propSpots)
   const carrying = useGameStore((s) => s.carrying) as PropName | null
-  const tidied = useGameStore((s) => s.tidied)
+  const sockets = useGameStore((s) => s.plugSockets)
+  const saved = useGameStore((s) => s.cables)
+  const stripAt = useGameStore((s) => s.stripSpot) ?? STRIP_HOME
+  const ties = useGameStore((s) => s.cableTies)
 
   const pulled = useMemo(
     () => (routerPulled && !unplugged.includes('router') ? [...unplugged, 'router'] : unplugged),
     [unplugged, routerPulled],
   )
-  useEffect(() => placeHits(pulled, spots), [pulled, spots])
+  // 전선은 줄로 계산한다. 미니게임에서 놓아 둔 모양을 지금의 플러그와 물건 자리에 맞춰 가라앉힌 것이다
+  const built = useMemo(
+    () => buildRopes(saved, sockets, pulled, spots, stripAt, ties),
+    [saved, sockets, pulled, spots, stripAt, ties],
+  )
+  const ropes = useMemo(() => built.map(pointsOf), [built])
+  /** 찍찍이로 묶은 곳의 띠 */
+  const bands = useMemo(() => ties.map((tie) => bandOf(built, tie)), [built, ties])
+  const poses = useMemo(
+    () =>
+      PLUG_IDS.map((id, i) =>
+        plugPose(pulled.includes(id) ? null : sockets[id], ropes[i][0], ropes[i][1], stripAt),
+      ),
+    [ropes, pulled, sockets, stripAt],
+  )
+  useEffect(
+    () =>
+      placeHits(
+        poses.map((pose) => pose.position),
+        spots,
+        stripAt,
+      ),
+    [poses, spots, stripAt],
+  )
 
   const strip = useMemo(() => copyOf(nodes.prop_strip), [nodes])
+  const outlet = useMemo(() => wallOutlet(), [])
   const plugs = useMemo(
     () =>
       PLUG_IDS.map((id) =>
@@ -195,18 +262,19 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
 
   // 든 물건의 전선은 매 프레임 따로 만들어서, 나머지 전선만 미리 만들어 둔다
   const cables = useMemo(() => {
-    const paths = PLUG_IDS.map((id) =>
+    const paths = PLUG_IDS.map((id, i) =>
       carrying !== null && PROPS[carrying].plug === id
         ? null
-        : cablePath(id, pulled.includes(id), spots, PLUG_IDS.indexOf(id) < tidied),
+        : [...ropes[i], ...deskRise(id)].map((p) => new Vector3(...p)),
     )
     const drawn = paths.filter((path) => path !== null)
+    const wall = ropes[WALL_INDEX].map((p) => new Vector3(...p))
     return {
       tubes: paths.map((path, i) => path && cableGeometry(path, PLUG_IDS[i] === 'phone')),
-      wall: cableGeometry(WALL_CABLE),
-      shadow: shadowGeometry([...drawn, WALL_CABLE]),
+      wall: cableGeometry(wall),
+      shadow: shadowGeometry([...drawn, wall]),
     }
-  }, [pulled, spots, carrying, tidied])
+  }, [ropes, carrying])
   useEffect(
     () => () => {
       for (const tube of cables.tubes) tube?.dispose()
@@ -218,13 +286,13 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
 
   // 놓인 자리가 바뀌면 그 자리의 빛을 다시 적는다. 자리(position)가 물체에 들어간 뒤에 해야 해서 effect로 한다
   useEffect(() => {
-    for (const object of [strip, ...plugs, ...movable]) relightObject(object)
-  }, [strip, plugs, movable, pulled, spots, carrying])
+    for (const object of [strip, outlet, ...plugs, ...movable]) relightObject(object)
+  }, [strip, outlet, plugs, movable, poses, spots, carrying, stripAt])
   useEffect(() => {
     const tint = roomTint(night, ceilingLight)
-    for (const object of [strip, ...plugs, ...movable]) tintObject(object, tint)
+    for (const object of [strip, outlet, ...plugs, ...movable]) tintObject(object, tint)
     for (const material of [black, white]) material.color.copy(material.userData.day).multiply(tint)
-  }, [strip, plugs, movable, night, ceilingLight])
+  }, [strip, outlet, plugs, movable, night, ceilingLight])
 
   const heldCable = useRef<Mesh>(null)
   /** 든 물건의 빛을 마지막으로 적은 자리와 방향 */
@@ -286,15 +354,12 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
     }
     const spot: PropSpot = { at: held.toArray(), turn: turn + Math.PI }
     if (heldCable.current) {
-      const { unplugged: out, propSpots, tidied: neat } = useGameStore.getState()
-      const plug = PROPS[carrying].plug
+      // 들고 다니는 동안에는 줄을 계산하지 않고 플러그에서 물건까지 늘어뜨려 잇는다. 내려놓으면 줄이 다시 자리를 잡는다
       heldCable.current.geometry.dispose()
       heldCable.current.geometry = cableGeometry(
-        cablePath(
-          plug,
-          out.includes(plug),
-          { ...propSpots, [carrying]: spot },
-          PLUG_IDS.indexOf(plug) < neat,
+        heldPath(
+          ropes[PLUG_IDS.indexOf(PROPS[carrying].plug)][0],
+          propPoint(spot, PROPS[carrying].cable),
         ),
       )
     }
@@ -311,7 +376,8 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
       if (hit?.face) {
         normal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld)
         if (normal.y > 0.7) {
-          const far = Math.hypot(hit.point.x - STRIP[0], hit.point.z - STRIP[2]) > CABLE_REACH
+          const [sx, , sz] = useGameStore.getState().stripSpot?.at ?? STRIP_HOME.at
+          const far = Math.hypot(hit.point.x - sx, hit.point.z - sz) > CABLE_REACH
           aim = far ? CARRY_AIM.far : CARRY_AIM.put
           if (!far) target.current = { at: hit.point.toArray(), turn: turn + Math.PI }
         }
@@ -344,16 +410,17 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
 
   return (
     <>
-      <primitive object={strip} position={STRIP} rotation-y={Math.PI} />
-      <mesh
-        position={[STRIP[0], 0.002, STRIP[2] - 0.02]}
-        rotation-x={-Math.PI / 2}
-        material={stripShade}
-      >
-        <planeGeometry args={[0.16, 0.84]} />
-      </mesh>
+      <primitive object={strip} position={stripAt.at} rotation-y={Math.PI + stripAt.turn} />
+      <primitive object={outlet} />
+      <group position={stripAt.at} rotation-y={stripAt.turn}>
+        <mesh position={[0, 0.002, -0.02]} rotation-x={-Math.PI / 2} material={stripShade}>
+          <planeGeometry args={[0.16, 0.84]} />
+        </mesh>
+      </group>
       {PLUG_IDS.map((id: PlugId, i) => (
-        <primitive key={id} object={plugs[i]} {...plugPose(id, pulled.includes(id))} />
+        <group key={id} position={poses[i].position} rotation-y={poses[i].yaw}>
+          <primitive object={plugs[i]} rotation-x={poses[i].lying ? Math.PI / 2 : 0} />
+        </group>
       ))}
       {PLUG_IDS.map((id, i) => {
         const material = WHITE_CABLES.includes(id) ? white : black
@@ -364,6 +431,16 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
           <mesh key={id} ref={heldCable} material={material} />
         )
       })}
+      {bands.map((band, i) => (
+        <mesh
+          key={i}
+          position={band.at}
+          quaternion={new Quaternion().setFromUnitVectors(UP_Y, new Vector3(...band.along))}
+          material={velcro}
+        >
+          <cylinderGeometry args={[band.radius, band.radius, 0.016, 12, 1, true]} />
+        </mesh>
+      ))}
       <mesh geometry={cables.wall} material={white} />
       <mesh geometry={cables.shadow} material={shade} />
       {PROP_NAMES.map((name, i) => {

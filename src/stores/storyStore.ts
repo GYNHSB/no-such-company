@@ -5,6 +5,7 @@ import { day3 } from '@/data/days/day3'
 import { day4 } from '@/data/days/day4'
 import { day5 } from '@/data/days/day5'
 import { vanishEvent } from '@/data/days/vanish'
+import { PLUG_IDS } from '@/data/plugs'
 import { SUSPICION } from '@/data/rules'
 import { EXAMINE } from '@/data/examine'
 import type { DayScript } from '@/data/types'
@@ -263,7 +264,10 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
         carrying: null,
         crouched: false,
         chairOut: false,
-        tidied: 0,
+        plugSockets: Object.fromEntries(PLUG_IDS.map((id, i) => [id, i])),
+        cables: null,
+        stripSpot: null,
+        cableTies: [],
       })
       useGameStore.getState().setNight(false)
       // 처음부터 다시 할 때를 위해 방과 휴대폰, 경계심, 웹캠도 처음으로 돌린다

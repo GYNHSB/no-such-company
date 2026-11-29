@@ -16,7 +16,7 @@ export const SAVE_KEY = 'sign-game:save'
  * 저장한 모양의 번호. 아래 SaveData의 모양을 바꾸면 올린다. 번호가 다른 옛 저장은 읽지 않고 버린다.
  * 엔진 상태(StoryState)에 칸이 늘어난 것은 번호를 올리지 않아도 알아챈다(usable).
  */
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 /** 통화 기록의 날짜는 글(ISO)로 바꿔 적는다 */
 type SavedCall = Omit<CallLog, 'id' | 'date'> & { date: string }
@@ -47,7 +47,10 @@ export interface SaveData {
     unplugged: string[]
     propSpots: Partial<Record<string, PropSpot>>
     chairOut: boolean
-    tidied: number
+    plugSockets: Record<string, number>
+    cables: Partial<Record<string, number[]>> | null
+    stripSpot: PropSpot | null
+    cableTies: { members: [number, number][] }[]
   }
   laptop: {
     tabs: BrowserTab[]
@@ -104,7 +107,10 @@ export function snapshot(): SaveData {
       unplugged: game.unplugged,
       propSpots: game.propSpots,
       chairOut: game.chairOut,
-      tidied: game.tidied,
+      plugSockets: game.plugSockets,
+      cables: game.cables,
+      stripSpot: game.stripSpot,
+      cableTies: game.cableTies,
     },
     laptop: { tabs: laptop.tabs, active: laptop.active, screen: game.laptopScreen },
     monologue: useMonologueStore.getState().queue.map((line) => line.text),
@@ -203,7 +209,10 @@ export function resumeFrom(save: SaveData) {
     carrying: null,
     crouched: false,
     chairOut: save.room.chairOut,
-    tidied: save.room.tidied,
+    plugSockets: save.room.plugSockets,
+    cables: save.room.cables,
+    stripSpot: save.room.stripSpot,
+    cableTies: save.room.cableTies,
     laptopScreen: save.laptop.screen,
   })
   // 엔진의 값을 따라가는 방의 값(경계심, 웹캠, 밤)도 맞춘다
@@ -251,7 +260,10 @@ export function startAutoSave(storage: SaveStorage | null = browserStorage()): (
         s.unplugged !== prev.unplugged ||
         s.propSpots !== prev.propSpots ||
         s.chairOut !== prev.chairOut ||
-        s.tidied !== prev.tidied ||
+        s.plugSockets !== prev.plugSockets ||
+        s.cables !== prev.cables ||
+        s.stripSpot !== prev.stripSpot ||
+        s.cableTies !== prev.cableTies ||
         s.laptopScreen !== prev.laptopScreen
       )
         schedule()
