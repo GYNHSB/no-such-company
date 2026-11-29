@@ -89,6 +89,13 @@ export function causeLine(ending: EndingId, cause: EndingCause): string | null {
   return null
 }
 
+/** 결과 카드의 "까닭" 칸. 엔딩 장면을 건너뛰어도 왜 이렇게 끝났는지 카드에 남는다 */
+export function reasonOf(ending: EndingId, cause: EndingCause): string {
+  if (ending === 'safe') return '넘기지 않았고, 증거를 엮어 신고했다.'
+  if (ending === 'escaped') return '신고했지만 노트북이 원격으로 지워졌다.'
+  return causeLine(ending, cause) ?? ''
+}
+
 /**
  * 결과 카드 아래 "실제로 이런 일이 생기면" 안내.
  * shortcut: 번호는 널리 알려진 대표 번호만 넣었다. 배포 전에 팀이 공식 출처로 한 번 더 확인한다.

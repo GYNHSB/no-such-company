@@ -98,6 +98,12 @@
   font-weight: 500;
 }
 
+.reason {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .facts {
   display: grid;
   margin: 0;

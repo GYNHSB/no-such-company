@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { causeLine } from './endingText'
+import { causeLine, reasonOf } from './endingText'
 
 const none = { signed: false, readOath: false, vanished: false, reported: false }
 
@@ -25,5 +25,11 @@ describe('엔딩 장면의 첫 줄', () => {
   it('갈림길이 하나뿐인 엔딩에는 첫 줄을 더하지 않는다', () => {
     expect(causeLine('safe', { ...none, reported: true })).toBeNull()
     expect(causeLine('escaped', { ...none, reported: true })).toBeNull()
+  })
+
+  it('결과 카드의 까닭은 어느 엔딩이든 비어 있지 않다', () => {
+    for (const ending of ['safe', 'escaped', 'scapegoat', 'accomplice'] as const)
+      expect(reasonOf(ending, none)).not.toBe('')
+    expect(reasonOf('scapegoat', none)).toBe(causeLine('scapegoat', none))
   })
 })

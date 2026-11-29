@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { EndingId } from '@/data/types'
 import styles from './EndingScreen.module.css'
-import { ENDINGS, HELP_LINES, causeLine } from './endingText'
+import { ENDINGS, HELP_LINES, causeLine, reasonOf } from './endingText'
 
 /** 엔딩 장면에서 한 줄이 나오고 다음 줄까지 기다리는 시간(ms) */
 const LINE_MS = 2200
@@ -86,6 +86,8 @@ export function EndingScreen({ ending, name, record, onRestart }: Props) {
               <p className={styles.name}>{name}</p>
               <p className={styles.label}>결말</p>
               <p className={styles.ending}>{text.title}</p>
+              <p className={styles.label}>까닭</p>
+              <p className={styles.reason}>{reasonOf(ending, record)}</p>
             </div>
 
             <dl className={styles.facts}>
