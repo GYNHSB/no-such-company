@@ -1,0 +1,43 @@
+{
+  "file": "interview_full_v3style_cropped.mp4",
+  "size": "1236x720",
+  "fps": 24,
+  "duration": 47.88,
+  "lines": [
+    { "id": "greet", "start": 0.22, "end": 3.48, "text": "안녕하세요. 모레온 인사팀입니다." },
+    { "id": "thanks", "start": 4.91, "end": 9.22, "text": "바쁘실 텐데 시간 내주셔서 감사해요." },
+    {
+      "id": "praise",
+      "start": 11.92,
+      "end": 18.01,
+      "text": "포트폴리오 잘 봤어요. 특히 세 번째 장 보고 놀랐어요."
+    },
+    { "id": "praise2", "start": 18.82, "end": 22.67, "text": "남들이 안 보는 걸 보시더라고요." },
+    { "id": "reaction", "start": 30.58, "end": 33.18, "text": "아, 그렇군요. 좋네요." },
+    { "id": "hurry", "start": 34.66, "end": 38.3, "text": "죄송해요, 다음 면접이 있어서요." },
+    {
+      "id": "result",
+      "start": 38.43,
+      "end": 43.23,
+      "text": "결과는 오늘 중으로 메일 드릴게요. 좋은 소식 있을 거예요."
+    }
+  ],
+  "segments": [
+    { "type": "interviewer", "start": 0.0, "end": 3.48 },
+    { "type": "player_tile", "start": 3.48, "end": 4.88 },
+    { "type": "interviewer", "start": 4.88, "end": 10.18 },
+    { "type": "player_tile", "start": 10.18, "end": 11.26 },
+    { "type": "interviewer", "start": 11.26, "end": 18.18 },
+    { "type": "glitch", "start": 18.18, "end": 18.7 },
+    { "type": "interviewer", "start": 18.7, "end": 24.2 },
+    {
+      "type": "listen_loop",
+      "start": 24.49,
+      "end": 28.99,
+      "note": "게임에서는 이 구간 대신 clip04_listen_loop_v2.mp4를 플레이어가 답할 때까지 반복"
+    },
+    { "type": "player_tile", "start": 28.99, "end": 30.39 },
+    { "type": "interviewer", "start": 30.39, "end": 44.95 },
+    { "type": "call_end_card", "start": 44.95, "end": 47.88 }
+  ]
+}

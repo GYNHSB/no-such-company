@@ -44,6 +44,12 @@ test('노트북 화면을 대본 순서대로 넘기며 버튼을 누른다', as
   await press(id('btn_interview_install'))
   await expect(id('btn_interview_join')).toBeVisible({ timeout: 10_000 })
   await press(id('btn_interview_join'))
+  // 대답을 골라야 넘어간다. sandbox의 면접은 12초라 대답할 자리가 두 번 온다
+  for (let i = 0; i < 2; i++) {
+    await expect(id('btn_interview_answer_1')).toBeVisible({ timeout: 15_000 })
+    await press(id('btn_interview_answer_1'))
+    await expect(id('btn_interview_answer_1')).toBeHidden()
+  }
 
   // 화상 면접이 끝나면(sandbox는 12초) 검색 화면으로 넘어간다
   await expect(id('input_search_query')).toBeVisible({ timeout: 20_000 })

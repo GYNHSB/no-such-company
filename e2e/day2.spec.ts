@@ -51,8 +51,9 @@ test('2일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await page.keyboard.press('Space')
   await page.getByLabel('이름을 입력해 주세요.').fill('한결')
   await page.getByRole('button', { name: '시작하기' }).click()
-  await guide(page, '책상 위 노트북을 확인하세요.')
+  // 안내는 혼잣말이 끝난 뒤에 뜬다(#196). 혼잣말을 넘겨야 바로 보인다
   await skipTalk(page)
+  await guide(page, '책상 위 노트북을 확인하세요.')
 
   // 1일차는 day1.spec.ts가 본다. 여기서는 1일차가 끝난 것으로 치고 침대에 누워 2일차로 넘어간다
   await store(
