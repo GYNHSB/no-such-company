@@ -12,5 +12,5 @@ export const laptopSignal = {
   /** 플레이어가 노트북에서 눈을 뗐다(Esc를 누르거나 화면 밖을 눌러 노트북 보기를 닫았다) */
   leave: () => 'laptop_leave',
   /** 플레이어가 노트북의 검색 사이트에서 그 말로 검색했다. 앞뒤 빈칸은 떼고 사이의 빈칸은 하나로 줄여서 견준다 */
-  search: (query: string) => `laptop_search:${query.trim().replace(/s+/g, ' ')}`,
+  search: (query: string) => `laptop_search:${query.trim().replace(/\s+/g, ' ')}`,
 }

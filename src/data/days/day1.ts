@@ -390,6 +390,8 @@ export const day1: DayScript = {
             '오늘은 일찍 자야지. 내일도 출근이니까.',
           ],
         },
+        // 얼굴 영상을 보냈다는 기록. 메신저가 날이 바뀐 뒤에도 내가 보낸 영상을 보여 준다
+        { type: 'flag', key: 'sentFaceVideo', value: true },
         { type: 'goal', text: '1일차가 끝났습니다.' },
         { type: 'dayEnd' },
       ],
