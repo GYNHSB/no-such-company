@@ -3,10 +3,13 @@ import { day1 } from '@/data/days/day1'
 import { day2 } from '@/data/days/day2'
 import { day3 } from '@/data/days/day3'
 import { day4 } from '@/data/days/day4'
+import { day5 } from '@/data/days/day5'
+import { vanishEvent } from '@/data/days/vanish'
 import type { DayScript } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
 import { checkTransfer, type TransferCheck, type TransferRequest } from '@/engine/bank'
 import {
+  LAST_SLEEP_SIGNAL,
   choose,
   closeDateCard,
   newStory,
@@ -27,7 +30,7 @@ import { PHONE_CHANNELS, usePhoneStore } from './phoneStore'
 import { useStoryLog } from './storyLog'
 
 // 진행할 날의 대본을 차례대로 둔다. day2~5가 생기면 여기에 더하기만 하면 된다.
-const DAYS: DayScript[] = [day1, day2, day3, day4]
+const DAYS: DayScript[] = [day1, day2, day3, day4, day5]
 
 /** 다음 날이 있을 때, 하루가 끝난 뒤 화면 위 안내에 덧붙이는 말 */
 const SLEEP_HINT = '침대에 누워 하루를 마치세요.'
@@ -40,6 +43,8 @@ export function scriptOf(days: readonly DayScript[], index: number): DayScript {
   const until = days.slice(0, index + 1)
   return {
     ...days[index],
+    // 어느 날이든 경계심이 끝까지 차면 팀장이 잠적한다
+    events: [...days[index].events, vanishEvent(days[index].info.day)],
     evidence: until.flatMap((d) => d.evidence),
     sentences: until.flatMap((d) => d.sentences),
   }
@@ -195,6 +200,11 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     sleep: () => {
       const { story } = get()
       const next = nextDayOf(get())
+      // 마지막 날이 끝난 뒤 잠들면 신고하지 않고 끝내는 길이다. 대본의 사건이 이 신호를 기다린다
+      if (story.dayOver && !story.dateCard && !next) {
+        get().send({ type: 'interact', objectId: LAST_SLEEP_SIGNAL })
+        return
+      }
       if (!story.dayOver || story.dateCard || !next) return
       // 전날에 기다리던 사건은 버린다
       timers.forEach(clearTimeout)

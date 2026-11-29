@@ -87,6 +87,8 @@ export type Effect =
   | { type: 'monologue'; lines: string[] } // 화면 아래 혼잣말 창에 한 줄씩. '{name}'은 이름으로 바뀐다
   | { type: 'dateCard'; text: string } // "그날 오후"처럼 시간이 건너뛸 때 뜨는 카드
   | { type: 'night'; on: boolean } // 방이 밤이 된다. 날이 바뀌면 다시 낮이다
+  // 그 자리에서 게임이 끝난다. ending을 적지 않으면 엔진이 그때까지의 기록으로 판정한다(src/engine/ending.ts)
+  | { type: 'ending'; ending?: EndingId }
   | { type: 'laptop'; screen: string } // 노트북에 띄울 화면(gameStore의 LaptopScreen). 'off'면 끈다
   // 그날의 마지막 사건에 넣는다. 하루가 끝났다고 적어 두고, 플레이어가 침대에 누우면 다음 날이 시작된다
   | { type: 'dayEnd' }
@@ -107,9 +109,21 @@ export type Trigger =
   // 그 계좌의 잔액이 atMost 이하이고 atLeast 이상이 되면 일어난다. 둘 중 하나만 적어도 된다
   | { type: 'balance'; accountId: string; atMost?: number; atLeast?: number }
 
+/**
+ * 사건이 일어날 수 있는 조건. 적은 것이 모두 맞아야 한다.
+ * 사건을 일으키는 일(trigger)이 온 그때의 기록과 경계심으로 본다. 맞지 않으면 그 사건은 일어나지 않는다
+ */
+export interface Condition {
+  hasAll?: string[] // 이 기록(flag)이 모두 참일 때
+  lacksAny?: string[] // 이 기록 가운데 하나라도 참이 아닐 때
+  suspicionOver?: number // 경계심이 이 값보다 클 때
+  suspicionAtMost?: number // 경계심이 이 값 이하일 때
+}
+
 export interface GameEvent {
   id: string
   trigger: Trigger
+  when?: Condition
   effects: Effect[]
   note?: string // 작성자 메모. 게임에 안 보임
   // 이 사건을 기다리는 동안 진행이 한동안 없으면 보여 줄 힌트. 플레이어가 무엇을 하면 되는지 적는다. 없으면 힌트가 없다

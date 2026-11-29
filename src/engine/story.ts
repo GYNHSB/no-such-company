@@ -1,6 +1,16 @@
 import { BLANK_MAX_WRONG_IN_A_ROW, SUSPICION } from '@/data/rules'
-import type { Choice, DayNumber, DayScript, Effect, Message, Trigger } from '@/data/types'
+import type {
+  Choice,
+  Condition,
+  DayNumber,
+  DayScript,
+  Effect,
+  EndingId,
+  Message,
+  Trigger,
+} from '@/data/types'
 import { balanceOf, checkTransfer, emptyBank, type Bank, type TransferRequest } from './bank'
+import { decideEnding, endingInput } from './ending'
 import { phoneSignal } from './phoneSignal'
 
 /** 대본을 진행하면서 쌓이는 상태. 화면은 이 값을 보고 그린다 */
@@ -43,6 +53,10 @@ export interface StoryState {
   dayOver: boolean
   /** 방이 밤인지(night 효과). 날이 바뀌면 낮으로 돌아간다 */
   night: boolean
+  /** 지금까지 가장 높았던 경계심. 결과 카드에 적는다 */
+  maxSuspicion: number
+  /** 게임이 끝났으면 그 엔딩. 끝난 뒤에는 어떤 사건도 일어나지 않는다 */
+  ending: EndingId | null
 }
 
 /** 빈칸 문장 하나의 판정 결과. solved: 맞음, wrong: 틀림, locked: 연달아 틀려 오늘은 더 못 맞춤. 없으면 아직 맞춰 보지 않았다 */
@@ -85,6 +99,8 @@ export function newStory(day: DayNumber = 1): StoryState {
     bank: emptyBank(),
     dayOver: false,
     night: false,
+    maxSuspicion: SUSPICION.start,
+    ending: null,
   }
 }
 
@@ -114,6 +130,12 @@ export function signal(prev: StoryState, script: DayScript, sig: Signal): Step {
 export function runLater(prev: StoryState, script: DayScript, eventId: string): Step {
   return run(structuredClone(prev), (s, later) => fire(s, script, eventId, later))
 }
+
+/** 경계심이 끝까지(100) 찼다는 신호 이름. 대본에서는 interact 트리거의 objectId로 쓴다 */
+export const SUSPICION_MAX_SIGNAL = 'suspicion_max'
+
+/** 마지막 날, 하루가 끝난 뒤 플레이어가 잠들었다는 신호 이름. 신고하지 않고 끝내는 길이 이 신호를 기다린다 */
+export const LAST_SLEEP_SIGNAL = 'sleep_last_day'
 
 /**
  * 선택지를 골랐다는 신호 이름. 대본에서는 interact 트리거의 objectId로 쓴다.
@@ -229,6 +251,17 @@ function matches(t: Trigger, sig: Signal): boolean {
   }
 }
 
+/** 사건의 조건(when)이 지금 맞는지. 조건이 없으면 늘 맞다 */
+function allowed(s: StoryState, when: Condition | undefined): boolean {
+  if (!when) return true
+  const has = (key: string) => s.flags[key] === true
+  if (when.hasAll && !when.hasAll.every(has)) return false
+  if (when.lacksAny && when.lacksAny.every(has)) return false
+  if (when.suspicionOver !== undefined && !(s.suspicion > when.suspicionOver)) return false
+  if (when.suspicionAtMost !== undefined && !(s.suspicion <= when.suspicionAtMost)) return false
+  return true
+}
+
 function emit(s: StoryState, script: DayScript, sig: Signal, later: Later) {
   for (const e of script.events) {
     const t = e.trigger
@@ -240,7 +273,8 @@ function emit(s: StoryState, script: DayScript, sig: Signal, later: Later) {
 
 function fire(s: StoryState, script: DayScript, eventId: string, later: Later) {
   const event = script.events.find((e) => e.id === eventId)
-  if (!event || s.fired.includes(eventId)) return
+  // 게임이 끝났거나 조건(when)이 맞지 않으면 일어나지 않는다. 조건이 안 맞아 넘어간 사건은 나중에 조건이 맞으면 일어날 수 있다
+  if (!event || s.ending || s.fired.includes(eventId) || !allowed(s, event.when)) return
   s.fired.push(eventId)
   applyEffects(s, script, event.effects, later)
   // 이 사건 뒤에 오는 사건: 기다릴 시간이 없으면 바로, 있으면 부르는 쪽 타이머로
@@ -263,9 +297,17 @@ function applyEffects(s: StoryState, script: DayScript, effects: Effect[], later
         s.evidence.push(fx.cardId)
         emit(s, script, { type: 'evidenceCollected', cardId: fx.cardId }, later)
         break
-      case 'suspicion':
-        s.suspicion = Math.min(SUSPICION.max, Math.max(0, s.suspicion + fx.delta))
+      case 'suspicion': {
+        const before = s.suspicion
+        s.suspicion = Math.min(SUSPICION.max, Math.max(0, before + fx.delta))
+        s.maxSuspicion = Math.max(s.maxSuspicion, s.suspicion)
+        // 경계심이 끝까지 찬 순간을 알린다. 대본의 잠적 사건이 이 신호를 기다린다
+        if (before < SUSPICION.max && s.suspicion >= SUSPICION.max) {
+          emit(s, script, { type: 'interact', objectId: SUSPICION_MAX_SIGNAL }, later)
+          if (s.ending) return
+        }
         break
+      }
       case 'flag':
         s.flags[fx.key] = fx.value
         break
@@ -290,6 +332,18 @@ function applyEffects(s: StoryState, script: DayScript, effects: Effect[], later
       case 'night':
         s.night = fx.on
         break
+      case 'ending':
+        s.ending =
+          fx.ending ??
+          decideEnding(
+            endingInput(
+              s.flags,
+              s.solved,
+              script.sentences.map((sentence) => sentence.id),
+            ),
+          )
+        // 끝난 뒤의 효과는 실행하지 않는다
+        return
       case 'laptop':
         s.laptop = fx.screen
         s.laptopLog.push(fx.screen)

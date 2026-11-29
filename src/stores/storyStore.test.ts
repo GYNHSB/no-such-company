@@ -137,10 +137,11 @@ describe('마지막 날', () => {
 })
 
 describe('scriptOf', () => {
-  it('사건은 그 날 것만, 증거 카드와 문장은 첫날부터 그 날까지를 합친다', () => {
+  it('사건은 그 날 것에 잠적 사건을 덧붙이고, 증거 카드와 문장은 첫날부터 그 날까지를 합친다', () => {
     const merged = scriptOf([first, second], 1)
     expect(merged.info.day).toBe(2)
-    expect(merged.events.map((e) => e.id)).toEqual(['d2_start', 'd2_laptop'])
+    // 어느 날이든 경계심이 끝까지 차면 일어나는 잠적 사건이 그날 사건 뒤에 붙는다
+    expect(merged.events.map((e) => e.id)).toEqual(['d2_start', 'd2_laptop', 'd2_vanish'])
     expect(merged.evidence).toHaveLength(2)
     expect(merged.sentences).toHaveLength(2)
     expect(scriptOf([first, second], 0).evidence).toHaveLength(1)

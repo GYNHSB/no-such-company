@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest'
+import { phoneSignal } from '@/engine/phoneSignal'
+import { phoneUnlock } from '@/engine/phoneUnlock'
+import {
+  LAST_SLEEP_SIGNAL,
+  choose,
+  newStory,
+  runLater,
+  signal,
+  startDay,
+  submitSentence,
+  type Step,
+  type StoryState,
+} from '@/engine/story'
+import type { DayScript } from '../types'
+import { day5 } from './day5'
+import { GIVEN, RECORD } from './given'
+import { vanishEvent } from './vanish'
+
+// 본편처럼 잠적 사건을 덧붙인 대본으로 본다(storyStore의 scriptOf와 같다)
+const script: DayScript = { ...day5, events: [...day5.events, vanishEvent(5)] }
+
+/** 타이머를 기다린 셈 치고 later에 쌓인 사건을 모두 실행한다 */
+function flush(step: Step): Step {
+  let { state } = step
+  const queue = [...step.later]
+  while (queue.length) {
+    const next = runLater(state, script, queue.shift()!.eventId)
+    state = next.state
+    queue.push(...next.later)
+  }
+  return { state, later: [] }
+}
+const press = (step: Step, objectId: string) =>
+  flush(signal(step.state, script, { type: 'interact', objectId }))
+const pick = (step: Step, choiceId: string) => flush(choose(step.state, script, choiceId))
+const start = (from: Partial<StoryState> = {}) =>
+  flush(startDay({ ...newStory(), ...from }, script))
+
+/** 우편물을 보고 노트북에 앉아 취임식의 첫 선택지가 뜰 때까지 간다 */
+const toCeremony = (from: Partial<StoryState> = {}) =>
+  press(press(start(from), 'interact_mail'), 'interact_laptop')
+
+/** 마지막 증거를 보고 마지막 문장을 맞춘다 */
+function solveLast(step: Step): Step {
+  const seen = press(step, phoneSignal.remoteAdmin())
+  return flush(submitSentence(seen.state, script, 's5_same_person', ['admin_account']))
+}
+
+const ALL_GIVEN = { [GIVEN.signature]: true, [GIVEN.voice]: true, [GIVEN.video]: true }
+
+describe('5일차 갈래 가: 요청 세 가지에 모두 응했을 때', () => {
+  it('취임식 없이 등기 우편이 오고 공범으로 끝난다', () => {
+    const begun = start({ flags: ALL_GIVEN })
+    expect(begun.state.fired).toEqual(['d5_wake_given'])
+
+    const s = press(begun, 'interact_mail').state
+    expect(s.messages.map((m) => m.id)).toEqual(['d5-post-registry'])
+    expect(s.ending).toBe('accomplice')
+    // 끝난 뒤에는 아무 사건도 일어나지 않는다
+    expect(press({ state: s, later: [] }, 'interact_laptop').state.fired).toEqual(s.fired)
+  })
+
+  it('두 가지만 넘겼으면 등기 우편이 아니라 출석 요구서가 온다', () => {
+    const s = press(
+      start({ flags: { [GIVEN.signature]: true, [GIVEN.voice]: true } }),
+      'interact_mail',
+    ).state
+    expect(s.messages.map((m) => m.id)).toEqual(['d5-post-summons'])
+    expect(s.ending).toBeNull()
+  })
+})
+
+describe('5일차 갈래 나: 취임식', () => {
+  it('출석 요구서, 초대 메일을 거쳐 취임식의 서명 선택지가 뜬다', () => {
+    const s = toCeremony().state
+    expect(s.evidence).toEqual(['summons', 'inauguration_mail'])
+    expect(s.laptop).toBe('inauguration')
+    expect(s.choice?.prompt).toBe('취임 승낙서에 서명할까')
+  })
+
+  it('서명하면 그 자리에서 공범으로 끝난다', () => {
+    const s = pick(toCeremony(), 'd5_sign_yes').state
+    expect(s.flags[RECORD.signed]).toBe(true)
+    expect(s.ending).toBe('accomplice')
+    expect(s.fired).not.toContain('d5_read_request')
+  })
+
+  it('서명을 미뤄도 승낙문을 읽으면 공범으로 끝난다', () => {
+    const asked = pick(toCeremony(), 'd5_sign_later')
+    expect(asked.state.choice?.prompt).toBe('카메라를 보고 승낙문을 읽을까')
+    expect(pick(asked, 'd5_read_yes').state.ending).toBe('accomplice')
+  })
+
+  it('경계심이 70 이하면 원격 초기화 없이 마지막 증거로 간다', () => {
+    const s = pick(pick(toCeremony(), 'd5_sign_later'), 'd5_read_water').state
+    expect(s.fired).toContain('d5_no_wipe')
+    expect(s.fired).not.toContain('d5_wipe')
+    expect(s.flags[phoneUnlock('remote_admin')]).toBe(true)
+  })
+
+  it('넘기지 않고 문장을 맞춘 뒤 신고하면 "휴, 위험했다"', () => {
+    let step = pick(pick(toCeremony(), 'd5_sign_later'), 'd5_read_water')
+    step = solveLast(step)
+    expect(step.state.dayOver).toBe(true)
+    expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('safe')
+  })
+
+  it('일부만 넘겼어도 취임식에서 넘기지 않고 신고하면 공범이 아니다', () => {
+    let step = pick(
+      pick(toCeremony({ flags: { [GIVEN.video]: true } }), 'd5_sign_later'),
+      'd5_read_water',
+    )
+    step = solveLast(step)
+    expect(press(step, phoneSignal.callConnected('1332')).state.ending).toBe('safe')
+  })
+
+  it('문장을 다 맞추지 못한 채 신고하면 서류 위의 주범', () => {
+    const step = pick(pick(toCeremony(), 'd5_sign_later'), 'd5_read_water')
+    expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('scapegoat')
+  })
+
+  it('신고하지 않고 잠들면 서류 위의 주범', () => {
+    const step = solveLast(pick(pick(toCeremony(), 'd5_sign_later'), 'd5_read_water'))
+    const s = press(step, LAST_SLEEP_SIGNAL).state
+    expect(s.flags[RECORD.reported]).toBeUndefined()
+    expect(s.ending).toBe('scapegoat')
+  })
+})
+
+describe('5일차 원격 초기화', () => {
+  /** 경계심 60에서 시작해 두 선택 뒤 80이 된다 */
+  const toWipe = () => pick(pick(toCeremony({ suspicion: 60 }), 'd5_sign_later'), 'd5_read_mic')
+
+  it('두 번째 선택 뒤 경계심이 70을 넘으면 시작된다', () => {
+    const s = toWipe().state
+    expect(s.suspicion).toBe(80)
+    expect(s.laptop).toBe('wipe')
+    expect(s.fired).not.toContain('d5_no_wipe')
+  })
+
+  it('막지 못하면, 신고하고 문장을 다 맞춰도 "잡히지 않은 사람"', () => {
+    let step = press(toWipe(), 'wipe_done')
+    expect(step.state.flags[RECORD.wiped]).toBe(true)
+    step = solveLast(step)
+    expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('escaped')
+  })
+
+  it('공유기를 뽑으면 멈추고, 그 뒤에는 지워지지 않는다', () => {
+    let step = press(toWipe(), 'interact_router')
+    step = press(step, 'wipe_done')
+    expect(step.state.flags[RECORD.wiped]).toBeUndefined()
+    step = solveLast(step)
+    expect(press(step, phoneSignal.callConnected('112')).state.ending).toBe('safe')
+  })
+})
+
+describe('경계심 100', () => {
+  it('취임식에서 가장 의심스러운 답만 고르면 팀장이 잠적하고 서류 위의 주범으로 끝난다', () => {
+    // 4일차까지 가장 의심스럽게 골랐을 때의 경계심(대본 v1-3)
+    const asked = pick(toCeremony({ suspicion: 60 }), 'd5_sign_why')
+    expect(asked.state.suspicion).toBe(85)
+    const s = pick(asked, 'd5_read_mic').state
+    expect(s.suspicion).toBe(100)
+    expect(s.maxSuspicion).toBe(100)
+    expect(s.flags[RECORD.vanished]).toBe(true)
+    expect(s.ending).toBe('scapegoat')
+    expect(s.fired).not.toContain('d5_wipe')
+  })
+})
