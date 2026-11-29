@@ -19,7 +19,7 @@ export const MESSENGER_DAYS: readonly MessengerDay[] = [
       fromLead(
         'm_docs',
         '14:02',
-        '{name} 씨 환영해요! 노트북 받으셨죠? 입사 서류(신분증 사본, 등본, 통장 사본, 졸업증명서) 올려주세요 :)',
+        '{name} 씨 환영해요! 설치 잘 되셨죠? 입사 서류(신분증 사본, 등본, 통장 사본, 졸업증명서) 올려주세요 :)',
       ),
       fromLead(
         'm_face',
