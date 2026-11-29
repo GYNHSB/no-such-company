@@ -3,6 +3,15 @@ import { EXAMINE } from '@/data/examine'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { WIPE_SEC } from '@/data/days/day5'
+import {
+  CABLES,
+  CARRY_AIM,
+  PLUG_IDS,
+  plugObject,
+  PROP_LABELS,
+  PROP_NAMES,
+  type PlugId,
+} from '@/data/plugs'
 import { GIVEN, RECORD } from '@/data/days/given'
 import { hintOf } from '@/engine/hint'
 import { awaitedObjects } from '@/engine/roomObjects'
@@ -33,21 +42,35 @@ const AIM_LABELS: Record<string, string> = {
   desk_lamp: '스탠드 켜고 끄기',
   light_switch: '전등 켜고 끄기',
   interact_mail: '우편물 확인하기',
-  // 대본이 기다릴 때만 고를 수 있다(5일차에 노트북이 지워질 때)
-  interact_router_plug: '공유기 전원 뽑기',
+  [CARRY_AIM.put]: '여기에 내려놓기',
+  [CARRY_AIM.far]: '선이 닿지 않는다',
+  ...Object.fromEntries(PROP_NAMES.map((name) => [name, `${PROP_LABELS[name]} 집기`])),
 }
 
 /** 대본이 그 물건을 기다리는 동안에만 쓰는 글. 평소에는 살펴보는 물건이 그때는 다른 일을 한다 */
-const AWAITED_LABELS: Record<string, string> = {
-  // 5일차에 노트북이 지워질 때
-  interact_router: '공유기 전원 뽑기',
-}
+const AWAITED_LABELS: Record<string, string> = {}
+/** 멀티탭의 플러그. 어느 기기의 것인지는 알려 주지 않는다 */
+const PLUG_OBJECTS: readonly string[] = PLUG_IDS.map(plugObject)
 
 /**
  * 커서 옆에 띄울 글. 할 일이 정해진 물건은 그 일을, 그 밖에 살펴볼 말이 있는 물건은 "공유기 살펴보기"처럼 보여 준다.
  * awaited는 대본이 지금 기다리는 물건이다
  */
-function aimLabelOf(id: string, awaited: readonly string[]): string | undefined {
+function aimLabelOf(
+  id: string,
+  awaited: readonly string[],
+  unplugged: readonly string[],
+  crouch: { on: boolean; key: string },
+  chairOut: boolean,
+): string | undefined {
+  if (id === CABLES)
+    return crouch.on ? '전선 정리하기' : `전선 정리하기 · ${crouch.key}로 쭈그려 앉기`
+  if (id === 'chair' && crouch.on) return chairOut ? '의자 넣기' : '의자 빼기'
+  if (PLUG_OBJECTS.includes(id)) {
+    return unplugged.some((plug) => plugObject(plug as PlugId) === id)
+      ? '플러그 꽂기'
+      : '플러그 뽑기'
+  }
   if (awaited.includes(id) && AWAITED_LABELS[id]) return AWAITED_LABELS[id]
   if (AIM_LABELS[id]) return AIM_LABELS[id]
   return EXAMINE[id] ? `${EXAMINE[id].name} 살펴보기` : undefined
@@ -97,9 +120,11 @@ interface StoryLayerProps {
   phoneKeyLabel?: string
   /** 가까이에서 보고 있는 물건을 고르는 키의 이름("E"). 물건 안내에 보여 준다 */
   pickKeyLabel?: string
+  /** 쭈그려 앉는 키의 이름("C"). 바닥의 전선을 가리킬 때 알려 준다 */
+  crouchKeyLabel?: string
 }
 
-export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
+export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }: StoryLayerProps) {
   const story = useStoryStore((s) => s.story)
   // 원격 초기화가 진행되는 동안(시작됐고, 멈추지도 다 지워지지도 않았다)에만 남은 시간을 띄운다
   const wipeEndsAt = useStoryStore((s) =>
@@ -130,12 +155,25 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
   const dateCardDone = useStoryStore((s) => s.dateCardDone)
   const hasPhone = useGameStore((s) => s.hasPhone)
   const aim = useGameStore((s) => s.aim)
+  const unplugged = useGameStore((s) => s.unplugged)
+  const talking = useMonologueStore((s) => s.queue.length > 0)
+  const crouched = useGameStore((s) => s.crouched)
+  const chairOut = useGameStore((s) => s.chairOut)
   const openView = useGameStore((s) => s.openView)
   const closeView = useGameStore((s) => s.closeView)
   /** 방을 걸어 다니거나 의자에 앉아 둘러보는 중인지. 이때 물건을 고르고 휴대폰을 꺼낼 수 있다 */
   const around = view === 'room' || view === 'seat'
   const script = useStoryStore((s) => s.script)
-  const aimLabel = around && aim ? aimLabelOf(aim, awaitedObjects(story, script)) : undefined
+  const aimLabel =
+    around && aim
+      ? aimLabelOf(
+          aim,
+          awaitedObjects(story, script),
+          unplugged,
+          { on: crouched, key: crouchKeyLabel },
+          chairOut,
+        )
+      : undefined
   const leaveLabel = LEAVE_LABELS[view]
   const line = useMonologueStore((s) => s.queue[0] ?? null)
   const next = useMonologueStore((s) => s.next)
@@ -197,7 +235,7 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
   const opening = story.dateCard !== null && story.fired.length === 0
 
   return (
-    <div ref={layer} className={styles.layer}>
+    <div ref={layer} className={styles.layer} data-talking={talking || undefined}>
       {view === 'phone' && (
         <div className={styles.interactive}>
           <PhoneView />

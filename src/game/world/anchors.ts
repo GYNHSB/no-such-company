@@ -38,6 +38,13 @@ export const BED_EYE: Vec3 = [-0.7, 0.7, -1.88]
  */
 export const SEAT_EYE: Vec3 = [-1.3, 1.15, 1.08]
 
+/** 쭈그려 앉으면 눈이 이만큼(m) 내려간다 */
+export const CROUCH_DROP = 0.75
+
+/** 의자(room.glb의 chair)를 책상에서 빼면 옮겨 가는 거리. 충돌 상자(col_19_furniture)도 같이 간다 */
+export const CHAIR_OUT: Vec3 = [0.75, 0, 0.25]
+export const CHAIR_COLLIDER = 'col_19_furniture'
+
 /** 현관 타일 바닥의 범위(room.glb의 entry). 이 안에서는 발소리가 딱딱해진다. */
 export const ENTRY_TILE = { minX: 0.8, maxX: 1.9, minZ: -2.3, maxZ: -1.6 }
 

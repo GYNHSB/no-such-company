@@ -123,15 +123,17 @@ export function RoomSounds() {
         if (state.deskLamp !== prev.deskLamp) {
           switchClick(nearness(distance(here, DESK_LAMP.bulb), 1))
         }
+        // 멀티탭에서 플러그를 뽑거나 꽂는 소리. 바로 앞에서 하는 일이라 거리로 줄이지 않는다
+        if (state.unplugged !== prev.unplugged) switchClick(1)
       }),
     [camera],
   )
 
-  // 공유기 전원을 뽑는 소리. 뽑는 사람은 바로 앞에 있으므로 거리로 줄이지 않는다
+  // 공유기 플러그를 뽑는 소리(5일차 대본이 뽑는다)
   useEffect(
     () =>
       useStoryStore.subscribe((state, prev) => {
-        const pulled = (fired: string[]) => fired.includes('d5_wipe_stopped')
+        const pulled = (fired: readonly string[]) => fired.includes('d5_wipe_stopped')
         if (pulled(state.story.fired) && !pulled(prev.story.fired)) switchClick(1)
       }),
     [],

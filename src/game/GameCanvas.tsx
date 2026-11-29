@@ -3,11 +3,12 @@ import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { EXAMINE } from '@/data/examine'
+import { CABLES, PLUG_IDS, plugObject, PROP_NAMES } from '@/data/plugs'
 import { mailAtDoor } from '@/engine/mail'
 import { awaitedObjects, examinable } from '@/engine/roomObjects'
 import { RoomSounds } from '@/game/audio/RoomSounds'
 import { WebcamWatch } from '@/game/world/WebcamWatch'
-import { keyboardMap, PHONE_KEY, PICK_KEY } from '@/game/input/controls'
+import { CROUCH_KEY, keyboardMap, PHONE_KEY, PICK_KEY } from '@/game/input/controls'
 import { useViewKeys } from '@/game/input/useViewKeys'
 import { InteractionRay } from '@/game/interaction/InteractionRay'
 import { LaptopView } from '@/game/player/LaptopView'
@@ -18,9 +19,12 @@ import { Details } from '@/game/world/Details'
 import { Laptop } from '@/game/world/Laptop'
 import { LaptopDisplay, LaptopScreenPicker } from '@/game/world/LaptopDisplay'
 import { LIGHT_SWITCH_BOX } from '@/game/world/lightSwitch'
+import { PROP_HITS } from '@/game/world/powerStrip'
+import { Props } from '@/game/world/Props'
 import { Room } from '@/game/world/Room'
 import { RoomColliders } from '@/game/world/RoomColliders'
 import { useGameStore, type View } from '@/stores/gameStore'
+import { useMonologueStore } from '@/stores/monologueStore'
 import { useStoryStore } from '@/stores/storyStore'
 import { StoryLayer } from '@/ui/screens/StoryLayer'
 
@@ -34,8 +38,6 @@ const MAX_DPR = Math.min(2, window.devicePixelRatio)
 
 /** 현관 바닥의 우편물. 우편물이 도착해 있을 때만 보이고 고를 수 있다 */
 const MAIL = 'interact_mail'
-/** 공유기 전원 플러그. 뽑은 뒤에는 콘센트에서 사라진다 */
-const ROUTER_PLUG = 'interact_router_plug'
 
 /** 누르면 보는 것이 바뀌는 물건(room.glb의 interact_* 이름) */
 const VIEWS: Record<string, View> = {
@@ -53,28 +55,59 @@ const SWITCHES: Record<string, () => void> = {
 }
 
 /** 언제든 고르면 할 일이 있는 물건. 여기에 그날 살펴볼 말이 있는 물건과 대본이 기다리는 물건이 더해진다 */
-const ALWAYS_USABLE = [...Object.keys(VIEWS), ...Object.keys(SWITCHES)]
+const ALWAYS_USABLE = [
+  ...Object.keys(VIEWS),
+  ...Object.keys(SWITCHES),
+  ...PLUG_IDS.map(plugObject),
+  ...PROP_NAMES,
+  CABLES,
+]
 
 /** 책상 위 휴대폰 자리의 납작한 상자. 화면에는 DeskPhone이 대신 그리고, 집은 뒤에는 가리킬 수도 없다. */
 const PHONE_SLAB = ['interact_phone']
 /** room.glb에서 그리지 않는 물건. 휴대폰은 DeskPhone이, 노트북은 Laptop(laptop.glb)이 대신 그린다 */
-const ROOM_HIDE = [...PHONE_SLAB, 'interact_laptop']
+// 벽 콘센트의 공유기 플러그(interact_router_plug)는 멀티탭(powerStrip.ts)이 대신한다
+const ROOM_HIDE = [...PHONE_SLAB, 'interact_laptop', 'interact_router_plug']
 /** 의자에 앉아 있는 동안 고르지 않는 물건. 앉은 채로 침대에 눕는 것은 어색해서 뺀다 */
 const SEATED_IGNORE = ['chair', 'bed']
 /**
  * 이름이 interact_*가 아니지만 누를 수 있는 물건. room.glb에서 interact_*로 이름을 바꾸면 여기서 지운다.
  * 살펴볼 말이 있는 물건(src/data/examine.ts)도 이름 그대로 고른다.
  */
-const NAMED = ['bed', 'chair', 'desk_lamp', 'light_switch', ...Object.keys(EXAMINE)]
+const NAMED = ['bed', 'chair', 'desk_lamp', 'light_switch', ...PROP_NAMES, ...Object.keys(EXAMINE)]
 /** room.glb 밖에서 코드로 만든 누를 수 있는 물체 */
-const EXTRA = [LIGHT_SWITCH_BOX]
+const EXTRA = [LIGHT_SWITCH_BOX, PROP_HITS]
+
+/** 얽힌 전선을 한 가닥 풀어 가지런히 놓는다. 쭈그려 앉아 의자를 빼 두어야 손이 닿는다 */
+function tidy() {
+  const { crouched, chairOut, tidied, tidyNext } = useGameStore.getState()
+  const { say } = useMonologueStore.getState()
+  if (!crouched) return say('서서는 손이 닿지 않는다. 쭈그려 앉아야겠다.')
+  if (!chairOut) return say('의자 다리에 선이 걸려 있다. 의자부터 빼야겠다.')
+  tidyNext()
+  const left = PLUG_IDS.length - tidied - 1
+  say(
+    left > 0
+      ? `한 가닥을 풀어 가지런히 놓았다. ${left}가닥 남았다.`
+      : '다 풀었다. 이제 어느 선이 어디로 가는지 한눈에 보인다.',
+  )
+}
 
 /** 물건을 골랐을 때. 고른 물건은 모두 엔진에 알리고(대본이 반응하거나 살펴보기 대사가 나온다), 보는 것을 바꾸거나 불을 켜고 끈다 */
 function pick(id: string) {
+  const game = useGameStore.getState()
+  // 쭈그려 앉아 의자를 고르면 앉지 않고 책상에서 빼거나 다시 넣는다
+  if (id === 'chair' && game.crouched) return game.toggleChair()
+  if (id === CABLES) return tidy()
   useStoryStore.getState().inspect(id)
   const view = VIEWS[id]
   if (view) useGameStore.getState().openView(view)
   SWITCHES[id]?.()
+  // 플러그는 뽑거나 다시 꽂는다
+  const plug = PLUG_IDS.find((other) => plugObject(other) === id)
+  if (plug) useGameStore.getState().togglePlug(plug)
+  // 선풍기와 헤어 드라이어는 집어 든다
+  if ((PROP_NAMES as string[]).includes(id)) useGameStore.getState().carry(id)
 }
 
 /** Suspense 안에 두면 그 안의 방과 그림을 다 불러온 뒤에 한 번 알린다 */
@@ -108,6 +141,11 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   const ceilingLight = useGameStore((s) => s.ceilingLight)
   const deskLamp = useGameStore((s) => s.deskLamp)
   const mailTaken = useGameStore((s) => s.mailTaken)
+  const unplugged = useGameStore((s) => s.unplugged)
+  const propSpots = useGameStore((s) => s.propSpots)
+  const carrying = useGameStore((s) => s.carrying)
+  const chairOut = useGameStore((s) => s.chairOut)
+  const allTidy = useGameStore((s) => s.tidied >= PLUG_IDS.length)
   const story = useStoryStore((s) => s.story)
   const script = useStoryStore((s) => s.script)
   /** 현관에 우편물이 놓여 있는지 */
@@ -121,15 +159,18 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
       ...(hasPhone ? PHONE_SLAB : []),
       ...(mailWaiting ? [] : [MAIL]),
       ...(seated ? SEATED_IGNORE : []),
+      // 다 푼 전선은 더 고르지 않는다
+      ...(allTidy ? [CABLES] : []),
     ],
-    [hasPhone, mailWaiting, seated],
+    [hasPhone, mailWaiting, seated, allTidy],
   )
-  /** 5일차에 공유기 전원을 뽑았는지 */
-  const unplugged = story.fired.includes('d5_wipe_stopped')
-  const hide = useMemo(
-    () => [...ROOM_HIDE, ...(mailWaiting ? [] : [MAIL]), ...(unplugged ? [ROUTER_PLUG] : [])],
-    [mailWaiting, unplugged],
-  )
+  const hide = useMemo(() => (mailWaiting ? ROOM_HIDE : [...ROOM_HIDE, MAIL]), [mailWaiting])
+  // 5일차에 초기화를 멈춘 공유기 플러그는 다시 눌러도 뽑힌 채로 둔다
+  const routerPulled = story.fired.includes('d5_wipe_stopped')
+  // 스탠드는 플러그가 꽂혀 있어야 켜진다
+  const lampOn = deskLamp && !unplugged.includes('lamp')
+  // 플러그와 물건이 자리를 옮기면 고르는 판정이 자리를 다시 잰다
+  const moved = `${unplugged.join()}|${JSON.stringify(propSpots)}|${routerPulled}|${chairOut}`
   // 고를 수 있는 물건: 언제든 쓰는 것, 그날 살펴볼 말이 있는 것, 대본이 지금 기다리는 것.
   // 내용이 같으면 같은 배열을 넘기려고 글자로 이어 붙여 비교한다(사건이 실행될 때마다 물건 찾기를 새로 만들지 않는다)
   const usableKey = [
@@ -153,12 +194,25 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
           {/* 방 모델과 Rapier(WASM)를 비동기로 불러오므로 Suspense로 감싼다 */}
           <Suspense fallback={null}>
             <Physics>
-              <Room hide={hide} night={night} ceilingLight={ceilingLight} deskLamp={deskLamp} />
-              <RoomColliders />
+              <Room
+                hide={hide}
+                night={night}
+                ceilingLight={ceilingLight}
+                deskLamp={lampOn}
+                chairOut={chairOut}
+              />
+              <RoomColliders chairOut={chairOut} />
               {!hasPhone && <DeskPhone />}
               <Laptop />
               <Details />
               <primitive object={LIGHT_SWITCH_BOX} />
+              <primitive object={PROP_HITS} />
+              <Props
+                routerPulled={routerPulled}
+                active={view === 'room'}
+                night={night}
+                ceilingLight={ceilingLight}
+              />
               <Player
                 active={view === 'room'}
                 rest={view === 'bed' ? 'bed' : seated ? 'seat' : null}
@@ -167,11 +221,12 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
               <LaptopView seated={view === 'laptop'} />
               <LaptopDisplay visible={view === 'laptop'} />
               <InteractionRay
-                enabled={view === 'room' || view === 'seat'}
+                enabled={(view === 'room' || view === 'seat') && !carrying}
                 ignore={ignore}
                 named={NAMED}
                 usable={usable}
                 extra={EXTRA}
+                revision={moved}
                 onAim={aimAt}
                 onPick={pick}
               />
@@ -184,7 +239,11 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
         {/* 개발 모드에서만 FPS·CPU·GPU 표시 (프로덕션 번들에서는 제거됨) */}
         {import.meta.env.DEV && <StatsGl className="dev-stats" />}
       </Canvas>
-      <StoryLayer phoneKeyLabel={PHONE_KEY.label} pickKeyLabel={PICK_KEY.label} />
+      <StoryLayer
+        phoneKeyLabel={PHONE_KEY.label}
+        pickKeyLabel={PICK_KEY.label}
+        crouchKeyLabel={CROUCH_KEY.label}
+      />
       {import.meta.env.DEV && view === 'laptop' && <LaptopScreenPicker />}
       {StoryInspector && (
         <Suspense fallback={null}>

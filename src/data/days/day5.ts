@@ -6,8 +6,9 @@ import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { phoneUnlock } from '@/engine/phoneUnlock'
 import { ALL_SOLVED, LAST_SLEEP_SIGNAL, choiceSignal } from '@/engine/story'
+import { PLUGS, PLUG_IDS, plugObject } from '../plugs'
 import { SUSPICION } from '../rules'
-import type { DayScript, Effect, Message } from '../types'
+import type { DayScript, Effect, GameEvent, Message } from '../types'
 import { GIVEN, RECORD } from './given'
 
 const LEAD = '김아영 팀장'
@@ -71,6 +72,8 @@ const NOTE = {
   ceremonyOver: 'd5:ceremony_over',
   /** 공유기 전원을 뽑아 원격 초기화를 멈췄다 */
   wipeStopped: 'd5:wipe_stopped',
+  /** 원격 초기화가 진행되는 중이다(시작됐고, 멈추지도 다 지워지지도 않았다). 이 동안에만 플러그를 뽑을 수 있다 */
+  wiping: 'd5:wiping',
 } as const
 
 /** 우편 메시지의 이름. 겉봉(src/data/mail.ts)과 짝이다 */
@@ -78,8 +81,11 @@ const REGISTRY_MAIL = 'd5-post-registry'
 const SUMMONS_MAIL = 'd5-post-summons'
 
 /** 화면이 엔진에 보내는 신호 */
-// 방에서 공유기를 골랐다. 공유기 몸통을 눌러도, 벽의 전원 플러그를 눌러도 뽑는다(room.glb의 두 물건)
-const ROUTER = ['interact_router', 'interact_router_plug']
+// 방의 멀티탭에서 공유기 플러그를 골랐다. 플러그는 여섯 개이고 선이 얽혀 있어 선을 따라가 찾아야 한다(src/data/plugs.ts)
+const ROUTER = plugObject('router')
+/** 공유기 것이 아닌 플러그 */
+const WRONG_PLUGS = PLUG_IDS.filter((id) => id !== 'router')
+const WIPE_HINT = 'Esc로 일어나 책상 옆 바닥의 멀티탭에서 공유기 선을 따라가 그 플러그를 뽑으세요!'
 /** 원격 초기화가 다 지우기까지 걸리는 시간(초). 엔진이 잰다. 화면(LaptopDisplay)의 진행 막대도 이 시간으로 찬다 */
 export const WIPE_SEC = 30
 
@@ -391,6 +397,7 @@ export const day5: DayScript = {
       when: { suspicionOver: SUSPICION.remoteWipeOnDay5 },
       hint: '노트북 앞에 앉아 선택지 가운데 하나를 골라 팀장에게 답해 보세요.',
       effects: [
+        { type: 'flag', key: NOTE.wiping, value: true },
         { type: 'laptop', screen: 'wipe' },
         { type: 'goal', text: '노트북이 원격으로 지워지고 있습니다. 공유기 전원을 뽑으세요!' },
         { type: 'monologue', lines: ['화면이 지워지고 있다.', '증거가 저 안에 있는데.'] },
@@ -411,9 +418,10 @@ export const day5: DayScript = {
       id: E.wipeStopped,
       trigger: { type: 'interact', objectId: ROUTER, after: E.wipe },
       when: { lacksAny: [RECORD.wiped] },
-      hint: 'Esc로 일어나 책상 옆 바닥의 공유기 전원 플러그를 뽑으세요!',
+      hint: WIPE_HINT,
       effects: [
         { type: 'flag', key: NOTE.wipeStopped, value: true },
+        { type: 'flag', key: NOTE.wiping, value: false },
         { type: 'monologue', lines: ['…멈췄다.', '아직 남아 있다.'] },
         ...toLastEvidence,
       ],
@@ -425,10 +433,19 @@ export const day5: DayScript = {
       when: { lacksAny: [NOTE.wipeStopped] },
       effects: [
         { type: 'flag', key: RECORD.wiped, value: true },
+        { type: 'flag', key: NOTE.wiping, value: false },
         { type: 'monologue', lines: ['다 지워졌다.', '휴대폰에 남은 것만이라도 지켜야 한다.'] },
         ...toLastEvidence,
       ],
     },
+    // 다른 플러그를 뽑았다. 초기화는 멈추지 않고 시간만 간다. 혼잣말이 무슨 선이었는지 알려 준다
+    ...WRONG_PLUGS.map((id): GameEvent => ({
+      id: `d5_pull_${id}`,
+      trigger: { type: 'interact', objectId: plugObject(id), after: E.wipe },
+      when: { hasAll: [NOTE.wiping] },
+      hint: WIPE_HINT,
+      effects: [{ type: 'monologue', lines: [`아니다. 이건 ${PLUGS[id]} 선이다.`] }],
+    })),
 
     // 장면 5. 마지막 증거
     {

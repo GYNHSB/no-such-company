@@ -236,8 +236,10 @@ test('원격 초기화가 시작되면 남은 시간이 뜨고, 공유기 전원
   const timer = page.getByRole('timer', { name: '원격 초기화 남은 시간' })
   await expect(timer).toBeVisible()
 
-  // 방에서 공유기 전원 플러그를 고른 것으로 엔진에 알린다
-  await store(page, 'storyStore', `m.useStoryStore.getState().inspect('interact_router_plug')`)
+  // 방의 멀티탭에서 플러그를 고른 것으로 엔진에 알린다. 다른 플러그를 뽑으면 멈추지 않는다
+  await store(page, 'storyStore', `m.useStoryStore.getState().inspect('interact_plug_lamp')`)
+  await expect(timer).toBeVisible()
+  await store(page, 'storyStore', `m.useStoryStore.getState().inspect('interact_plug_router')`)
   await expect(timer).toBeHidden()
   await guide(page, '웹캠이 보지 않는 곳에서 휴대폰을 여세요.')
   await look(page, 'laptop')
