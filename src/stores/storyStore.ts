@@ -117,6 +117,28 @@ interface StoryStore {
 }
 
 let timers: ReturnType<typeof setTimeout>[] = []
+/** 혼잣말이 끝나기를 기다리는 것들을 그만두게 하는 함수 */
+let waits: (() => void)[] = []
+
+/** 기다리던 사건을 모두 버린다. 날이 바뀌거나 처음부터 다시 할 때 쓴다 */
+function dropPending() {
+  timers.forEach(clearTimeout)
+  timers = []
+  waits.forEach((stop) => stop())
+  waits = []
+}
+
+/** 밀려 있는 혼잣말이 다 나온 뒤에 run을 부른다. 혼잣말이 없으면 바로 부른다 */
+function afterMonologue(run: () => void) {
+  if (useMonologueStore.getState().queue.length === 0) return run()
+  const stop = useMonologueStore.subscribe((state) => {
+    if (state.queue.length > 0) return
+    stop()
+    waits = waits.filter((wait) => wait !== stop)
+    run()
+  })
+  waits.push(stop)
+}
 
 /** 신호를 기록에 남길 이름으로 바꾼다 */
 function describe(sig: Signal): string {
@@ -164,12 +186,16 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     if (state.night !== prev.night) game.setNight(state.night)
 
     for (const { eventId, delaySec } of later) {
-      timers.push(
-        setTimeout(() => {
-          const before = get().story
-          apply(runLater(before, get().script, eventId))
-          note(`${delaySec}초 기다린 사건 ${eventId}`, before)
-        }, delaySec * 1000),
+      // 기다리는 시간은 지금 밀려 있는 혼잣말이 다 나온 뒤부터 센다.
+      // 그래야 다음 메시지와 선택지가 뜰 때 앞 장면의 혼잣말이 남아 있지 않다
+      afterMonologue(() =>
+        timers.push(
+          setTimeout(() => {
+            const before = get().story
+            apply(runLater(before, get().script, eventId))
+            note(`${delaySec}초 기다린 사건 ${eventId}`, before)
+          }, delaySec * 1000),
+        ),
       )
     }
   }
@@ -192,8 +218,7 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     script: scriptOf(DAYS, 0),
     examined: {},
     begin: () => {
-      timers.forEach(clearTimeout)
-      timers = []
+      dropPending()
       usePhoneStore.getState().reset()
       useMonologueStore.setState({ queue: [] })
       useLaptopStore.getState().reset()
@@ -265,8 +290,7 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       }
       if (!story.dayOver || story.dateCard || !next) return
       // 전날에 기다리던 사건은 버린다
-      timers.forEach(clearTimeout)
-      timers = []
+      dropPending()
       set({ script: next, story: { ...story, dateCard: dayLabel(next.info) } })
       if (import.meta.env.DEV) useStoryLog.getState().add(`잠듦 → ${next.info.day}일차로`, [])
     },
