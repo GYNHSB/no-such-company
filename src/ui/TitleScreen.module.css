@@ -94,6 +94,28 @@
   cursor: default;
 }
 
+/* 저장해 둔 진행이 있을 때 나란히 놓는 이어하기와 새로하기 */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8cqw;
+}
+
+/* 덜 눈에 띄는 단추(새로하기). 이어하기가 먼저 보이게 테두리와 글씨를 옅게 한다 */
+.quiet {
+  border-color: color-mix(in srgb, var(--game-ink) 20%, transparent);
+  color: color-mix(in srgb, var(--game-ink) 64%, transparent);
+}
+
+/* 어디까지 진행했는지, 새로 하면 무엇이 지워지는지 알리는 한 줄 */
+.saved {
+  min-height: 1.6em;
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 56%, transparent);
+  font-size: 0.72cqw;
+}
+
 .form {
   display: grid;
   justify-items: center;
