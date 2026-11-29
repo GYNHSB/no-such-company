@@ -111,6 +111,34 @@
   gap: 8px;
 }
 
+/* 평가하기. 다음 날로보다 덜 눈에 띄게 테두리만 둔다 */
+.rate {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 32%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--game-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.rate:hover {
+  background: color-mix(in srgb, var(--game-ink) 8%, transparent);
+}
+
+.rate:focus-visible {
+  outline: 2px solid var(--game-ink);
+  outline-offset: 2px;
+}
+
+.thanks {
+  margin: 0 auto 0 0;
+  color: color-mix(in srgb, var(--game-ink) 64%, transparent);
+  font-size: 13px;
+}
+
 .next {
   min-height: 40px;
   padding: 0 16px;

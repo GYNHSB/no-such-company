@@ -1,5 +1,6 @@
 import { playDay } from '@/engine/autoplay'
 import { newStory } from '@/engine/story'
+import { useFeedbackStore } from '@/stores/feedbackStore'
 import { useGameStore, type LaptopScreen } from '@/stores/gameStore'
 import { showOnLaptop, useLaptopStore } from '@/stores/laptopStore'
 import { useMonologueStore } from '@/stores/monologueStore'
@@ -19,8 +20,11 @@ const SKIP_PICK = 1
  * 전날 밤에 잠든 것처럼 그 날의 날짜 카드부터 시작한다.
  */
 export function skipToDay(index: number) {
+  // 건너뛰면 새 플레이로 묶고, 건너뛴 날의 피드백은 묻지 않는다(플레이하지 않은 날이다)
+  useFeedbackStore.getState().newPlay()
   if (index <= 0) return useStoryStore.getState().begin()
   const { days } = useStoryStore.getState()
+  for (const day of days.slice(0, index)) useFeedbackStore.getState().skip('day', day.info.day)
   // 보던 것을 닫는다. 노트북에서 눈을 뗐다는 신호가 새 상태에 가지 않게 먼저 한다
   useGameStore.setState({ view: 'room', seated: false })
   usePhoneStore.getState().reset()

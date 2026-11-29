@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { EXAMINE } from '@/data/examine'
+import { DAY_FEEDBACK, ENDING_FEEDBACK, FEEDBACK_NOTICE } from '@/data/feedback'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { RECORD } from '@/data/days/given'
 import { hintOf } from '@/engine/hint'
 import { awaitedObjects } from '@/engine/roomObjects'
+import {
+  askedKey,
+  feedbackConnected,
+  feedbackOn,
+  playDataOf,
+  useFeedbackStore,
+  type FeedbackAnswers,
+  type FeedbackKind,
+} from '@/stores/feedbackStore'
 import { goalOf, useStoryStore } from '@/stores/storyStore'
 import { ChoiceMenu } from './common/ChoiceMenu'
 import { DateCard } from './common/DateCard'
@@ -13,6 +23,7 @@ import { DayRecapCard } from './common/DayRecapCard'
 import { dayRecapOf } from './common/dayRecap'
 import { dayLabel } from './common/dayLabel'
 import { EndingScreen } from './common/EndingScreen'
+import { FeedbackCard } from './common/FeedbackCard'
 import { GuideBanner } from './common/GuideBanner'
 import { HeartRate } from './common/HeartRate'
 import { MailView } from './MailView'
@@ -156,9 +167,12 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
     return () => window.removeEventListener('keydown', press)
   }, [moved])
 
-  // 저장해 둔 진행을 이어서 시작했으면(시작 화면의 "이어하기") 그대로 두고, 아니면 1일차부터 연다
+  // 저장해 둔 진행을 이어서 시작했으면(시작 화면의 "이어하기") 그대로 두고, 아니면 1일차부터 연다.
+  // 새로 시작하면 피드백도 새 플레이로 묶는다
   useEffect(() => {
-    if (!useStoryStore.getState().resumed) useStoryStore.getState().begin()
+    if (useStoryStore.getState().resumed) return
+    useStoryStore.getState().begin()
+    useFeedbackStore.getState().newPlay()
   }, [])
   // 휴대폰을 처음 들 때 손 이미지가 늦게 뜨지 않게 미리 받아 둔다
   useEffect(preloadHand, [])
@@ -173,7 +187,49 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
   if (!between && recapClosed !== null) setRecapClosed(null)
   /** 끝난 날의 정리를 보여 줄 차례인지. 보여 주는 동안 다음 날 카드는 기다린다 */
   const holdForRecap = between && recapClosed !== story.day
-  const recap = holdForRecap ? dayRecapOf(story, days) : null
+
+  // 피드백. 하루 정리의 "평가하기"와 엔딩 결과 카드의 "피드백 남기기"에서 묻는다.
+  // 보낼 곳이 연결되지 않은 배포판에서는 두 단추를 보여 주지 않는다(feedbackOn)
+  const asked = useFeedbackStore((s) => s.asked)
+  const preview = useFeedbackStore((s) => s.preview)
+  /** 엔진 보기 패널에서 띄워 본 하루 정리도 함께 보여 준다 */
+  const recap = holdForRecap || preview === 'day' ? dayRecapOf(story, days) : null
+  /** 하루 정리에서 "평가하기"를 눌러 피드백 카드를 연 중인지 */
+  const [dayRating, setDayRating] = useState(false)
+  /** 그날의 평가를 이미 보냈는지 */
+  const dayAnswered = useFeedbackStore((s) =>
+    s.responses.some((r) => r.playId === s.playId && r.kind === 'day' && r.play.day === story.day),
+  )
+  const canRate = feedbackOn() && !asked.includes(askedKey('day', story.day))
+  /** 엔딩 결과 카드에서 피드백 카드를 연 중인지 */
+  const [endingFeedback, setEndingFeedback] = useState(false)
+  /** 이번 플레이에서 엔딩 피드백을 보냈는지. 닫기만 했으면 단추가 남아 다시 열 수 있다 */
+  const endingAnswered = useFeedbackStore((s) =>
+    s.responses.some((r) => r.playId === s.playId && r.kind === 'ending'),
+  )
+  const feedbackNotice = feedbackConnected() ? FEEDBACK_NOTICE.connected : FEEDBACK_NOTICE.local
+  /**
+   * 피드백 카드를 닫는다. 답했으면 플레이 데이터를 붙여 보관하고, 보낼 곳이 있으면 보낸다.
+   * 하루 평가를 답하지 않고 닫으면 하루 정리로 돌아갈 뿐이다(다시 평가할 수 있다)
+   */
+  const closeFeedback = (kind: FeedbackKind, answers: FeedbackAnswers | null) => {
+    const feedback = useFeedbackStore.getState()
+    if (answers) feedback.submit(kind, playDataOf(story, days), answers)
+    else if (kind === 'ending') feedback.skip(kind, story.day)
+    if (kind === 'day') setDayRating(false)
+    else {
+      setEndingFeedback(false)
+      feedback.setPreview(null)
+    }
+  }
+  /** 하루 정리의 "다음 날로". 평가하지 않았으면 건너뛴 것으로 적는다 */
+  const closeRecap = () => {
+    const feedback = useFeedbackStore.getState()
+    setDayRating(false)
+    if (preview === 'day') return feedback.setPreview(null)
+    if (!dayAnswered) feedback.skip('day', story.day)
+    setRecapClosed(story.day)
+  }
 
   // 하루를 여는 날짜 카드가 끝나기 전에는 왼쪽 위 날짜를 감춘다(카드의 날짜가 그 자리로 날아와 내려앉는다)
   const opening = story.dateCard !== null && story.fired.length === 0
@@ -249,9 +305,27 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
       {story.dateCard && !holdForRecap && (
         <DateCard key={story.dateCard} text={story.dateCard} onDone={dateCardDone} />
       )}
-      {recap && (
+      {recap && !dayRating && (
         <div className={styles.interactive}>
-          <DayRecapCard recap={recap} onNext={() => setRecapClosed(story.day)} />
+          <DayRecapCard
+            recap={recap}
+            onRate={canRate ? () => setDayRating(true) : undefined}
+            rated={dayAnswered}
+            onNext={closeRecap}
+          />
+        </div>
+      )}
+      {recap && dayRating && (
+        <div className={styles.interactive}>
+          <FeedbackCard
+            key={`day-${story.day}`}
+            form={DAY_FEEDBACK}
+            day={story.day}
+            notice={feedbackNotice}
+            closeLabel="돌아가기"
+            onSubmit={(answers) => closeFeedback('day', answers)}
+            onSkip={() => closeFeedback('day', null)}
+          />
         </div>
       )}
       {/* 게임이 끝났으면 마지막 혼잣말이 다 나온 뒤 엔딩 장면과 결과 카드를 띄운다. 판정은 엔진이 했다 */}
@@ -268,7 +342,22 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
               reported: story.flags[RECORD.reported] === true,
               maxSuspicion: story.maxSuspicion,
             }}
-            onRestart={() => useStoryStore.getState().begin()}
+            onRestart={() => {
+              useStoryStore.getState().begin()
+              useFeedbackStore.getState().newPlay()
+            }}
+            onFeedback={feedbackOn() ? () => setEndingFeedback(true) : undefined}
+            feedbackSent={endingAnswered}
+          />
+        </div>
+      )}
+      {(endingFeedback || preview === 'ending') && (
+        <div className={styles.interactive}>
+          <FeedbackCard
+            form={ENDING_FEEDBACK}
+            notice={feedbackNotice}
+            onSubmit={(answers) => closeFeedback('ending', answers)}
+            onSkip={() => closeFeedback('ending', null)}
           />
         </div>
       )}

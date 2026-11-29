@@ -17,6 +17,7 @@ import {
   SAVE_KEY,
   type SaveData,
 } from '@/stores/saveGame'
+import { feedbackConnected, feedbackOn, useFeedbackStore } from '@/stores/feedbackStore'
 import { useStoryLog } from '@/stores/storyLog'
 import { nextDayOf, useStoryStore } from '@/stores/storyStore'
 import { DataTree } from './DataTree'
@@ -168,6 +169,7 @@ export default function StoryInspector() {
   const examined = useStoryStore((s) => s.examined)
   const nextDay = nextDayOf({ days, script })
   const entries = useStoryLog((s) => s.entries)
+  const feedback = useFeedbackStore()
   // 브라우저에 저장된 것. 저장은 값이 바뀐 조금 뒤에 적히므로, 그릴 때마다 잠깐 뒤에 다시 읽어 온다.
   // 저장된 글이 그대로면 상태를 바꾸지 않아서 되풀이되지 않는다.
   // text는 저장된 글 그대로, save는 그 가운데 지금의 게임에서 이어할 수 있는 것(맞지 않으면 null)
@@ -292,6 +294,52 @@ export default function StoryInspector() {
             </div>
             {/* 저장된 것을 그대로 펼쳐 본다. 지금의 게임과 맞지 않는 저장도 무엇이 들었는지는 볼 수 있다 */}
             {savedData !== null && <DataTree value={savedData} notes={SAVE_NOTES} />}
+          </Section>
+
+          <Section
+            title={`피드백 (${feedback.responses.length})`}
+            about="하루가 끝나 침대에 누우면 뜨는 하루 정리의 평가하기, 그리고 엔딩의 결과 카드에서 묻는 피드백이에요. 답에는 플레이 데이터가 붙고 이름은 붙지 않아요. 아래 단추로 카드를 바로 띄워 볼 수 있어요."
+          >
+            <dl>
+              <Row label="보낼 곳">
+                {feedbackConnected()
+                  ? '연결됨'
+                  : '아직 연결되지 않음. 답은 이 브라우저에만 남아요(src/stores/feedbackStore.ts의 FEEDBACK_DESTINATION).'}
+              </Row>
+              <Row label="배포판에서 묻는지">
+                {feedbackOn() && feedbackConnected() ? '예' : '아니오(보낼 곳이 연결돼야 물어요)'}
+              </Row>
+              <Row label="이번 플레이에서 물은 것">
+                <List items={feedback.asked} />
+              </Row>
+            </dl>
+            <div className={styles.days}>
+              <button type="button" onClick={() => feedback.setPreview('day')}>
+                하루 정리 카드 띄워 보기
+              </button>
+              <button type="button" onClick={() => feedback.setPreview('ending')}>
+                엔딩 카드 띄워 보기
+              </button>
+              <button
+                type="button"
+                disabled={feedback.responses.length === 0}
+                onClick={feedback.clear}
+              >
+                보관한 답 지우기
+              </button>
+            </div>
+            {feedback.responses.length > 0 && (
+              <DataTree
+                value={Object.fromEntries(
+                  [...feedback.responses]
+                    .reverse()
+                    .map((r) => [
+                      `${r.kind === 'day' ? `${r.play.day}일차` : '엔딩'} ${r.at.slice(11, 19)}`,
+                      r,
+                    ]),
+                )}
+              />
+            )}
           </Section>
 
           <Section

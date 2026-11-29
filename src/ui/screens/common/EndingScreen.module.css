@@ -156,6 +156,31 @@
   text-align: center;
 }
 
+/* 피드백 남기기. 처음부터 다시보다 먼저 눈에 들어오게 채운 단추로 둔다 */
+.feedback {
+  min-width: var(--button-min-width);
+  min-height: 44px;
+  padding: 0 24px;
+  border: 1px solid var(--game-ink);
+  border-radius: var(--radius-pill);
+  background: var(--game-ink);
+  color: var(--game-bg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feedback:focus-visible {
+  outline: 2px solid var(--game-ink);
+  outline-offset: 4px;
+}
+
+.thanks {
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 64%, transparent);
+  font-size: 14px;
+}
+
 .restart {
   min-width: var(--button-min-width);
   min-height: 44px;

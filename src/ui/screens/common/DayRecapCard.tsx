@@ -15,15 +15,19 @@ const CHANNEL_LABELS: Record<Channel, string> = {
 
 interface Props {
   recap: DayRecap
+  /** 있으면 "평가하기" 단추를 보여 준다. 누르면 피드백 카드를 띄운다 */
+  onRate?: () => void
+  /** 그날의 평가를 이미 보냈는지. 보냈으면 단추 대신 고맙다는 말을 보여 준다 */
+  rated?: boolean
   /** "다음 날로"를 눌렀을 때 */
   onNext: () => void
 }
 
 /**
  * 하루가 끝나 침대에 누웠을 때 뜨는 그날의 정리. 얻은 증거, 받은 메시지, 빈칸 문장을 보여 준다.
- * "다음 날로"를 누르면 다음 날의 날짜 카드가 뜬다.
+ * "다음 날로"를 누르면 다음 날의 날짜 카드가 뜬다. 평가하기는 하지 않아도 넘어갈 수 있다.
  */
-export function DayRecapCard({ recap, onNext }: Props) {
+export function DayRecapCard({ recap, onRate, rated, onNext }: Props) {
   const open = recap.sentences - recap.solved
   return (
     <div className={styles.scrim}>
@@ -80,6 +84,15 @@ export function DayRecapCard({ recap, onNext }: Props) {
         )}
 
         <footer className={styles.actions}>
+          {rated ? (
+            <p className={styles.thanks}>평가해 주셔서 고마워요.</p>
+          ) : (
+            onRate && (
+              <button type="button" className={styles.rate} onClick={onRate}>
+                평가하기
+              </button>
+            )
+          )}
           <button type="button" className={styles.next} onClick={onNext}>
             다음 날로
           </button>
