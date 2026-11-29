@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DayScript } from '@/data/types'
 import { useGameStore } from './gameStore'
 import { useLaptopStore } from './laptopStore'
+import { useMonologueStore } from './monologueStore'
 import { usePhoneStore } from './phoneStore'
 import {
   clearSave,
@@ -226,6 +227,23 @@ describe('이어하기', () => {
     expect(useLaptopStore.getState().tabs).toEqual(['mail'])
   })
 
+  it('나오던 혼잣말과 뒤에서 기다리던 줄이 그 줄부터 다시 나온다', () => {
+    startGame()
+    useMonologueStore.getState().say('첫 줄', '둘째 줄', '셋째 줄')
+    useMonologueStore.getState().next()
+    const storage = fakeStorage()
+    writeSave(storage)
+    expect(readSave(storage, DAYS)?.monologue).toEqual(['둘째 줄', '셋째 줄'])
+
+    reopen()
+    expect(useMonologueStore.getState().queue).toEqual([])
+    resumeFrom(readSave(storage, DAYS)!)
+    expect(useMonologueStore.getState().queue.map((line) => line.text)).toEqual([
+      '둘째 줄',
+      '셋째 줄',
+    ])
+  })
+
   it('몇 초 뒤에 오기로 돼 있던 사건은 그 시간을 처음부터 다시 기다린다', () => {
     startGame()
     press('btn_go')
@@ -310,6 +328,19 @@ describe('자동 저장', () => {
     useGameStore.getState().aimAt('bed')
     vi.advanceTimersByTime(0)
     expect(storage.items.has(SAVE_KEY)).toBe(false)
+    stop()
+  })
+
+  it('혼잣말이 한 줄 넘어가면 남은 줄을 다시 적는다', () => {
+    startGame()
+    const storage = fakeStorage()
+    const stop = startAutoSave(storage)
+    useMonologueStore.getState().say('첫 줄', '둘째 줄')
+    vi.advanceTimersByTime(0)
+    expect(readSave(storage, DAYS)?.monologue).toEqual(['첫 줄', '둘째 줄'])
+    useMonologueStore.getState().next()
+    vi.advanceTimersByTime(0)
+    expect(readSave(storage, DAYS)?.monologue).toEqual(['둘째 줄'])
     stop()
   })
 

@@ -169,6 +169,40 @@
   opacity: 0.55;
 }
 
+/* ── 저장된 데이터를 펼쳐 보는 나무 ── */
+
+.tree {
+  margin-bottom: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--game-ink) 8%, transparent);
+}
+
+.branch,
+.leaf {
+  padding: 2px 0;
+}
+
+/* 안쪽 가지는 한 칸 들여 쓰고, 어디에 딸린 것인지 보이게 왼쪽에 줄을 긋는다 */
+.branch .branch,
+.branch .leaf {
+  margin-left: 8px;
+  padding-left: 8px;
+  border-left: 1px solid color-mix(in srgb, var(--game-ink) 14%, transparent);
+}
+
+.branch summary {
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.key {
+  margin-right: 6px;
+  font-weight: 700;
+}
+
+.leaf code {
+  margin-right: 6px;
+}
+
 /* ── 대본 순서 ── */
 
 .timeline {

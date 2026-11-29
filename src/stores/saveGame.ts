@@ -50,6 +50,8 @@ export interface SaveData {
     active: BrowserTab | null
     screen: LaptopScreen
   }
+  /** 화면 아래 창에 나오던 혼잣말과 그 뒤에서 기다리던 줄. 맨 앞이 나오던 줄이다. 이름은 이미 들어가 있다 */
+  monologue: string[]
 }
 
 /** 저장소에서 쓰는 것만 추린 모양. 테스트에서는 가짜를 넘긴다 */
@@ -97,6 +99,7 @@ export function snapshot(): SaveData {
       deskLamp: game.deskLamp,
     },
     laptop: { tabs: laptop.tabs, active: laptop.active, screen: game.laptopScreen },
+    monologue: useMonologueStore.getState().queue.map((line) => line.text),
   }
 }
 
@@ -112,6 +115,7 @@ export function usable(save: unknown, days: readonly DayScript[]): save is SaveD
   if (typeof data.name !== 'string' || data.name.trim() === '') return false
   const state = data.story?.state
   if (!state || !data.phone || !data.room || !data.laptop) return false
+  if (!Array.isArray(data.monologue)) return false
   if (Object.keys(newStory()).some((key) => !(key in state))) return false
   const index = days.findIndex((d) => d.info.day === data.story?.day)
   if (index < 0) return false
@@ -156,12 +160,14 @@ export function clearSave(storage: SaveStorage | null = browserStorage()) {
 
 /**
  * 저장해 둔 진행을 엔진과 스토어에 되돌린다. 시작 화면의 "이어하기"가 본편으로 들어가기 전에 부른다.
- * 방 안에서 서 있던 자리와 보던 방향, 하던 혼잣말은 저장하지 않아서 시작 자리에서 방을 보며 시작한다.
+ * 방 안에서 서 있던 자리와 보던 방향은 저장하지 않아서 시작 자리에서 방을 보며 시작한다.
+ * 나오던 혼잣말은 그 줄의 처음부터 다시 나온다.
  * 이름은 여기서 되돌리지 않는다(시작 화면의 이름 칸에 적힌 것을 쓴다).
  */
 export function resumeFrom(save: SaveData) {
   const { state, day, examined } = save.story
   useMonologueStore.setState({ queue: [] })
+  if (save.monologue.length) useMonologueStore.getState().say(...save.monologue)
 
   usePhoneStore.setState({
     received: save.phone.received,
@@ -233,6 +239,8 @@ export function startAutoSave(storage: SaveStorage | null = browserStorage()): (
         schedule()
     }),
     useLaptopStore.subscribe(schedule),
+    // 혼잣말이 한 줄 넘어갈 때마다 남은 줄을 적는다
+    useMonologueStore.subscribe(schedule),
   ]
   return () => {
     stops.forEach((stop) => stop())

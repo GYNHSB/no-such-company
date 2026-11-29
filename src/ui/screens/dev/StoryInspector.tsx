@@ -19,6 +19,7 @@ import {
 } from '@/stores/saveGame'
 import { useStoryLog } from '@/stores/storyLog'
 import { nextDayOf, useStoryStore } from '@/stores/storyStore'
+import { DataTree } from './DataTree'
 import { balanceRange, meaning } from './describe'
 import { skipToDay } from './devActions'
 import { ScriptTimeline } from './ScriptTimeline'
@@ -48,7 +49,27 @@ const FEATURE_LABELS: Record<PhoneFeature, string> = {
 
 const RESULT_LABELS = { solved: '맞춤', wrong: '틀림', locked: '오늘은 잠김' }
 
+/** 저장된 데이터의 맨 위 항목마다 옆에 붙이는 설명 */
+const SAVE_NOTES: Record<string, string> = {
+  version: '저장한 모양의 번호. 다르면 이 저장은 버려요',
+  name: '입력한 이름',
+  story: '엔진의 상태, 진행하던 날, 살펴본 횟수',
+  phone: '휴대폰만 아는 것: 받은 날, 읽음, 통화 기록',
+  room: '방의 상태: 휴대폰을 집었는지, 펼쳐 본 우편물, 불',
+  laptop: '노트북: 열린 탭과 뜬 화면',
+  monologue: '나오던 혼잣말과 기다리던 줄',
+}
+
 const yes = (value: boolean) => (value ? '예' : '아니오')
+
+/** 저장된 글(JSON)을 값으로 바꾼다. 없거나 깨져 있으면 null */
+function parsed(text: string | null): unknown {
+  try {
+    return text ? (JSON.parse(text) as unknown) : null
+  } catch {
+    return null
+  }
+}
 
 /** 엔진이 다음에 기다리는 것. 아직 실행하지 않은 사건 가운데 지금 일어날 수 있는 것만 고른다 */
 function waiting(story: StoryState, script: DayScript) {
@@ -162,6 +183,8 @@ export default function StoryInspector() {
     return () => clearTimeout(id)
   })
   const { text: savedText, save } = saved
+  /** 저장된 글을 값으로 바꾼 것. 글이 깨져 있으면 null */
+  const savedData = parsed(savedText)
   const game = useGameStore()
   const phone = usePhoneStore()
   const laptop = useLaptopStore()
@@ -252,6 +275,8 @@ export default function StoryInspector() {
                 {savedText ? `${savedText.length.toLocaleString('ko-KR')}자` : '-'}
               </Row>
             </dl>
+            {/* 저장된 것을 그대로 펼쳐 본다. 지금의 게임과 맞지 않는 저장도 무엇이 들었는지는 볼 수 있다 */}
+            {savedData !== null && <DataTree value={savedData} notes={SAVE_NOTES} />}
             <div className={styles.days}>
               <button type="button" disabled={!save} onClick={() => save && resumeFrom(save)}>
                 저장된 데로 되돌리기
