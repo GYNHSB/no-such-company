@@ -1,5 +1,3 @@
-import { ROOM_ADDRESS } from '@/data/mail'
-import type { Message } from '@/data/types'
 import { playDay } from '@/engine/autoplay'
 import { newStory } from '@/engine/story'
 import { useGameStore, type LaptopScreen } from '@/stores/gameStore'
@@ -44,6 +42,7 @@ export function skipToDay(index: number) {
   const game = useGameStore.getState()
   game.setSuspicion(state.suspicion)
   game.setWebcam(state.webcamOn)
+  game.setNight(state.night)
   useGameStore.setState({
     hasPhone: true,
     // 앞날의 우편물은 이미 펼쳐 본 것이다
@@ -56,28 +55,4 @@ export function skipToDay(index: number) {
     examined: {},
   })
   useStoryStore.getState().sleep()
-}
-
-/** 시험용 우편물. 2일차의 등기 우편과 같은 것이라 겉봉(src/data/mail.ts)이 함께 보인다 */
-const SAMPLE_MAIL: Message = {
-  id: 'd2-post-registry',
-  channel: 'post',
-  from: '법인등기 안내',
-  time: '08:40',
-  body: `법인 설립 등기가 완료되었음을 알려 드립니다.\n상호: 주식회사 세움파트너스\n본점: ${ROOM_ADDRESS}\n대표이사: {name}`,
-}
-
-/**
- * 현관에 시험용 우편물을 도착시킨다. 우편이 오는 날의 대본이 없어도 우편물을 집어 열어 볼 수 있다.
- * 이미 펼쳐 본 뒤에 다시 누르면 현관에 다시 놓인다.
- * 대본을 거치지 않고 엔진의 상태에 메시지만 넣으므로, 집어도 대본의 사건은 일어나지 않는다.
- */
-export function dropSampleMail() {
-  const { story } = useStoryStore.getState()
-  if (!story.messages.some((m) => m.id === SAMPLE_MAIL.id)) {
-    useStoryStore.setState({ story: { ...story, messages: [...story.messages, SAMPLE_MAIL] } })
-  }
-  const game = useGameStore.getState()
-  useGameStore.setState({ mailTaken: game.mailTaken.filter((id) => id !== SAMPLE_MAIL.id) })
-  game.dropMail()
 }

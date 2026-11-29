@@ -71,11 +71,6 @@
   cursor: pointer;
 }
 
-/* 버튼 줄이 여러 개면 사이를 띄운다 */
-.days + .days {
-  margin-top: 4px;
-}
-
 .tabs button[aria-pressed='true'],
 .days button[aria-pressed='true'] {
   border-color: var(--game-ink);

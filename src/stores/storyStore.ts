@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { day1 } from '@/data/days/day1'
+import { day2 } from '@/data/days/day2'
 import { EXAMINE } from '@/data/examine'
 import type { DayScript } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
@@ -26,7 +27,7 @@ import { PHONE_CHANNELS, usePhoneStore } from './phoneStore'
 import { useStoryLog } from './storyLog'
 
 // 진행할 날의 대본을 차례대로 둔다. day2~5가 생기면 여기에 더하기만 하면 된다.
-const DAYS: DayScript[] = [day1]
+const DAYS: DayScript[] = [day1, day2]
 
 /** 노트북 앞에 앉거나 휴대폰을 보면 그 물건을 누른 것으로 엔진에 알린다(맨 아래의 구독) */
 const VIEW_OBJECT: Partial<Record<string, string>> = {
@@ -145,6 +146,7 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     }
     if (state.suspicion !== prev.suspicion) game.setSuspicion(state.suspicion)
     if (state.webcamOn !== prev.webcamOn) game.setWebcam(state.webcamOn)
+    if (state.night !== prev.night) game.setNight(state.night)
 
     for (const { eventId, delaySec } of later) {
       timers.push(
@@ -182,6 +184,7 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       useLaptopStore.getState().reset()
       useGameStore.getState().setLaptopScreen('off')
       useGameStore.setState({ mailTaken: [] })
+      useGameStore.getState().setNight(false)
       if (import.meta.env.DEV) useStoryLog.getState().clear()
       const first = scriptOf(get().days, 0)
       set({

@@ -64,12 +64,15 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await expect(page.locator('#btn_interview_join')).toBeVisible({ timeout: 10_000 })
   await press(page.locator('#btn_interview_join'))
 
-  // 장면 6: 그날 오후, 업무용 노트북
-  await expect(page.getByText('업무용 노트북이 도착했습니다. 노트북을 열어 보세요.')).toBeVisible({
+  // 장면 6: 그날 오후, 최종 합격 메일의 버튼으로 내 노트북에 업무 프로그램을 설치한다
+  await expect(page.getByText("메일의 '업무 환경 설치하기'를 눌러 설치하세요.")).toBeVisible({
     timeout: 90_000,
   })
-  await look(page, 'room')
-  await look(page, 'laptop')
+  await press(page.locator('#btn_mail_open_m_final'))
+  await press(page.locator('#btn_install_work_app'))
+  await press(page.locator('#btn_workapp_install'))
+  await expect(page.locator('#btn_workapp_open')).toBeVisible({ timeout: 10_000 })
+  await press(page.locator('#btn_workapp_open'))
 
   // 장면 7: 입사 서류
   await expect(page.getByText('입사 서류를 올리세요.')).toBeVisible({ timeout: 30_000 })
@@ -77,6 +80,13 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   for (const f of await page.locator('[id^=btn_finder_file_]').all()) await press(f)
   await press(page.locator('#btn_finder_open'))
   await press(page.locator('#btn_work_send'))
+
+  // 근로 계약서: 서명 칸에서 Enter를 누르면 서명이 그려진다(마우스 대신)
+  await expect(page.getByText('근로 계약서에 서명해 보내세요.')).toBeVisible({ timeout: 20_000 })
+  const pad = page.getByRole('img', { name: /서명란/ })
+  await pad.focus()
+  await pad.press('Enter')
+  await press(page.getByRole('button', { name: '서명 완료' }))
 
   // 장면 8: 얼굴 영상
   await expect(page.getByText('영상을 찍어 보내세요.')).toBeVisible({ timeout: 20_000 })

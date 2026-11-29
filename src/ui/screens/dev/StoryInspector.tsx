@@ -12,7 +12,7 @@ import { usePhoneStore } from '@/stores/phoneStore'
 import { useStoryLog } from '@/stores/storyLog'
 import { nextDayOf, useStoryStore } from '@/stores/storyStore'
 import { balanceRange, meaning } from './describe'
-import { dropSampleMail, skipToDay } from './devActions'
+import { skipToDay } from './devActions'
 import { ScriptTimeline } from './ScriptTimeline'
 import styles from './StoryInspector.module.css'
 
@@ -210,11 +210,6 @@ export default function StoryInspector() {
                   {day.info.day}일차로
                 </button>
               ))}
-            </div>
-            <div className={styles.days}>
-              <button type="button" onClick={dropSampleMail}>
-                현관에 우편물 도착시키기 (시험용)
-              </button>
             </div>
           </Section>
 
