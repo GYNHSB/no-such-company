@@ -275,8 +275,6 @@ export default function StoryInspector() {
                 {savedText ? `${savedText.length.toLocaleString('ko-KR')}자` : '-'}
               </Row>
             </dl>
-            {/* 저장된 것을 그대로 펼쳐 본다. 지금의 게임과 맞지 않는 저장도 무엇이 들었는지는 볼 수 있다 */}
-            {savedData !== null && <DataTree value={savedData} notes={SAVE_NOTES} />}
             <div className={styles.days}>
               <button type="button" disabled={!save} onClick={() => save && resumeFrom(save)}>
                 저장된 데로 되돌리기
@@ -292,6 +290,8 @@ export default function StoryInspector() {
                 저장 지우기
               </button>
             </div>
+            {/* 저장된 것을 그대로 펼쳐 본다. 지금의 게임과 맞지 않는 저장도 무엇이 들었는지는 볼 수 있다 */}
+            {savedData !== null && <DataTree value={savedData} notes={SAVE_NOTES} />}
           </Section>
 
           <Section
