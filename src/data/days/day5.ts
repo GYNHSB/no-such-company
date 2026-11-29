@@ -61,7 +61,8 @@ const SUMMONS_MAIL = 'd5-post-summons'
 
 /** 화면이 엔진에 보내는 신호 */
 const ROUTER = 'interact_router' // 공유기 전원 플러그를 눌렀다(#165에서 생긴다)
-const WIPE_DONE = 'wipe_done' // 원격 초기화 화면이 끝까지 갔다
+/** 원격 초기화가 다 지우기까지 걸리는 시간(초). 엔진이 잰다. 화면(LaptopDisplay)의 진행 막대도 이 시간으로 찬다 */
+export const WIPE_SEC = 30
 
 /** 취임식이 끝난 뒤 공통으로 이어지는 일: 휴대폰에 원격 관리 페이지가 생기고, 마지막 증거를 찾으라고 안내한다 */
 const toLastEvidence: Effect[] = [
@@ -281,7 +282,7 @@ export const day5: DayScript = {
         objectId: [SIGN[1], SIGN[2]].map(choiceSignal),
         after: E.ceremony,
       },
-      hint: '화면의 선택지 가운데 하나를 골라 팀장에게 답해 보세요.',
+      hint: '노트북 앞에 앉아 선택지 가운데 하나를 골라 팀장에게 답해 보세요.',
       effects: [],
     },
     {
@@ -337,7 +338,7 @@ export const day5: DayScript = {
         after: E.readRequest,
       },
       when: { suspicionOver: SUSPICION.remoteWipeOnDay5 },
-      hint: '화면의 선택지 가운데 하나를 골라 팀장에게 답해 보세요.',
+      hint: '노트북 앞에 앉아 선택지 가운데 하나를 골라 팀장에게 답해 보세요.',
       effects: [
         { type: 'laptop', screen: 'wipe' },
         { type: 'goal', text: '노트북이 원격으로 지워지고 있습니다. 공유기 전원을 뽑으세요!' },
@@ -352,6 +353,7 @@ export const day5: DayScript = {
         after: E.readRequest,
       },
       when: { suspicionAtMost: SUSPICION.remoteWipeOnDay5 },
+      hint: '노트북 앞에 앉아 선택지 가운데 하나를 골라 팀장에게 답해 보세요.',
       effects: [{ type: 'laptop', screen: 'work' }, ...toLastEvidence],
     },
     {
@@ -367,7 +369,8 @@ export const day5: DayScript = {
     },
     {
       id: E.wiped,
-      trigger: { type: 'interact', objectId: WIPE_DONE, after: E.wipe },
+      // 시간은 엔진이 잰다. 화면이 재면 공유기를 뽑으러 일어난 동안 화면과 함께 타이머가 사라진다
+      trigger: { type: 'afterEvent', eventId: E.wipe, delaySec: WIPE_SEC },
       when: { lacksAny: [NOTE.wipeStopped] },
       effects: [
         { type: 'flag', key: RECORD.wiped, value: true },

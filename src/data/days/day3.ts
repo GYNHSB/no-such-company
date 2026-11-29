@@ -117,7 +117,7 @@ export const day3: DayScript = {
     {
       id: E.resolve,
       trigger: { type: 'interact', objectId: ANSWER.map(choiceSignal), after: E.remark },
-      hint: '화면의 선택지 가운데 하나를 골라 팀장에게 답해 보세요.',
+      hint: '노트북 앞에 앉아 선택지 가운데 하나를 골라 팀장에게 답해 보세요.',
       effects: [
         {
           type: 'monologue',
@@ -224,7 +224,7 @@ export const day3: DayScript = {
     {
       id: E.signAnswered,
       trigger: { type: 'interact', objectId: SIGN.map(choiceSignal), after: E.signRequest },
-      hint: '팀장이 메신저를 보냈어요. 화면의 선택지 가운데 하나를 골라 답해 보세요.',
+      hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [
         {
           type: 'message',

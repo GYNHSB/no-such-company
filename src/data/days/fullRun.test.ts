@@ -222,7 +222,9 @@ describe('1일차부터 엔딩까지', () => {
     expect(run.suspicionAt).toEqual([10, 15, 45, 60])
     answerCeremony(run, 'd5_sign_later', 'd5_read_mic')
     expect(run.state.suspicion).toBe(80)
-    solveLast(run.press('wipe_done')).press(phoneSignal.callConnected('112'))
+    // 타이머를 기다린 셈 치므로 초기화는 이미 끝까지 갔다
+    expect(run.state.fired).toContain('d5_wiped')
+    solveLast(run).press(phoneSignal.callConnected('112'))
     expect(run.state.ending).toBe('escaped')
   })
 

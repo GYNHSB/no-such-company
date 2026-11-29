@@ -15,8 +15,8 @@ import { day5 } from './day5'
 const DAYS: DayScript[] = [day1, day2, day3, day4, day5]
 
 /** 플레이어가 하는 일이 아니라 화면이 때가 되면 보내는 신호로 일어나는 사건. 기다리면 되므로 힌트가 없다 */
-// d5_wiped: 원격 초기화 화면이 끝까지 갔을 때, d5_no_report: 마지막 날이 끝난 뒤 잠들었을 때
-const SCREEN_SIGNALS = ['d1_interview_end', 'd5_wiped', 'd5_no_report']
+// d5_no_report: 마지막 날이 끝난 뒤 잠들었을 때
+const SCREEN_SIGNALS = ['d1_interview_end', 'd5_no_report']
 
 /** 그 날에 쓸 대본. 증거 카드와 문장은 첫날부터 그 날까지를 합친다(storyStore의 scriptOf와 같다) */
 function scriptOf(index: number): DayScript {
@@ -79,8 +79,6 @@ describe.each(DAYS.map((day, index) => ({ day, index, name: `${day.info.day}일�
     it('플레이어가 해야 하는 사건마다 힌트가 있다', () => {
       for (const event of day.events) {
         if (event.trigger.type !== 'interact' || SCREEN_SIGNALS.includes(event.id)) continue
-        // 선택지를 골라야 일어나는 사건은 선택지가 화면에 떠 있으므로 힌트가 필요 없다
-        if ([event.trigger.objectId].flat().every((id) => id.startsWith('choice:'))) continue
         expect(event.hint, event.id).toBeTruthy()
       }
     })
