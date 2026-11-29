@@ -7,6 +7,7 @@ import {
   closeDateCard,
   endScene,
   newStory,
+  pendingLater,
   runLater,
   sentenceResult,
   signal,
@@ -350,5 +351,38 @@ describe('여러 신호 가운데 하나로 일어나는 사건', () => {
     expect(until(...seen, 'laptop_leave').fired).toContain('d1_close_mail')
     // 메일함을 보기 전에 노트북에서 눈을 떼면 넘어가지 않는다
     expect(until('interact_laptop', 'laptop_leave').fired).not.toContain('d1_close_mail')
+  })
+})
+
+describe('pendingLater', () => {
+  const script: DayScript = {
+    info: { day: 1, week: 1, weekday: '월', title: '시험' },
+    evidence: [],
+    sentences: [],
+    events: [
+      { id: 'start', trigger: { type: 'dayStart' }, effects: [] },
+      { id: 'soon', trigger: { type: 'afterEvent', eventId: 'start', delaySec: 3 }, effects: [] },
+      { id: 'next', trigger: { type: 'afterEvent', eventId: 'soon', delaySec: 5 }, effects: [] },
+      { id: 'pressed', trigger: { type: 'interact', objectId: 'btn' }, effects: [] },
+      {
+        id: 'after_press',
+        trigger: { type: 'afterEvent', eventId: 'pressed', delaySec: 2 },
+        effects: [],
+      },
+    ],
+  }
+
+  it('앞선 사건은 실행됐는데 아직 일어나지 않은, 기다리는 사건만 고른다', () => {
+    const started = startDay(newStory(), script)
+    expect(pendingLater(started.state, script)).toEqual(started.later)
+    expect(pendingLater(started.state, script)).toEqual([{ eventId: 'soon', delaySec: 3 }])
+    const soon = runLater(started.state, script, 'soon').state
+    expect(pendingLater(soon, script)).toEqual([{ eventId: 'next', delaySec: 5 }])
+  })
+
+  it('날이 넘어가는 중에는 기다리는 사건이 없다', () => {
+    const state = startDay(newStory(), script).state
+    const tomorrow: DayScript = { ...script, info: { ...script.info, day: 2 } }
+    expect(pendingLater(state, tomorrow)).toEqual([])
   })
 })

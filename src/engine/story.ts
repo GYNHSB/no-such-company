@@ -121,6 +121,20 @@ export function runLater(prev: StoryState, script: DayScript, eventId: string): 
  */
 export const choiceSignal = (choiceId: string) => `choice:${choiceId}`
 
+/**
+ * 지금 기다리는 중인 사건(몇 초 뒤에 일어나기로 돼 있는데 아직 일어나지 않은 것).
+ * 타이머는 저장되지 않으므로, 저장해 둔 진행을 이어할 때 이것으로 타이머를 다시 건다. 기다리는 시간은 처음부터 다시 센다.
+ */
+export function pendingLater(state: StoryState, script: DayScript): Delayed[] {
+  if (state.day !== script.info.day) return []
+  return script.events.flatMap((event) => {
+    const t = event.trigger
+    if (t.type !== 'afterEvent' || !t.delaySec) return []
+    if (state.fired.includes(event.id) || !state.fired.includes(t.eventId)) return []
+    return [{ eventId: event.id, delaySec: t.delaySec }]
+  })
+}
+
 /** 선택지를 고른다. 지금 선택지에 없는 id면 아무것도 하지 않는다 */
 export function choose(prev: StoryState, script: DayScript, choiceId: string): Step {
   const picked = prev.choice?.choices.find((c) => c.id === choiceId)
