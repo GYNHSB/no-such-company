@@ -30,6 +30,13 @@
 - 그림: 왼쪽 제목 "sign"과 손글씨 부제, 오른쪽 서명하는 손. Claude Design으로 생성 (2026-11-27, 신협성). 원본 PNG는 `assets-src/title/title_sign_night.png`, 게임에는 WebP(품질 86)로 바꿔 넣었다.
 - 그림 안에 플레이어 이름은 없다. 게임은 영상 12.95초에서 멈추고 이 그림으로 바꾼다(영상의 부제 대신 그림의 손글씨 부제를 쓰려고).
 
+## 화장실 (`public/models/bathroom.glb`, `bathroom_lightmap.png`, 원본 `assets-src/bathroom/bathroom.blend`)
+
+- 기본 도형을 조합해 직접 만듦: 벽·바닥·천장, 문 안쪽, 변기, 세면대, 김 서린 거울, 샤워기와 유리 칸막이, 수건·휴지걸이·슬리퍼 같은 소품 (2026-11-30, Claude Code + Blender 5.3 스크립트 `assets-src/bathroom/build_bathroom.py`). 외부 모델을 쓰지 않았다.
+- 타일 무늬는 `room.blend`의 `tex_tiles_ffffff`(벽, 타일 30cm), `tex_tiles_c9c7c2`(바닥, 타일 10cm)를 그대로 가져와 방과 톤을 맞췄다. 김 서린 거울 무늬(`tex_mirror_fog`)는 스크립트가 만든다.
+- 배치는 평면도 사진의 화장실을 위아래로 뒤집어 참고했다(사진 자체는 쓰지 않았다). 방 동쪽 벽의 `bathroom_door` 뒤, `room.glb`와 같은 좌표에 놓인다.
+- 조명은 천장등 하나로 Cycles에서 구웠다(두 번째 UV `Lightmap`). 구운 뒤 `post_lightmap.py`로 잔 얼룩을 부드럽게 하고, 밝기를 방의 구운 빛(가운데값 0.46)보다 조금 밝은 0.58에 맞췄다.
+
 ## 모기 잡기 손 사진 (`public/images/hand_*_raise_day.webp`, `hand_both_*_day.webp`)
 
 - 왼손, 오른손, 맞닿기 직전, 박수, 모기 잡은 손바닥, 빈 손바닥 여섯 장(1600 x 1600, 투명 배경). Claude Design에서 Canva를 연결해 생성 (2026-11-30, 신협성).
