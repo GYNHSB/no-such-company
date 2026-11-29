@@ -41,6 +41,8 @@ export interface StoryState {
   bank: Bank
   /** 그날의 대본이 끝났는지(dayEnd 효과). 이 뒤에 플레이어가 잠들면 다음 날이 시작된다 */
   dayOver: boolean
+  /** 방이 밤인지(night 효과). 날이 바뀌면 낮으로 돌아간다 */
+  night: boolean
 }
 
 /** 빈칸 문장 하나의 판정 결과. solved: 맞음, wrong: 틀림, locked: 연달아 틀려 오늘은 더 못 맞춤. 없으면 아직 맞춰 보지 않았다 */
@@ -82,10 +84,11 @@ export function newStory(day: DayNumber = 1): StoryState {
     wrong: {},
     bank: emptyBank(),
     dayOver: false,
+    night: false,
   }
 }
 
-/** 하루를 시작한다. 경계심, 증거, 기록, 메시지, 맞춘 문장, 은행 장부는 이어지고 그날의 사건 기록, 목표, 장면, 날짜 카드, 틀린 횟수, 하루가 끝났다는 표시는 비운다 */
+/** 하루를 시작한다. 경계심, 증거, 기록, 메시지, 맞춘 문장, 은행 장부는 이어지고 그날의 사건 기록, 목표, 장면, 날짜 카드, 틀린 횟수, 하루가 끝났다는 표시, 밤은 비운다 */
 export function startDay(prev: StoryState, script: DayScript): Step {
   const state: StoryState = {
     ...structuredClone(prev),
@@ -97,6 +100,7 @@ export function startDay(prev: StoryState, script: DayScript): Step {
     dateCard: null,
     wrong: {},
     dayOver: false,
+    night: false,
   }
   return run(state, (s, later) => emit(s, script, { type: 'dayStart' }, later))
 }
@@ -272,6 +276,9 @@ function applyEffects(s: StoryState, script: DayScript, effects: Effect[], later
         break
       case 'dateCard':
         s.dateCard = fx.text
+        break
+      case 'night':
+        s.night = fx.on
         break
       case 'laptop':
         s.laptop = fx.screen

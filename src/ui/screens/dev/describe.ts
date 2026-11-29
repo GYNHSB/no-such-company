@@ -105,6 +105,8 @@ export function effectText(effect: Effect, cards: readonly EvidenceCard[]): stri
       return `혼잣말 ${effect.lines.length}줄 · "${brief(effect.lines[0] ?? '')}"`
     case 'dateCard':
       return `날짜 카드 · "${effect.text}"`
+    case 'night':
+      return effect.on ? '밤이 됨' : '낮이 됨'
     case 'laptop':
       return `노트북 화면 · ${effect.screen}`
     case 'dayEnd':

@@ -86,6 +86,7 @@ export type Effect =
   | { type: 'goal'; text: string } // 화면 위 목표 문구
   | { type: 'monologue'; lines: string[] } // 화면 아래 혼잣말 창에 한 줄씩. '{name}'은 이름으로 바뀐다
   | { type: 'dateCard'; text: string } // "그날 오후"처럼 시간이 건너뛸 때 뜨는 카드
+  | { type: 'night'; on: boolean } // 방이 밤이 된다. 날이 바뀌면 다시 낮이다
   | { type: 'laptop'; screen: string } // 노트북에 띄울 화면(gameStore의 LaptopScreen). 'off'면 끈다
   // 그날의 마지막 사건에 넣는다. 하루가 끝났다고 적어 두고, 플레이어가 침대에 누우면 다음 날이 시작된다
   | { type: 'dayEnd' }

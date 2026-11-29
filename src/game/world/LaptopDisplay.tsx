@@ -140,7 +140,12 @@ function BrowserWindow() {
           />
         )
       case 'search':
-        return <SearchScreen onClose={() => close('search')} />
+        return (
+          <SearchScreen
+            onSearch={(query) => press(laptopSignal.search(query))}
+            onClose={() => close('search')}
+          />
+        )
       case 'newtab':
         return <NewTabPage bookmarks={bookmarks} onOpen={visit} onClose={() => close('newtab')} />
     }
