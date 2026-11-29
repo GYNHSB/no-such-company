@@ -63,6 +63,17 @@ describe('2일차', () => {
     expect(step.state.dayOver).toBe(false)
   })
 
+  it('빈칸을 여러 번 넣거나 주식회사를 붙여 검색해도 넘어간다', () => {
+    const ready = () => press(press(start(), 'interact_laptop'), phoneSignal.seeAccount('opened-1'))
+    expect(press(ready(), laptopSignal.search('세움   파트너스')).state.dayOver).toBe(true)
+    expect(press(ready(), laptopSignal.search('주식회사 세움파트너스')).state.dayOver).toBe(true)
+  })
+
+  it('본인 인증 문자만 읽어도 계좌 알림을 확인한 것으로 친다', () => {
+    const step = press(press(start(), 'interact_laptop'), phoneSignal.read('d2-sms-cert'))
+    expect(step.state.evidence).toContain('account_alert')
+  })
+
   it('빈칸 문장은 개통 안내 우편으로 맞춘다', () => {
     const got = press(start(), 'interact_mail').state
     expect(submitSentence(got, day2, 's2_line', ['line_opened_mail']).state.solved).toEqual([
