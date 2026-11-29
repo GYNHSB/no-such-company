@@ -163,6 +163,9 @@ function wallOutlet() {
     part(new CylinderGeometry(0.0185, 0.0185, 0.014, 20), '#e6e3db', [-1.982, 0.3, 0.5]),
     part(new CylinderGeometry(0.0195, 0.0215, 0.012, 20), '#e6e3db', [-1.969, 0.3, 0.5]),
     part(new CylinderGeometry(0.006, 0.0085, 0.03, 12), '#b8b5ad', [-1.97, 0.272, 0.5], false),
+    // 공유기 옆의 벽: room.glb의 콘센트 판을 감추면 그 뒤에 구워진 어두운 자국이 드러난다.
+    // 방의 라이트맵은 고칠 수 없어서, 구멍이 없는 막음판으로 덮는다(자국의 번진 가장자리까지 덮게 조금 크다)
+    part(new BoxGeometry(0.008, 0.13, 0.092), '#f4f2ec', [-1.996, 0.3, 2.2], false),
   )
   return outlet
 }
