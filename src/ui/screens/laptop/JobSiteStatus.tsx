@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Browser } from './Browser'
 import { Icon } from './icons'
+import { JobDetail, JobsPage } from './JobBoard'
+import board from './JobBoard.module.css'
 import styles from './JobSiteStatus.module.css'
 import { usePageHistory } from './pageHistory'
 
@@ -21,16 +23,43 @@ export interface Posting {
   place: string
   /** 마감 표시 ('D-3', '상시') */
   due: string
+  /** 공고 카드에 넣을 회사 사진(public/images의 파일 이름). 없으면 색 면에 회사 이름을 적는다 */
+  photo?: string
+  /** 합격보상금(원). 없으면 적지 않는다 */
+  reward?: number
+  /** 태그. 목록의 칩으로 거르고 상세에 보여 준다 */
+  tags?: readonly string[]
+  /** 카드에 붙는 배지 ('응답률 매우 높음') */
+  badge?: string
+  /** 상세 화면의 내용 */
+  detail?: PostingDetail
+}
+
+export interface PostingDetail {
+  /** 근무지의 주소. 지어낸 주소다 */
+  address: string
+  /** 회사 한 줄 소개 */
+  about: string
+  /** 사원 수와 설립 연도 ('12명', '2021년') */
+  staff: string
+  founded: string
+  intro: string
+  tasks: readonly string[]
+  requirements: readonly string[]
+  preferred: readonly string[]
+  benefits: readonly string[]
 }
 
 export interface PortfolioPage {
   no: number
   title: string
   kind: string
+  /** 작품 그림(public/images의 파일 이름). 없으면 색 면에 번호를 적는다 */
+  image?: string
 }
 
 interface Props {
-  /** 서류 탈락한 지원 건 전부. 처음에는 위에서 15건만 보이고 "더 보기"로 나머지를 연다 */
+  /** 불합격한 지원 건 전부. 처음에는 위에서 15건만 보이고 "더 보기"로 나머지를 연다 */
   applications: readonly Application[]
   /** 포트폴리오 조회 수 */
   portfolioViews: number
@@ -42,7 +71,12 @@ interface Props {
   onClose?: () => void
 }
 
-type Page = 'jobs' | 'status' | 'portfolio'
+/** 사이트 안의 페이지. `job:공고id`는 그 공고의 상세 화면이다 */
+type Page = 'jobs' | 'status' | 'portfolio' | `job:${string}`
+
+/** 사이트 이름. 로고 그림 없이 글자만 쓴다 */
+const SITE = 'want'
+const ADDRESS = 'want.example'
 
 const PAGES: { id: Page; label: string; title: string; path: string }[] = [
   { id: 'jobs', label: '채용', title: '채용 공고', path: 'jobs/design' },
@@ -60,7 +94,7 @@ function thumb(name: string) {
   return { background: `var(--web-thumb-${(n % THUMBS) + 1})` }
 }
 
-/** 1일차 장면 2. 취업 사이트. 지원 현황(서류 탈락이 줄줄이)에서 시작하고, 채용 공고와 내 포트폴리오도 볼 수 있다 */
+/** 1일차 장면 2. 취업 사이트. 지원 현황(불합격이 줄줄이)에서 시작하고, 채용 공고와 내 포트폴리오도 볼 수 있다 */
 export function JobSiteStatus({
   applications,
   portfolioViews,
@@ -69,19 +103,40 @@ export function JobSiteStatus({
   onClose,
 }: Props) {
   const { page, go, onBack, onForward } = usePageHistory<Page>('status')
-  const current = PAGES.find((p) => p.id === page) ?? PAGES[1]
+  // 북마크와 지원 여부는 목록, 상세, 추천 공고가 같이 본다
+  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set())
+  const [applied, setApplied] = useState<ReadonlySet<string>>(new Set())
+  const [banner, setBanner] = useState(true)
+  const openId = page.startsWith('job:') ? page.slice('job:'.length) : null
+  const opened = openId ? postings.find((p) => p.id === openId) : undefined
+  // 상세 화면에서도 메뉴의 "채용"에 밑줄이 간다
+  const tab: Page = openId ? 'jobs' : page
+  const current = PAGES.find((p) => p.id === tab) ?? PAGES[1]
+  const shared = {
+    saved,
+    onSave: (id: string) => setSaved((cur) => toggled(cur, id)),
+    onOpen: (id: string) => go(`job:${id}`),
+  }
+
+  // 페이지를 옮기면 맨 위에서 시작한다. 스크롤하는 칸은 브라우저 틀(Browser)의 것이라 위로 올라가며 찾는다
+  const top = useRef<HTMLElement>(null)
+  useEffect(() => {
+    let box = top.current?.parentElement
+    while (box && box.scrollHeight <= box.clientHeight) box = box.parentElement
+    box?.scrollTo({ top: 0 })
+  }, [page])
 
   return (
     <Browser
-      title={`${current.title} | 구직로그`}
-      url={`gujiklog.example/${current.path}`}
-      favicon="구"
+      title={`${opened ? opened.role : current.title} | ${SITE}`}
+      url={`${ADDRESS}/${openId ? `wd/${openId}` : current.path}`}
+      favicon="w"
       screen="jobsite"
       onClose={onClose}
       onBack={onBack}
       onForward={onForward}
     >
-      <header className={styles.site}>
+      <header ref={top} className={styles.site}>
         <div className={styles.siteInner}>
           <button
             id="btn_jobsite_home"
@@ -89,10 +144,7 @@ export function JobSiteStatus({
             className={styles.logo}
             onClick={() => go('jobs')}
           >
-            <span className={styles.logoMark} aria-hidden="true">
-              ㄱ
-            </span>
-            구직로그
+            {SITE}
           </button>
           <nav className={styles.menu} aria-label="사이트 메뉴">
             {PAGES.map((p) => (
@@ -100,8 +152,8 @@ export function JobSiteStatus({
                 key={p.id}
                 id={`btn_jobsite_tab_${p.id}`}
                 type="button"
-                className={p.id === page ? `${styles.tab} ${styles.current}` : styles.tab}
-                aria-current={p.id === page ? 'page' : undefined}
+                className={p.id === tab ? `${styles.tab} ${styles.current}` : styles.tab}
+                aria-current={p.id === tab ? 'page' : undefined}
                 onClick={() => go(p.id)}
               >
                 {p.label}
@@ -125,17 +177,68 @@ export function JobSiteStatus({
         {page === 'status' && (
           <StatusPage applications={applications} portfolioViews={portfolioViews} />
         )}
-        {page === 'jobs' && <JobsPage postings={postings} />}
+        {page === 'jobs' && <JobsPage postings={postings} {...shared} />}
+        {opened && (
+          <JobDetail
+            key={opened.id}
+            posting={opened}
+            postings={postings}
+            applied={applied}
+            onApply={(id) => setApplied((cur) => new Set(cur).add(id))}
+            applications={applications.length}
+            {...shared}
+          />
+        )}
+        {openId && !opened && (
+          <div className={styles.missing}>
+            <h1 className={styles.title}>공고를 찾을 수 없어요</h1>
+            <p>마감됐거나 주소가 바뀐 공고예요.</p>
+            <button
+              id="btn_jobsite_to_list"
+              type="button"
+              className={styles.more}
+              onClick={() => go('jobs')}
+            >
+              채용 공고 목록으로
+            </button>
+          </div>
+        )}
         {page === 'portfolio' && <PortfolioPageView pages={portfolio} views={portfolioViews} />}
       </main>
 
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
-          <span className={styles.footerLogo}>구직로그</span>
+          <span className={styles.footerLogo}>{SITE}</span>
           <span>이용약관 · 개인정보 처리방침 · 고객센터 · 공지사항</span>
-          <span>© 2026 구직로그. 이 사이트는 게임 속 가상 서비스입니다.</span>
+          <span>© 2026 {SITE}. 이 사이트는 게임 속 가상 서비스입니다.</span>
         </div>
       </footer>
+
+      {/* 아래에 붙어 있는 띠. 포트폴리오로 보내고, 닫을 수 있다 */}
+      {banner && page !== 'portfolio' && (
+        <aside className={board.banner}>
+          <div className={board.bannerInner}>
+            <strong>포트폴리오를 공개해 두면 기업이 먼저 제안을 보내요.</strong>
+            <button
+              id="btn_jobsite_banner"
+              type="button"
+              className={board.bannerButton}
+              onClick={() => go('portfolio')}
+            >
+              더 알아보기
+            </button>
+            <button
+              id="btn_jobsite_banner_close"
+              type="button"
+              className={board.bannerClose}
+              aria-label="닫기"
+              onClick={() => setBanner(false)}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        </aside>
+      )}
     </Browser>
   )
 }
@@ -177,9 +280,6 @@ function StatusPage({
         {shown.map((a) => (
           <div key={a.id} className={styles.tr} role="row">
             <span className={styles.company} role="cell">
-              <span className={styles.companyLogo} style={thumb(a.company)} aria-hidden="true">
-                {a.company[0]}
-              </span>
               {a.company}
             </span>
             <span className={styles.role} role="cell">
@@ -189,7 +289,7 @@ function StatusPage({
               {a.appliedAt}
             </span>
             <span role="cell">
-              <span className={styles.badge}>서류 탈락</span>
+              <span className={styles.badge}>불합격</span>
             </span>
           </div>
         ))}
@@ -201,7 +301,7 @@ function StatusPage({
           className={styles.more}
           onClick={() => setAll(true)}
         >
-          서류 탈락 {hidden}건 더 보기
+          불합격 {hidden}건 더 보기
           <Icon name="down" size={16} />
         </button>
       )}
@@ -209,117 +309,11 @@ function StatusPage({
   )
 }
 
-type Sort = 'latest' | 'due'
-
-const SORTS: { id: Sort; label: string }[] = [
-  { id: 'latest', label: '최신순' },
-  { id: 'due', label: '마감임박순' },
-]
-
-/** 마감까지 남은 날. '상시'는 맨 뒤로 */
-function dueDays(due: string) {
-  const m = /^D-(\d+)$/.exec(due)
-  return m ? Number(m[1]) : Infinity
-}
-
-// 추천 조건 칩은 장식. 누를 수 없다
-const CHIPS = [
-  '서울·경기',
-  '신입 가능',
-  '응답률 높은 기업',
-  '재택 가능',
-  '50인 이하',
-  '연봉 정보 공개',
-]
-
 function toggled(set: ReadonlySet<string>, id: string) {
   const next = new Set(set)
   if (next.has(id)) next.delete(id)
   else next.add(id)
   return next
-}
-
-function JobsPage({ postings }: { postings: readonly Posting[] }) {
-  const [applied, setApplied] = useState<ReadonlySet<string>>(new Set())
-  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set())
-  const [sort, setSort] = useState<Sort>('latest')
-  const list =
-    sort === 'latest' ? postings : [...postings].sort((a, b) => dueDays(a.due) - dueDays(b.due))
-
-  return (
-    <>
-      <div className={styles.filterHead}>
-        <span className={styles.select}>
-          디자인 전체 <Icon name="down" size={18} />
-        </span>
-        <span className={styles.select}>
-          신입 <Icon name="down" size={18} />
-        </span>
-        <div className={styles.sort} role="group" aria-label="정렬">
-          {SORTS.map((s) => (
-            <button
-              key={s.id}
-              id={`btn_jobsite_sort_${s.id}`}
-              type="button"
-              className={
-                sort === s.id ? `${styles.sortButton} ${styles.sortOn}` : styles.sortButton
-              }
-              aria-pressed={sort === s.id}
-              onClick={() => setSort(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <ul className={styles.chips} aria-label="추천 조건">
-        {CHIPS.map((c) => (
-          <li key={c} className={styles.chip}>
-            {c}
-          </li>
-        ))}
-      </ul>
-
-      <ul className={styles.grid}>
-        {list.map((p) => {
-          const done = applied.has(p.id)
-          const isSaved = saved.has(p.id)
-          return (
-            <li key={p.id} className={styles.card}>
-              <div className={styles.thumb} style={thumb(p.company)}>
-                <span className={styles.due}>{p.due}</span>
-                <button
-                  id={`btn_jobsite_bookmark_${p.id}`}
-                  type="button"
-                  className={isSaved ? `${styles.mark} ${styles.marked}` : styles.mark}
-                  aria-label="북마크"
-                  aria-pressed={isSaved}
-                  onClick={() => setSaved((s) => toggled(s, p.id))}
-                >
-                  <Icon name="bookmark" size={20} />
-                </button>
-                <span className={styles.thumbName}>{p.company}</span>
-              </div>
-              <strong className={styles.cardRole}>{p.role}</strong>
-              <span className={styles.cardCompany}>{p.company}</span>
-              <span className={styles.cardMeta}>
-                {p.place} · {p.career}
-              </span>
-              <button
-                id={`btn_jobsite_apply_${p.id}`}
-                type="button"
-                className={done ? styles.applied : styles.apply}
-                disabled={done}
-                onClick={() => setApplied((s) => new Set(s).add(p.id))}
-              >
-                {done ? '지원 완료' : '지원하기'}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </>
-  )
 }
 
 function PortfolioPageView({ pages, views }: { pages: readonly PortfolioPage[]; views: number }) {
@@ -346,7 +340,16 @@ function PortfolioPageView({ pages, views }: { pages: readonly PortfolioPage[]; 
           {pages.map((p) => (
             <li key={p.no} className={styles.pageCard}>
               <div className={styles.pageThumb} style={thumb(p.title)}>
-                {String(p.no).padStart(2, '0')}
+                {p.image ? (
+                  <img
+                    className={styles.photo}
+                    src={`${import.meta.env.BASE_URL}images/${p.image}`}
+                    alt=""
+                    loading="lazy"
+                  />
+                ) : (
+                  String(p.no).padStart(2, '0')
+                )}
               </div>
               <strong className={styles.cardRole}>{p.title}</strong>
               <span className={styles.cardMeta}>{p.kind}</span>

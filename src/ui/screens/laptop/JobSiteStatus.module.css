@@ -32,16 +32,6 @@
   letter-spacing: -0.03em;
   cursor: pointer;
 }
-.logoMark {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: var(--web-accent);
-  color: var(--web-surface);
-  font-size: 14px;
-}
 .menu {
   display: flex;
   align-self: stretch;
@@ -116,7 +106,7 @@
 }
 .title {
   margin: 0 0 20px;
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -127,7 +117,7 @@
   grid-template-columns: repeat(5, 1fr);
   padding: 22px 0;
   border: 1px solid var(--web-line);
-  border-radius: 12px;
+  border-radius: var(--web-radius);
   background: var(--web-surface);
 }
 .stat {
@@ -140,7 +130,7 @@
   border-left: 1px solid var(--web-line);
 }
 .statValue {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
 }
 .statLabel {
@@ -162,8 +152,13 @@
   color: var(--web-accent);
 }
 .table {
-  border-top: 2px solid var(--web-ink);
+  overflow: hidden;
+  border: 1px solid var(--web-line);
+  border-radius: var(--web-radius);
   background: var(--web-surface);
+}
+.tr:last-child {
+  border-bottom: 0;
 }
 .tr {
   display: grid;
@@ -182,33 +177,21 @@
   background: var(--web-bg);
 }
 .company {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 600;
-}
-.companyLogo {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  color: var(--web-thumb-ink);
   font-size: var(--web-text-meta);
-  font-weight: 700;
 }
 .role {
   color: var(--web-ink);
+  font-weight: 600;
 }
 .date {
   font-size: var(--web-text-meta);
   color: var(--web-muted);
 }
 .badge {
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  border-radius: 4px;
   background: var(--web-reject-bg);
-  font-size: var(--web-text-meta);
+  font-size: 12px;
   font-weight: 600;
   color: var(--web-reject);
 }
@@ -223,9 +206,10 @@
   border: 1px solid var(--web-line);
   border-radius: var(--web-radius);
   background: var(--web-surface);
-  color: var(--web-ink);
+  color: var(--web-accent);
   font: inherit;
   font-size: var(--web-text-body);
+  font-weight: 600;
   cursor: pointer;
 }
 .more:hover,
@@ -233,155 +217,22 @@
   background: var(--web-bg);
 }
 
-/* ── 채용 공고 ── */
-.filterHead {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 20px;
-}
-.select {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.sort {
-  display: flex;
-  margin-left: auto;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--web-line);
-}
-.sortButton {
-  padding: 6px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--web-muted);
-  font: inherit;
-  font-size: var(--web-text-meta);
-  cursor: pointer;
-}
-.sortOn {
-  background: var(--web-surface);
-  color: var(--web-ink);
-  font-weight: 600;
-  box-shadow: var(--web-shadow);
-}
-.chips {
-  display: flex;
-  gap: 8px;
-  margin: 0 0 28px;
-  padding: 0 0 20px;
-  border-bottom: 1px solid var(--web-line);
-  list-style: none;
-}
-.chip {
-  padding: 8px 14px;
-  border: 1px solid var(--web-line);
-  border-radius: var(--web-radius);
-  background: var(--web-surface);
-  font-size: var(--web-text-meta);
-}
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 32px 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.thumb {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  margin-bottom: 10px;
-  border-radius: var(--web-radius);
-}
-.thumbName {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--web-thumb-ink);
-}
-.due {
+/* 회사 사진이 있는 카드. 사진이 칸을 가득 채우고, 사진 위의 북마크는 밝게 한다 */
+.photo {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 3px 8px;
-  border-radius: 4px;
-  background: var(--web-surface);
-  font-size: 12px;
-  font-weight: 700;
-}
-.mark {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  padding: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--web-thumb-ink);
-  cursor: pointer;
-}
-.mark:hover,
-.mark:focus-visible {
-  background: var(--web-hover-dark);
-}
-.marked svg {
-  fill: var(--web-accent);
-  stroke: var(--web-accent);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 }
 .cardRole {
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-.cardCompany {
-  font-size: var(--web-text-body);
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 .cardMeta {
   font-size: var(--web-text-meta);
-  color: var(--web-muted);
-}
-.apply,
-.applied {
-  margin-top: 10px;
-  padding: 9px 0;
-  border-radius: var(--web-radius);
-  font: inherit;
-  font-size: var(--web-text-meta);
-  font-weight: 600;
-}
-.apply {
-  border: 1px solid var(--web-accent);
-  background: var(--web-surface);
-  color: var(--web-accent);
-  cursor: pointer;
-}
-.apply:hover,
-.apply:focus-visible {
-  background: var(--web-accent);
-  color: var(--web-surface);
-}
-.applied {
-  border: 1px solid var(--web-line);
-  background: var(--web-bg);
   color: var(--web-muted);
 }
 
@@ -399,7 +250,7 @@
   gap: 6px;
   padding: 28px 20px;
   border: 1px solid var(--web-line);
-  border-radius: 12px;
+  border-radius: var(--web-radius);
   background: var(--web-surface);
 }
 .avatar {
@@ -410,7 +261,8 @@
   background: var(--web-thumb-3);
 }
 .profileName {
-  font-size: 18px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .facts {
   display: grid;
@@ -432,7 +284,7 @@
 .pages {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 28px 20px;
+  gap: 32px 24px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -443,10 +295,12 @@
   gap: 4px;
 }
 .pageThumb {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
   margin-bottom: 8px;
+  overflow: hidden;
   border-radius: var(--web-radius);
   font-size: 32px;
   font-weight: 800;
@@ -470,4 +324,10 @@
   font-size: var(--web-text-body);
   font-weight: 800;
   color: var(--web-ink);
+}
+
+/* 없는 공고를 열었을 때 */
+.missing {
+  padding: 60px 0;
+  text-align: center;
 }

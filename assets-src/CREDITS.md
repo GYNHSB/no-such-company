@@ -46,6 +46,36 @@
 - 대사와 구간의 시각은 `assets-src/interview/interview_v3style_timecodes.json`과 같은 내용의 자막 파일 `.srt`에 있다. 게임이 쓰는 값은 `src/ui/screens/laptop/videoScript.ts`에 옮겨 적었다.
 - 영상 안에 플레이어 이름은 없다.
 
+## 채용 사이트 공고의 회사 사진 (`public/images/jobsite_*.webp`)
+
+- 여덟 장이다. 원본은 PNG(1672 x 941, 두 장은 1376 x 768)이고 레포에는 넣지 않았다. 원본을 만든 도구와 날짜는 만든 사람이 적는다.
+
+| 파일                             | 원본                                    |
+| -------------------------------- | --------------------------------------- |
+| `jobsite_office_day.webp`        | Gemini_Generated_Image_rw5iiarw5iiarw5i |
+| `jobsite_meeting_room_day.webp`  | 햇살 가득한 모던 회의실                 |
+| `jobsite_office_night.webp`      | 도시 야경이 비치는 따뜻한 오피스        |
+| `jobsite_whiteboard_night.webp`  | Gemini_Generated_Image_4y6u6f4y6u6f4y6u |
+| `jobsite_meeting_night.webp`     | 도시의 밤, 열띤 아이디어 회의           |
+| `jobsite_desk_night.webp`        | 따뜻한 램프가 비추는 밤의 책상          |
+| `jobsite_lounge_talk_night.webp` | 도심 야경 속 따뜻한 오피스 라운지 모임  |
+| `jobsite_lounge_night.webp`      | 밤의 아늑한 오피스 라운지               |
+
+- 가운데를 4:3으로 잘라 800 x 600 WebP(품질 80, 한 장에 30 ~ 63KB)로 바꿨다. 2026-11-30, ffmpeg.
+- 공고 24건에 위 표의 차례대로 돌려 쓴다(`jobSiteSample.ts`의 `PHOTOS`). 밝은 낮 사진 두 장이 목록의 첫 줄에 오게 맨 앞에 두었다. 공고 상세의 사진 넘겨 보기에도 쓴다.
+- 사진 안에 플레이어 이름과 실제 브랜드는 없다. 사진 속 사람은 실제 인물이 아니다(만든 사람이 확인한다).
+
+## 채용 사이트 포트폴리오의 작품 그림 (`public/images/portfolio_*.svg`)
+
+- 다섯 장을 SVG로 직접 그렸다 (2026-11-30, Claude Code). 외부 자료를 쓰지 않았다.
+  - `portfolio_bakery.svg`: 동네 빵집 브랜드 리뉴얼(포장 상자, 로고, 색)
+  - `portfolio_library.svg`: 구립 도서관 안내 표지판(층별 안내판, 픽토그램)
+  - `portfolio_fair.svg`: 청년 창업 박람회 포스터 3종. 도형만으로 만들었고 손글씨는 넣지 않았다(4일차 대본이 "세 번째 장에는 이런 게 없다"고 한다)
+  - `portfolio_banchan.svg`: 반찬 가게 모바일 주문 화면(홈, 상세, 장바구니)
+  - `portfolio_poetry.svg`: 독립 출판 시집 표지와 내지
+- 가게, 도서관, 출판사 이름은 모두 지어낸 것이다(밀담, 새봄구립도서관, 찬찬, 물결출판).
+- 글자는 글꼴 파일을 넣지 않고 보는 컴퓨터의 글꼴로 그린다. 직접 만든 이미지로 바꿀 때는 `jobSiteSample.ts`의 `image`만 바꾸면 된다.
+
 ## 모레온 로고 (`public/images/logo_moraeon.svg`)
 
 - 둥근 사각형 두 장이 겹친 모양을 SVG 코드로 직접 그림 (2026-11-27, Claude Code). 외부 자료를 쓰지 않았다.
