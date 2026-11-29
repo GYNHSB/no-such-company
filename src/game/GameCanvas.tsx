@@ -23,6 +23,7 @@ import { PROP_HITS } from '@/game/world/powerStrip'
 import { Props } from '@/game/world/Props'
 import { Room } from '@/game/world/Room'
 import { RoomColliders } from '@/game/world/RoomColliders'
+import { cableGame } from '@/minigames/cables'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { useStoryStore } from '@/stores/storyStore'
@@ -32,6 +33,9 @@ import { StoryLayer } from '@/ui/screens/StoryLayer'
 const StoryInspector = import.meta.env.DEV
   ? lazy(() => import('@/ui/screens/dev/StoryInspector'))
   : null
+
+/** 전선 정리 미니게임. 열 때만 불러온다 */
+const CableGame = lazy(cableGame.load)
 
 // 해상도 배율 상한. 고해상도 화면에서 3배 이상으로 렌더링하지 않도록 2로 제한한다.
 const MAX_DPR = Math.min(2, window.devicePixelRatio)
@@ -66,8 +70,9 @@ const ALWAYS_USABLE = [
 /** 책상 위 휴대폰 자리의 납작한 상자. 화면에는 DeskPhone이 대신 그리고, 집은 뒤에는 가리킬 수도 없다. */
 const PHONE_SLAB = ['interact_phone']
 /** room.glb에서 그리지 않는 물건. 휴대폰은 DeskPhone이, 노트북은 Laptop(laptop.glb)이 대신 그린다 */
-// 벽 콘센트의 공유기 플러그(interact_router_plug)는 멀티탭(powerStrip.ts)이 대신한다
-const ROOM_HIDE = [...PHONE_SLAB, 'interact_laptop', 'interact_router_plug']
+// 벽 콘센트의 공유기 플러그(interact_router_plug)는 멀티탭(powerStrip.ts)이 대신하고,
+// 벽 콘센트(outlets)는 멀티탭의 플러그가 꽂힌 것(Props.tsx)을 대신 그린다
+const ROOM_HIDE = [...PHONE_SLAB, 'interact_laptop', 'interact_router_plug', 'outlets']
 /** 의자에 앉아 있는 동안 고르지 않는 물건. 앉은 채로 침대에 눕는 것은 어색해서 뺀다 */
 const SEATED_IGNORE = ['chair', 'bed']
 /**
@@ -78,19 +83,13 @@ const NAMED = ['bed', 'chair', 'desk_lamp', 'light_switch', ...PROP_NAMES, ...Ob
 /** room.glb 밖에서 코드로 만든 누를 수 있는 물체 */
 const EXTRA = [LIGHT_SWITCH_BOX, PROP_HITS]
 
-/** 얽힌 전선을 한 가닥 풀어 가지런히 놓는다. 쭈그려 앉아 의자를 빼 두어야 손이 닿는다 */
+/** 얽힌 전선 앞에 앉아 전선 정리(미니게임)를 연다. 쭈그려 앉아 의자를 빼 두어야 손이 닿는다 */
 function tidy() {
-  const { crouched, chairOut, tidied, tidyNext } = useGameStore.getState()
+  const { crouched, chairOut, openView } = useGameStore.getState()
   const { say } = useMonologueStore.getState()
   if (!crouched) return say('서서는 손이 닿지 않는다. 쭈그려 앉아야겠다.')
   if (!chairOut) return say('의자 다리에 선이 걸려 있다. 의자부터 빼야겠다.')
-  tidyNext()
-  const left = PLUG_IDS.length - tidied - 1
-  say(
-    left > 0
-      ? `한 가닥을 풀어 가지런히 놓았다. ${left}가닥 남았다.`
-      : '다 풀었다. 이제 어느 선이 어디로 가는지 한눈에 보인다.',
-  )
+  openView('cables')
 }
 
 /** 물건을 골랐을 때. 고른 물건은 모두 엔진에 알리고(대본이 반응하거나 살펴보기 대사가 나온다), 보는 것을 바꾸거나 불을 켜고 끈다 */
@@ -145,7 +144,10 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   const propSpots = useGameStore((s) => s.propSpots)
   const carrying = useGameStore((s) => s.carrying)
   const chairOut = useGameStore((s) => s.chairOut)
-  const allTidy = useGameStore((s) => s.tidied >= PLUG_IDS.length)
+  const plugSockets = useGameStore((s) => s.plugSockets)
+  const cables = useGameStore((s) => s.cables)
+  const closeView = useGameStore((s) => s.closeView)
+  const stripSpot = useGameStore((s) => s.stripSpot)
   const story = useStoryStore((s) => s.story)
   const script = useStoryStore((s) => s.script)
   /** 현관에 우편물이 놓여 있는지 */
@@ -159,10 +161,8 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
       ...(hasPhone ? PHONE_SLAB : []),
       ...(mailWaiting ? [] : [MAIL]),
       ...(seated ? SEATED_IGNORE : []),
-      // 다 푼 전선은 더 고르지 않는다
-      ...(allTidy ? [CABLES] : []),
     ],
-    [hasPhone, mailWaiting, seated, allTidy],
+    [hasPhone, mailWaiting, seated],
   )
   const hide = useMemo(() => (mailWaiting ? ROOM_HIDE : [...ROOM_HIDE, MAIL]), [mailWaiting])
   // 5일차에 초기화를 멈춘 공유기 플러그는 다시 눌러도 뽑힌 채로 둔다
@@ -170,7 +170,9 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   // 스탠드는 플러그가 꽂혀 있어야 켜진다
   const lampOn = deskLamp && !unplugged.includes('lamp')
   // 플러그와 물건이 자리를 옮기면 고르는 판정이 자리를 다시 잰다
-  const moved = `${unplugged.join()}|${JSON.stringify(propSpots)}|${routerPulled}|${chairOut}`
+  // 뽑힌 플러그는 줄 끝이 있는 데 누워 있어서, 미니게임에서 줄을 옮기면 자리가 바뀐다
+  const plugsAt = `${Object.values(plugSockets).join()}|${PLUG_IDS.map((id) => cables?.[id]?.slice(0, 3).join()).join(';')}`
+  const moved = `${unplugged.join()}|${JSON.stringify(propSpots)}|${routerPulled}|${chairOut}|${plugsAt}|${JSON.stringify(stripSpot)}`
   // 고를 수 있는 물건: 언제든 쓰는 것, 그날 살펴볼 말이 있는 것, 대본이 지금 기다리는 것.
   // 내용이 같으면 같은 배열을 넘기려고 글자로 이어 붙여 비교한다(사건이 실행될 때마다 물건 찾기를 새로 만들지 않는다)
   const usableKey = [
@@ -185,7 +187,13 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   return (
     <div className="game-canvas">
       {/* flat: 구운 조명 색이 톤 매핑으로 바뀌지 않게 한다 */}
-      <Canvas flat dpr={dpr} camera={{ position: START.position, fov: 70, near: 0.05 }}>
+      {/* 전선 정리 미니게임이 열려 있는 동안 방은 그리기를 멈춘다(내리지는 않는다. 서 있던 자리가 남아야 한다) */}
+      <Canvas
+        flat
+        dpr={dpr}
+        frameloop={view === 'cables' ? 'never' : 'always'}
+        camera={{ position: START.position, fov: 70, near: 0.05 }}
+      >
         <PerformanceMonitor onIncline={() => setDpr(MAX_DPR)} onDecline={() => setDpr(1)} />
         <color attach="background" args={[night ? '#0d1018' : '#b9c2c9']} />
         {/* 조명을 굽지 않은 물건(휴대폰, 우편물, 공유기 플러그)을 비추는 약한 빛. 천장등을 켜면 밝아진다. */}
@@ -244,6 +252,11 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
         pickKeyLabel={PICK_KEY.label}
         crouchKeyLabel={CROUCH_KEY.label}
       />
+      {view === 'cables' && (
+        <Suspense fallback={null}>
+          <CableGame onExit={closeView} />
+        </Suspense>
+      )}
       {import.meta.env.DEV && view === 'laptop' && <LaptopScreenPicker />}
       {StoryInspector && (
         <Suspense fallback={null}>

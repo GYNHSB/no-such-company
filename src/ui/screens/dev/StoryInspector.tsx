@@ -34,6 +34,7 @@ const REMEMBER = 'story-inspector-open'
 type Tab = 'state' | 'script'
 
 const VIEW_LABELS: Record<View, string> = {
+  cables: '전선 정리 (미니게임)',
   room: '방 (걸어 다니는 중)',
   seat: '의자에 앉음',
   laptop: '노트북 화면',

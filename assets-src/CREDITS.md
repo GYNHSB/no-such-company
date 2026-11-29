@@ -49,6 +49,16 @@
 - 방의 조명(`room_lightmap.png`)에는 굽지 않았다(옮길 수 있는 물건이라서). 대신 아래 "자리마다의 빛"을 놓인 자리에 맞춰 입힌다.
 - 놓는 자리와 전선이 지나는 길은 `src/game/world/powerStrip.ts`에 있다. 전선은 코드로 만든다.
 
+## 전선 정리 미니게임의 무대 (`public/models/cables.glb`, `cables_lightmap.png`, 원본 `assets-src/cables/cables.blend`)
+
+- `assets-src/room/room.blend`에서 멀티탭 둘레(바닥, 서쪽 벽, 걸레받이, 책상, 의자, 콘센트, 공유기, 휴지통)를 가져와 x -2.1 ~ -0.2, z 0.05 ~ 3.05(게임 좌표)로 잘랐다 (2026-11-30, Claude Code + Blender MCP). 방과 같은 좌표를 쓴다. `room.blend`는 고치지 않았다. 외부 자료를 새로 쓰지 않았다(바닥과 책상의 그림은 방의 것 그대로다).
+- 벽의 콘센트(`outlets`)는 방의 것(얇은 판 두 개)을 쓰지 않고 새로 만들었다: 공유기 옆의 것은 빼고, 책상 뒤의 것은 벽판에 플러그가 꽂혀 선이 아래로 나오는 모양이다. 멀티탭에서 오는 선이 여기서 끝난다.
+- 의자는 책상에서 빼 둔 자리(+0.75, +0.25)에 있다. 멀티탭은 `props.blend`의 `prop_strip`을 방에 놓인 자리에 두었다.
+- 플러그 두 가지를 기본 도형으로 새로 만들었다: `plug_basic`(둥근 몸통), `plug_adapter`(충전기 어댑터). 원점은 구멍 윗면 가운데이고 선은 +x로 나간다. 게임이 여섯 개로 복사해 선의 색을 입힌다.
+- 카메라가 놓일 자리와 보는 곳은 `marker_camera`, `marker_target`이다.
+- 조명: Blender 5.3 Cycles, Diffuse(Direct + Indirect, Color 끔), 192 샘플, 1024 x 1024, 두 번째 UV(`Lightmap`). 멀티탭은 게임에서 옮길 수 있어서 그늘과 되비침에서 빼고 구웠다(바닥에 멀티탭 그늘이 남지 않는다). 빛은 방의 `light_window`와 `light_desk_lamp` 그대로다. 잘라 온 무대에는 빛을 되비치는 다른 벽과 천장이 없어서, 사방에서 오는 옅은 빛(세기 0.55)을 더해 구웠다. 게임에서는 구운 값에 1.5를 곱한다(`CableGame.tsx`의 `STAGE_LIGHT`).
+- 방 모델이나 조명을 바꾸면 다시 가져와 구워야 한다.
+
 ## 자리마다의 빛 (`src/game/world/roomProbes.ts`)
 
 - 방의 조명을 구운 것과 같은 장면(main의 `assets-src/room/room.blend`, 빛은 `light_window`와 `light_desk_lamp`)에서 구웠다 (2026-11-29, Claude Code + Blender MCP).
