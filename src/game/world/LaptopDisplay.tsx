@@ -209,10 +209,10 @@ function AppWindow({ screen }: { screen: AppScreen }) {
           playerName={name}
           // 5일차 취임식 초대 메일. 엔진에 도착한 것만 보인다
           mails={DAY5_MAILS.filter((mail) => story.messages.some((m) => m.id === mail.id))}
-          // shortcut: 1일차 사건 id로 보냈는지 본다. 다른 날 서류·영상 요청이 생기면 엔진 기록(flag)으로 바꾼다
-          docsSent={story.fired.includes('d1_documents_sent')}
-          contractSigned={story.fired.includes('d1_contract_signed')}
-          videoSent={story.fired.includes('d1_first_work')}
+          // 보냈는지는 엔진의 기록(flag)에서 읽는다. 사건 기록(fired)은 날이 바뀌면 비워져서, 그것으로 읽으면 2일차부터 표시가 사라진다
+          docsSent={story.flags.submittedDocuments === true}
+          contractSigned={story.flags.signedContract === true}
+          videoSent={story.flags.sentFaceVideo === true}
           onPress={press}
         />
       )
