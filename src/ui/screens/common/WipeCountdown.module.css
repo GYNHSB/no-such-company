@@ -1,0 +1,45 @@
+/* 화면 위 가운데의 남은 시간. 급한 일이라 경계심과 같은 빨강(--danger)을 쓴다.
+   shortcut: 게임 화면용 크기·간격 토큰이 아직 없어 크기와 여백만 숫자로 둔다. 토큰이 생기면 바꾼다. */
+.box {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  display: grid;
+  gap: 8px;
+  box-sizing: border-box;
+  width: min(320px, calc(100% - 24px));
+  padding: 10px 14px 12px;
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--game-bg) 88%, transparent);
+  color: var(--game-ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.text {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.seconds {
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.track {
+  overflow: hidden;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--game-ink) 16%, transparent);
+}
+
+.fill {
+  height: 100%;
+  background: var(--danger);
+  transform-origin: left;
+}
