@@ -69,7 +69,7 @@ describe('1일차', () => {
       'm_face',
       'm_first_work',
     ])
-    expect(s.flags).toEqual({ submittedDocuments: true, signedContract: true })
+    expect(s.flags).toEqual({ submittedDocuments: true, signedContract: true, sentFaceVideo: true })
     expect(s.said[0]).toBe('나는 {name}.')
     expect(s.dateCard).toBe('그날 오후')
     expect(s.laptop).toBe('work')

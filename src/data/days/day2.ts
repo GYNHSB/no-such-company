@@ -192,14 +192,16 @@ export const day2: DayScript = {
     },
     {
       id: E.accountsRead,
-      // 은행 알림을 잠금 화면에서 누르든 은행 앱에서 보든, 둘 중 하나만 읽어도 넘어간다
+      // 은행 알림이나 본인 인증 문자를 잠금 화면에서 누르든 앱에서 보든, 하나만 읽어도 넘어간다
       trigger: {
         type: 'interact',
         objectId: [
           phoneSignal.read('d2-bank-open-1'),
           phoneSignal.read('d2-bank-open-2'),
+          phoneSignal.read('d2-sms-cert'),
           phoneSignal.notification('d2-bank-open-1'),
           phoneSignal.notification('d2-bank-open-2'),
+          phoneSignal.notification('d2-sms-cert'),
           phoneSignal.seeAccount('opened-1'),
           phoneSignal.seeAccount('opened-2'),
         ],
@@ -238,7 +240,10 @@ export const day2: DayScript = {
       id: E.search,
       trigger: {
         type: 'interact',
-        objectId: [laptopSignal.search('세움파트너스'), laptopSignal.search('세움 파트너스')],
+        // 띄어 쓰거나 "주식회사"를 붙여 검색해도 된다
+        objectId: ['세움파트너스', '세움 파트너스', '주식회사 세움파트너스'].map(
+          laptopSignal.search,
+        ),
         after: E.night,
       },
       note: '이 검색을 3일차 아침에 팀장이 안다. 감시를 알아채는 계기',
