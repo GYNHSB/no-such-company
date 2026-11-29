@@ -53,9 +53,9 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await page.keyboard.press('Space')
   await page.keyboard.press('Space')
   await say(page, '서른 살. 취업 준비 6년 차.')
-  await expect(page.getByText('책상 위 노트북을 확인하세요.')).toBeVisible()
-  // 여기서부터는 혼잣말을 바로 넘긴다
+  // 여기서부터는 혼잣말을 바로 넘긴다. 안내는 혼잣말이 끝난 뒤에 뜬다(#196)
   await skipTalk(page)
+  await expect(page.getByText('책상 위 노트북을 확인하세요.')).toBeVisible()
 
   // 장면 2: 취업 사이트 → 메일함
   await look(page, 'laptop')

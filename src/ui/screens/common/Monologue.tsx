@@ -15,8 +15,9 @@ import styles from './Monologue.module.css'
 /** 글자가 하나씩 나오는 간격(ms) */
 const TYPE_MS = 45
 /** 다 나온 뒤 남아 있는 시간(ms). 짧은 줄도 최소 MIN_HOLD_MS는 보이고, 긴 줄은 글자 수만큼 더 보인다. */
-const MIN_HOLD_MS = 2200
-const HOLD_PER_CHAR_MS = 60
+// 읽기 전에 넘어간다는 말이 있어서 2200, 60에서 늘렸다(#196). 급하면 스페이스로 넘긴다
+const MIN_HOLD_MS = 3500
+const HOLD_PER_CHAR_MS = 90
 /** 사라지는 데 걸리는 시간(ms). Monologue.module.css의 transition과 같아야 한다 */
 const FADE_MS = 400
 /** 줄을 넘기는 키. 글을 쓰는 칸이나 버튼에서 누른 것은 넘기지 않는다 */
