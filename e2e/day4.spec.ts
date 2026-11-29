@@ -1,7 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
-
-// 3D 화면 속 UI(drei Html)는 화면 밖으로 그려질 수 있어서 클릭 이벤트를 직접 보낸다
-const press = (target: Locator) => target.dispatchEvent('click')
+import { expect, test, type Page } from '@playwright/test'
 
 /** 앱이 쓰는 스토어를 그대로 가져온다(같은 모듈이어야 같은 상태다) */
 const store = (page: Page, file: string, run: string) =>
