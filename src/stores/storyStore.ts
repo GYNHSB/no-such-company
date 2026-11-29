@@ -17,11 +17,13 @@ import {
   choose,
   closeDateCard,
   newStory,
+  pendingLater,
   runLater,
   signal,
   startDay,
   submitSentence,
   transfer,
+  type Delayed,
   type Signal,
   type Step,
   type StoryState,
@@ -112,6 +114,16 @@ interface StoryStore {
   sleep: () => void
   /** 날짜 카드가 끝났을 때 */
   dateCardDone: () => void
+  /**
+   * 저장해 둔 진행을 이어서 시작했는지. true면 본편 화면이 뜰 때 1일차부터 다시 열지 않는다.
+   * begin으로 새 게임을 시작하면 false로 돌아간다
+   */
+  resumed: boolean
+  /**
+   * 저장해 둔 진행으로 되돌린다(src/stores/saveGame.ts가 부른다). day는 그때 진행하던 날이다.
+   * 몇 초 뒤에 일어나기로 돼 있던 사건은 타이머가 저장되지 않아서, 그 시간을 처음부터 다시 기다린다
+   */
+  resume: (saved: { story: StoryState; day: number; examined: Record<string, number> }) => void
   /** 켜진 웹캠에 보이는 곳에서 휴대폰을 꺼냈을 때. 경계심이 오른다(대본 v1-3의 진행 규칙) */
   caughtWithPhone: () => void
 }
@@ -185,19 +197,24 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
     if (state.webcamOn !== prev.webcamOn) game.setWebcam(state.webcamOn)
     if (state.night !== prev.night) game.setNight(state.night)
 
-    for (const { eventId, delaySec } of later) {
-      // 기다리는 시간은 지금 밀려 있는 혼잣말이 다 나온 뒤부터 센다.
-      // 그래야 다음 메시지와 선택지가 뜰 때 앞 장면의 혼잣말이 남아 있지 않다
-      afterMonologue(() =>
-        timers.push(
-          setTimeout(() => {
-            const before = get().story
-            apply(runLater(before, get().script, eventId))
-            note(`${delaySec}초 기다린 사건 ${eventId}`, before)
-          }, delaySec * 1000),
-        ),
-      )
-    }
+    later.forEach(wait)
+  }
+
+  /**
+   * delaySec 뒤에 그 사건을 실행하도록 타이머를 건다.
+   * 기다리는 시간은 지금 밀려 있는 혼잣말이 다 나온 뒤부터 센다.
+   * 그래야 다음 메시지와 선택지가 뜰 때 앞 장면의 혼잣말이 남아 있지 않다
+   */
+  const wait = ({ eventId, delaySec }: Delayed) => {
+    afterMonologue(() =>
+      timers.push(
+        setTimeout(() => {
+          const before = get().story
+          apply(runLater(before, get().script, eventId))
+          note(`${delaySec}초 기다린 사건 ${eventId}`, before)
+        }, delaySec * 1000),
+      ),
+    )
   }
 
   /** 개발 모드의 "엔진 보기" 패널에 방금 알린 일과 그 결과(새로 실행된 사건)를 남긴다. 배포판에서는 남기지 않는다 */
@@ -234,7 +251,24 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
         story: { ...newStory(), dateCard: dayLabel(first.info) },
         script: first,
         examined: {},
+        resumed: false,
       })
+    },
+    resumed: false,
+    resume: ({ story, day, examined }) => {
+      dropPending()
+      const { days } = get()
+      const index = Math.max(
+        0,
+        days.findIndex((d) => d.info.day === day),
+      )
+      const script = scriptOf(days, index)
+      set({ story, script, examined, resumed: true })
+      if (import.meta.env.DEV) {
+        useStoryLog.getState().clear()
+        useStoryLog.getState().add(`저장해 둔 진행을 이어함 (${script.info.day}일차)`, [])
+      }
+      pendingLater(story, script).forEach(wait)
     },
     send: (sig) => {
       const before = get().story

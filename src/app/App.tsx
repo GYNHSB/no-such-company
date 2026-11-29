@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useGameStore } from '@/stores/gameStore'
+import { startAutoSave } from '@/stores/saveGame'
 import { TitleScreen } from '@/ui/TitleScreen'
 
 // three, R3F, Rapier(WASM)는 용량이 커서 첫 화면 번들과 분리해 월드에 들어갈 때 불러온다.
@@ -13,6 +14,8 @@ const SandboxScreen =
 
 export function App() {
   const screen = useGameStore((s) => s.screen)
+  // 본편의 진행이 바뀔 때마다 브라우저에 저장한다. 테스트 페이지에서는 저장하지 않는다
+  useEffect(() => (SandboxScreen ? undefined : startAutoSave()), [])
 
   if (SandboxScreen) {
     return (

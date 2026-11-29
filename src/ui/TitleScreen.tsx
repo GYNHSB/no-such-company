@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useGameStore } from '@/stores/gameStore'
+import { clearSave, readSave, resumeFrom } from '@/stores/saveGame'
+import { useStoryStore } from '@/stores/storyStore'
+import { dayLabel } from '@/ui/screens/common/dayLabel'
 import styles from './TitleScreen.module.css'
 
 // 개발 서버에서만 팀원별 테스트 페이지(src/sandbox/)로 가는 버튼을 보여 준다. 배포 빌드에서는 이 코드가 빠진다.
@@ -24,14 +27,36 @@ const prefersStill = () => window.matchMedia('(prefers-reduced-motion: reduce)')
  * 첫 화면. 영상이 제목까지 쓰고 나면 시작 화면 그림으로 바뀌고, 왼쪽 검은 자리에 이름 칸과 시작하기가 나온다.
  * 영상은 클릭이나 아무 키로 건너뛸 수 있다. 움직임 줄이기 설정이거나 영상을 못 틀면 그림부터 보여 준다.
  * 문구는 대본 v1-2의 "시작 화면"을 그대로 쓴다. 이름은 기본값이 없고 비어 있으면 시작할 수 없다.
- * 입력한 이름은 gameStore에만 두고 어디에도 보내지 않는다.
+ * 입력한 이름은 gameStore와 이 브라우저의 저장소에만 두고 어디에도 보내지 않는다.
+ * 저장해 둔 진행이 있으면(src/stores/saveGame.ts) 이름 칸에 그 이름이 미리 들어가 있고,
+ * "시작하기" 대신 "이어하기"와 "새로하기"가 보인다. 새로하기는 저장을 지우므로 한 번 더 눌러야 시작한다.
  */
 export function TitleScreen() {
   const start = useGameStore((s) => s.start)
   const [intro, setIntro] = useState(() => !prefersStill())
-  const [name, setName] = useState('')
+  // 저장해 둔 진행은 화면이 뜰 때 한 번 읽는다
+  const [save] = useState(() => readSave())
+  const [name, setName] = useState(save?.name ?? '')
+  /** 새로하기를 한 번 눌러, 저장이 지워진다는 것을 보여 주고 다시 누르기를 기다리는 중인지 */
+  const [confirming, setConfirming] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const ready = name.trim() !== ''
+  /** 저장해 둔 진행이 어느 날인지. "3일차 · 입사 4주 차" */
+  const savedDay = useStoryStore((s) => s.days.find((d) => d.info.day === save?.story.day)?.info)
+
+  /** 저장해 둔 진행을 되돌리고 본편으로 들어간다 */
+  const resume = () => {
+    if (!save || !ready) return
+    resumeFrom(save)
+    start(name)
+  }
+  /** 저장을 지우고 1일차부터 시작한다. 처음 누르면 확인만 받는다 */
+  const startOver = () => {
+    if (!ready) return
+    if (!confirming) return setConfirming(true)
+    clearSave()
+    start(name)
+  }
 
   useEffect(() => {
     if (!intro) return
@@ -81,7 +106,8 @@ export function TitleScreen() {
               className={styles.form}
               onSubmit={(e) => {
                 e.preventDefault()
-                if (ready) start(name)
+                if (save) resume()
+                else if (ready) start(name)
               }}
             >
               <label htmlFor="player-name" className={styles.label}>
@@ -102,9 +128,33 @@ export function TitleScreen() {
                 <br />
                 브라우저 밖으로는 나가지 않아요.
               </p>
-              <button type="submit" className={styles.start} disabled={!ready}>
-                시작하기
-              </button>
+              {save ? (
+                <>
+                  <div className={styles.actions}>
+                    <button type="submit" className={styles.start} disabled={!ready}>
+                      이어하기
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.start} ${styles.quiet}`}
+                      disabled={!ready}
+                      onClick={startOver}
+                      onBlur={() => setConfirming(false)}
+                    >
+                      {confirming ? '한 번 더 누르면 새로 시작해요' : '새로하기'}
+                    </button>
+                  </div>
+                  <p className={styles.saved} role="status">
+                    {confirming
+                      ? '새로 하면 저장해 둔 진행이 지워져요.'
+                      : savedDay && `${dayLabel(savedDay)}까지 진행했어요.`}
+                  </p>
+                </>
+              ) : (
+                <button type="submit" className={styles.start} disabled={!ready}>
+                  시작하기
+                </button>
+              )}
             </form>
             <ul className={styles.controls} aria-label="조작 안내">
               <li>마우스를 움직이면 그쪽을 둘러봐요.</li>

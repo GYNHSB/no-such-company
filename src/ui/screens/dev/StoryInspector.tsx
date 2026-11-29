@@ -9,8 +9,17 @@ import { useGameStore, type View } from '@/stores/gameStore'
 import { isBrowserSite, useLaptopStore } from '@/stores/laptopStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { usePhoneStore } from '@/stores/phoneStore'
+import {
+  browserStorage,
+  clearSave,
+  readSave,
+  resumeFrom,
+  SAVE_KEY,
+  type SaveData,
+} from '@/stores/saveGame'
 import { useStoryLog } from '@/stores/storyLog'
 import { nextDayOf, useStoryStore } from '@/stores/storyStore'
+import { DataTree } from './DataTree'
 import { balanceRange, meaning } from './describe'
 import { skipToDay } from './devActions'
 import { ScriptTimeline } from './ScriptTimeline'
@@ -40,7 +49,27 @@ const FEATURE_LABELS: Record<PhoneFeature, string> = {
 
 const RESULT_LABELS = { solved: '맞춤', wrong: '틀림', locked: '오늘은 잠김' }
 
+/** 저장된 데이터의 맨 위 항목마다 옆에 붙이는 설명 */
+const SAVE_NOTES: Record<string, string> = {
+  version: '저장한 모양의 번호. 다르면 이 저장은 버려요',
+  name: '입력한 이름',
+  story: '엔진의 상태, 진행하던 날, 살펴본 횟수',
+  phone: '휴대폰만 아는 것: 받은 날, 읽음, 통화 기록',
+  room: '방의 상태: 휴대폰을 집었는지, 펼쳐 본 우편물, 불',
+  laptop: '노트북: 열린 탭과 뜬 화면',
+  monologue: '나오던 혼잣말과 기다리던 줄',
+}
+
 const yes = (value: boolean) => (value ? '예' : '아니오')
+
+/** 저장된 글(JSON)을 값으로 바꾼다. 없거나 깨져 있으면 null */
+function parsed(text: string | null): unknown {
+  try {
+    return text ? (JSON.parse(text) as unknown) : null
+  } catch {
+    return null
+  }
+}
 
 /** 엔진이 다음에 기다리는 것. 아직 실행하지 않은 사건 가운데 지금 일어날 수 있는 것만 고른다 */
 function waiting(story: StoryState, script: DayScript) {
@@ -139,6 +168,23 @@ export default function StoryInspector() {
   const examined = useStoryStore((s) => s.examined)
   const nextDay = nextDayOf({ days, script })
   const entries = useStoryLog((s) => s.entries)
+  // 브라우저에 저장된 것. 저장은 값이 바뀐 조금 뒤에 적히므로, 그릴 때마다 잠깐 뒤에 다시 읽어 온다.
+  // 저장된 글이 그대로면 상태를 바꾸지 않아서 되풀이되지 않는다.
+  // text는 저장된 글 그대로, save는 그 가운데 지금의 게임에서 이어할 수 있는 것(맞지 않으면 null)
+  const [saved, setSaved] = useState<{ text: string | null; save: SaveData | null }>({
+    text: null,
+    save: null,
+  })
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const text = browserStorage()?.getItem(SAVE_KEY) ?? null
+      setSaved((prev) => (prev.text === text ? prev : { text, save: readSave() }))
+    }, 50)
+    return () => clearTimeout(id)
+  })
+  const { text: savedText, save } = saved
+  /** 저장된 글을 값으로 바꾼 것. 글이 깨져 있으면 null */
+  const savedData = parsed(savedText)
   const game = useGameStore()
   const phone = usePhoneStore()
   const laptop = useLaptopStore()
@@ -211,6 +257,41 @@ export default function StoryInspector() {
                 </button>
               ))}
             </div>
+          </Section>
+
+          <Section
+            title="브라우저에 저장된 진행"
+            about={`브라우저의 localStorage에 ${SAVE_KEY}라는 이름으로 들어 있어요. 본편에서 진행이 바뀔 때마다 적히고, 시작 화면의 "이어하기"가 이것을 읽어요. 브라우저와 주소(예: localhost:5201)마다 따로예요.`}
+          >
+            <dl>
+              <Row label="상태">
+                {save
+                  ? `${save.story.day}일차 · 실행한 사건 ${save.story.state.fired.length}개 · 이름 ${save.name}`
+                  : savedText
+                    ? '저장은 있지만 지금의 게임과 맞지 않아요(대본이나 엔진이 바뀜). 이어하기에 쓰지 않아요.'
+                    : '없음'}
+              </Row>
+              <Row label="크기">
+                {savedText ? `${savedText.length.toLocaleString('ko-KR')}자` : '-'}
+              </Row>
+            </dl>
+            <div className={styles.days}>
+              <button type="button" disabled={!save} onClick={() => save && resumeFrom(save)}>
+                저장된 데로 되돌리기
+              </button>
+              <button
+                type="button"
+                disabled={!savedText}
+                onClick={() => {
+                  clearSave()
+                  setSaved({ text: null, save: null })
+                }}
+              >
+                저장 지우기
+              </button>
+            </div>
+            {/* 저장된 것을 그대로 펼쳐 본다. 지금의 게임과 맞지 않는 저장도 무엇이 들었는지는 볼 수 있다 */}
+            {savedData !== null && <DataTree value={savedData} notes={SAVE_NOTES} />}
           </Section>
 
           <Section

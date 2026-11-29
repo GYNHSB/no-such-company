@@ -78,7 +78,7 @@ const LEAVE_LABELS: Partial<Record<View, string>> = {
  * 본편 3D 방 위에 겹치는 화면 전부. 휴대폰과 우편물 클로즈업, 왼쪽 위 날짜, 안내, 혼잣말, 선택지, 날짜 카드,
  * 그리고 오른쪽 아래의 소지품 칸과 돌아가기 단추, 커서 옆에 뜨는 고를 수 있는 물건 안내, 조작 안내,
  * 진행이 한동안 없으면 안내 자리에 힌트가 알림으로 온다.
- * 무엇을 띄울지는 storyStore(엔진 상태)가 정한다. 그려지면 1일차를 처음부터 시작한다.
+ * 무엇을 띄울지는 storyStore(엔진 상태)가 정한다. 그려지면 1일차를 처음부터 시작한다(저장해 둔 진행을 이어할 때는 그대로 둔다).
  * 노트북 화면은 3D 화면 자리에 붙어 있어서 여기가 아니라 LaptopDisplay가 그린다.
  */
 interface StoryLayerProps {
@@ -152,7 +152,10 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel }: StoryLayerProps) {
     return () => window.removeEventListener('keydown', press)
   }, [moved])
 
-  useEffect(() => useStoryStore.getState().begin(), [])
+  // 저장해 둔 진행을 이어서 시작했으면(시작 화면의 "이어하기") 그대로 두고, 아니면 1일차부터 연다
+  useEffect(() => {
+    if (!useStoryStore.getState().resumed) useStoryStore.getState().begin()
+  }, [])
   // 휴대폰을 처음 들 때 손 이미지가 늦게 뜨지 않게 미리 받아 둔다
   useEffect(preloadHand, [])
 
