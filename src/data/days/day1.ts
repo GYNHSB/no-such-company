@@ -8,6 +8,7 @@
 // objectId를 배열로 적으면 그 가운데 하나만 와도 사건이 일어난다.
 import { laptopSignal } from '@/engine/laptopSignal'
 import type { DayScript, Message } from '../types'
+import { readFirst, readId } from './leadMessage'
 
 const HR = '모레온 인사팀'
 const LEAD = '김아영 팀장'
@@ -324,7 +325,7 @@ export const day1: DayScript = {
     },
 
     // 장면 7. 입사 서류와 근로 계약서. 서류를 보낸 뒤 계약서에 직접 서명해 보낸다. 게임에서 처음 하는 "사인"이다
-    {
+    ...readFirst({
       id: 'd1_documents',
       trigger: { type: 'afterEvent', eventId: 'd1_work_laptop', delaySec: 8 },
       effects: [
@@ -346,14 +347,14 @@ export const day1: DayScript = {
         },
         { type: 'goal', text: '입사 서류를 올리세요.' },
       ],
-    },
+    }),
     {
       id: 'd1_documents_sent',
-      trigger: { type: 'interact', objectId: 'btn_work_send', after: 'd1_documents' },
+      trigger: { type: 'interact', objectId: 'btn_work_send', after: readId('d1_documents') },
       hint: '메신저에서 팀장이 요청한 서류를 골라 보내 보세요.',
       effects: [{ type: 'flag', key: 'submittedDocuments', value: true }],
     },
-    {
+    ...readFirst({
       id: 'd1_contract',
       trigger: { type: 'afterEvent', eventId: 'd1_documents_sent', delaySec: 6 },
       effects: [
@@ -375,17 +376,21 @@ export const day1: DayScript = {
         },
         { type: 'goal', text: '근로 계약서에 서명해 보내세요.' },
       ],
-    },
+    }),
     {
       id: 'd1_contract_signed',
-      trigger: { type: 'interact', objectId: 'btn_work_contract_send', after: 'd1_contract' },
+      trigger: {
+        type: 'interact',
+        objectId: 'btn_work_contract_send',
+        after: readId('d1_contract'),
+      },
       note: '이야기상 반드시 서명한다. 공범 조건 아님. 3일차 전자 서명 등록, 5일차 취임 승낙서로 이어지는 첫 서명',
       hint: '메신저 아래 근로 계약서의 서명 칸에 마우스로 서명하고 서명 완료를 눌러 보세요.',
       effects: [{ type: 'flag', key: 'signedContract', value: true }],
     },
 
     // 장면 8. 얼굴 영상
-    {
+    ...readFirst({
       id: 'd1_face_video',
       trigger: { type: 'afterEvent', eventId: 'd1_contract_signed', delaySec: 6 },
       note: '이야기상 반드시 넘긴다. 공범 조건 아님',
@@ -409,12 +414,16 @@ export const day1: DayScript = {
         },
         { type: 'goal', text: '영상을 찍어 보내세요.' },
       ],
-    },
+    }),
 
     // 장면 9. 첫 업무
-    {
+    ...readFirst({
       id: 'd1_first_work',
-      trigger: { type: 'interact', objectId: 'btn_work_video_send', after: 'd1_face_video' },
+      trigger: {
+        type: 'interact',
+        objectId: 'btn_work_video_send',
+        after: readId('d1_face_video'),
+      },
       hint: '메신저에서 얼굴 영상을 찍어 보내 보세요.',
       effects: [
         {
@@ -442,6 +451,6 @@ export const day1: DayScript = {
         { type: 'goal', text: '1일차가 끝났습니다.' },
         { type: 'dayEnd' },
       ],
-    },
+    }),
   ],
 }

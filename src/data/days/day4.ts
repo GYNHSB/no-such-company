@@ -6,6 +6,7 @@ import { phoneSignal } from '@/engine/phoneSignal'
 import { choiceSignal } from '@/engine/story'
 import { SUSPICION } from '../rules'
 import type { DayScript, Message } from '../types'
+import { readFirst, readId } from './leadMessage'
 import { GIVEN } from './given'
 
 const LEAD = '김아영 팀장'
@@ -106,7 +107,7 @@ export const day4: DayScript = {
         { type: 'laptop', screen: 'work' },
       ],
     },
-    {
+    ...readFirst({
       id: E.morning,
       trigger: { type: 'interact', objectId: 'interact_laptop', after: E.wake },
       hint: '책상으로 가서 노트북을 클릭해 보세요.',
@@ -129,18 +130,22 @@ export const day4: DayScript = {
           text: '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.',
         },
       ],
-    },
+    }),
     {
       id: E.workDone,
       // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 업무 자료 카드를 눌러 본 것으로 업무를 마친 것으로 친다(#241).
       // 업무 게임이 들어오면 그 게임이 끝났다는 신호로 바꾼다. 그 게임이 고객 이름 황보미진을 보여 줘야 한다.
-      trigger: { type: 'interact', objectId: laptopSignal.task('m_d4_morning'), after: E.morning },
+      trigger: {
+        type: 'interact',
+        objectId: laptopSignal.task('m_d4_morning'),
+        after: readId(E.morning),
+      },
       hint: '노트북의 메신저에서 팀장이 보낸 고객 명단을 눌러 보세요.',
       effects: [{ type: 'suspicion', delta: SUSPICION.delta.taskDone }],
     },
 
     // 요청 2. 음성 녹음. 응하면 넘김 기록(목소리)이 남는다
-    {
+    ...readFirst({
       id: E.voiceRequest,
       trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 8 },
       effects: [
@@ -203,10 +208,14 @@ export const day4: DayScript = {
           ],
         },
       ],
-    },
+    }),
     {
       id: E.voiceAnswered,
-      trigger: { type: 'interact', objectId: VOICE.map(choiceSignal), after: E.voiceRequest },
+      trigger: {
+        type: 'interact',
+        objectId: VOICE.map(choiceSignal),
+        after: readId(E.voiceRequest),
+      },
       hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [{ type: 'goal', text: '웹캠이 보지 않는 곳에서 면접 녹화를 다시 보세요.' }],
     },
@@ -359,7 +368,7 @@ export const day4: DayScript = {
     },
 
     // 장면 6. 다시 온 요구. 요청 3. 응하면 넘김 기록(얼굴 영상)이 남는다
-    {
+    ...readFirst({
       id: E.videoRequest,
       // 선택지는 노트북 앞에 앉아 있을 때만 보인다(StoryLayer). 휴대폰을 보던 중이면 안내를 보고 노트북으로 간다
       trigger: { type: 'afterEvent', eventId: E.complaintsRead, delaySec: 8 },
@@ -430,10 +439,14 @@ export const day4: DayScript = {
           ],
         },
       ],
-    },
+    }),
     {
       id: E.videoAnswered,
-      trigger: { type: 'interact', objectId: VIDEO.map(choiceSignal), after: E.videoRequest },
+      trigger: {
+        type: 'interact',
+        objectId: VIDEO.map(choiceSignal),
+        after: readId(E.videoRequest),
+      },
       hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [
         // 그날의 마지막 업무를 마치면 밤이 된다(#228)

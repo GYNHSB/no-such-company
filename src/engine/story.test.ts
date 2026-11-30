@@ -17,18 +17,10 @@ import {
   SUSPICION_MAX_SIGNAL,
   affect,
 } from './story'
+import { settle } from '@/data/days/playTest'
 
-/** 타이머를 기다린 셈 치고 later에 쌓인 사건을 모두 실행한다 */
-function flush(step: Step, script: DayScript): Step {
-  let { state } = step
-  const queue = [...step.later]
-  while (queue.length) {
-    const next = runLater(state, script, queue.shift()!.eventId)
-    state = next.state
-    queue.push(...next.later)
-  }
-  return { state, later: [] }
-}
+/** 타이머를 기다린 셈 치고, 팀장 메시지가 오면 바로 DM을 열어 읽는다(playTest.ts) */
+const flush = settle
 
 /** 1일차를 플레이어가 하는 순서대로 누른다. 타이머는 바로 끝난 셈 친다 */
 const DAY1_PRESSES = [

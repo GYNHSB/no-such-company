@@ -3,22 +3,13 @@ import { laptopSignal } from '@/engine/laptopSignal'
 import { mailSignal } from '@/engine/mail'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { phoneUnlock } from '@/engine/phoneUnlock'
-import { newStory, runLater, signal, startDay, submitSentence, type Step } from '@/engine/story'
+import { newStory, signal, startDay, submitSentence, type Step } from '@/engine/story'
 import { SUSPICION } from '../rules'
-import type { DayScript } from '../types'
 import { day2 } from './day2'
+import { settle } from './playTest'
 
-/** 타이머를 기다린 셈 치고 later에 쌓인 사건을 모두 실행한다 */
-function flush(step: Step, script: DayScript): Step {
-  let { state } = step
-  const queue = [...step.later]
-  while (queue.length) {
-    const next = runLater(state, script, queue.shift()!.eventId)
-    state = next.state
-    queue.push(...next.later)
-  }
-  return { state, later: [] }
-}
+/** 타이머를 기다린 셈 치고, 팀장 메시지가 오면 바로 DM을 열어 읽는다(playTest.ts) */
+const flush = settle
 const press = (step: Step, objectId: string) =>
   flush(signal(step.state, day2, { type: 'interact', objectId }), day2)
 const start = () => flush(startDay(newStory(), day2), day2)

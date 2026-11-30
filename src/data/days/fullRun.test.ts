@@ -8,7 +8,6 @@ import {
   LAST_SLEEP_SIGNAL,
   choose,
   newStory,
-  runLater,
   signal,
   startDay,
   submitSentence,
@@ -22,6 +21,7 @@ import { day2 } from './day2'
 import { day3 } from './day3'
 import { day4 } from './day4'
 import { day5 } from './day5'
+import { settle } from './playTest'
 
 const DAYS = [day1, day2, day3, day4, day5]
 
@@ -32,15 +32,9 @@ class Run {
   /** 날마다 끝났을 때의 경계심 */
   suspicionAt: number[] = []
 
+  /** 타이머를 기다린 셈 치고, 팀장 메시지가 오면 바로 DM을 열어 읽는다(playTest.ts) */
   private settle(step: Step) {
-    let { state } = step
-    const queue = [...step.later]
-    while (queue.length) {
-      const next = runLater(state, this.script, queue.shift()!.eventId)
-      state = next.state
-      queue.push(...next.later)
-    }
-    this.state = state
+    this.state = settle(step, this.script).state
     return this
   }
   day(n: number) {
