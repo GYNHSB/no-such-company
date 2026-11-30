@@ -53,6 +53,9 @@ test('2일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await page.getByRole('button', { name: '시작하기' }).click()
   // 안내는 혼잣말이 끝난 뒤에 뜬다(#196). 혼잣말을 넘겨야 바로 보인다
   await skipTalk(page)
+  // 조작 안내가 떠 있는 동안은 안내 알림이 오지 않는다. 닫아야 온다
+  await expect(page.getByRole('dialog', { name: '조작 안내' })).toBeVisible({ timeout: 60_000 })
+  await page.keyboard.press('Escape')
   await guide(page, '책상 위 노트북을 확인하세요.')
 
   // 1일차는 day1.spec.ts가 본다. 여기서는 1일차가 끝난 것으로 치고 침대에 누워 2일차로 넘어간다

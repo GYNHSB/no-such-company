@@ -66,6 +66,9 @@ test('3일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await page.getByRole('button', { name: '시작하기' }).click()
   // 안내는 혼잣말이 끝난 뒤에 뜬다(#196). 혼잣말을 넘겨야 바로 보인다
   await skipTalk(page)
+  // 조작 안내가 떠 있는 동안은 안내 알림이 오지 않는다. 닫아야 온다
+  await expect(page.getByRole('dialog', { name: '조작 안내' })).toBeVisible({ timeout: 60_000 })
+  await page.keyboard.press('Escape')
   await guide(page, '책상 위 노트북을 확인하세요.')
 
   // 1, 2일차는 다른 테스트가 본다. 여기서는 끝난 것으로 치고 3일차로 넘어간다
@@ -74,8 +77,10 @@ test('3일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await sleepToNextDay(page)
   await guide(page, '출근 시간입니다. 노트북을 켜세요.')
 
-  // 장면 1: 팀장의 한마디와 답
+  // 장면 1: 팀장의 한마디와 답. 팀장 DM을 눌러 읽어야 답하기가 나온다(#237)
   await look(page, 'laptop')
+  await guide(page, '팀장에게서 메시지가 왔습니다. 메신저에서 확인하세요.')
+  await press(page.locator('#btn_work_open_dm_kim'))
   await page.getByRole('button', { name: /아무것도 아니에요/ }).click()
 
   // 장면 2~3: 결심, 업무 자리가 지나가고 전자 서명 요청이 온다

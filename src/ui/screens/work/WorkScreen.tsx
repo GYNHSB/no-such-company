@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { DayInfo, Message } from '@/data/types'
+import { laptopSignal } from '@/engine/laptopSignal'
 import { CHANNELS } from './channelScript'
 import { ONBOARDING_FILES, ONBOARDING_FOLDER } from './onboardingFiles'
 import { PROOFREAD_LABEL, PROOFREADS, fixTypo } from './proofread'
@@ -30,6 +31,11 @@ interface Props {
   onPress: (buttonId: string) => void
   /** 메신저에서 업무 자료 카드를 눌렀을 때. 그 카드가 붙은 메시지의 id를 넘긴다 */
   onTask?: (messageId: string) => void
+  /**
+   * 대본이 플레이어가 열어 보기를 기다리는 사이드바 항목(workNav.ts의 id). 안 읽음 표시가 붙고,
+   * 팀장 DM이면 처음에 DM 대신 전체 채널을 띄워 플레이어가 직접 눌러 읽게 한다(#237)
+   */
+  waiting?: readonly string[]
 }
 
 /** 내가 보낸 메시지. 메신저가 [이름] 줄을 파일 카드로 그린다 */
@@ -62,8 +68,16 @@ export function WorkScreen({
   videoSent,
   onPress,
   onTask,
+  waiting = [],
 }: Props) {
-  const [selectedId, setSelectedId] = useState(DM_LEAD_ID)
+  const [selectedId, setSelectedId] = useState(() =>
+    waiting.includes(DM_LEAD_ID) ? 'general' : DM_LEAD_ID,
+  )
+  /** 사이드바 항목을 열면 엔진에도 알린다(laptopSignal.workItem) */
+  const select = (id: string) => {
+    setSelectedId(id)
+    onPress(laptopSignal.workItem(id))
+  }
   const [proofreadDone, setProofreadDone] = useState<string[]>([])
   const [proofreading, setProofreading] = useState<{ id: string; sentence: string } | null>(null)
 
@@ -106,7 +120,7 @@ export function WorkScreen({
   ) : undefined
 
   return (
-    <WorkShell selectedId={selectedId} onSelect={setSelectedId}>
+    <WorkShell selectedId={selectedId} onSelect={select} unread={waiting}>
       {selectedId === MAIL_ID ? (
         <WorkMailbox mails={mails} playerName={playerName} />
       ) : selectedId === DM_LEAD_ID ? (

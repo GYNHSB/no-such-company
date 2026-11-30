@@ -100,6 +100,9 @@ test(
     await page.getByLabel('이름을 입력해 주세요.').fill('한결')
     await page.getByRole('button', { name: '시작하기' }).click()
     await skipTalk(page)
+    // 조작 안내가 떠 있는 동안은 안내 알림이 오지 않는다. 닫아야 온다
+    await expect(page.getByRole('dialog', { name: '조작 안내' })).toBeVisible({ timeout: 60_000 })
+    await page.keyboard.press('Escape')
 
     // ── 1일차: 합격, 면접, 업무 프로그램 설치, 입사 서류 ──
     await guide(page, '책상 위 노트북을 확인하세요.')
@@ -173,6 +176,8 @@ test(
     await fired(page, 'd3_wake')
     await guide(page, '출근 시간입니다. 노트북을 켜세요.')
     await look(page, 'laptop')
+    // 팀장 DM을 눌러 읽어야 답하기가 나온다(#237)
+    await press(page.locator('#btn_work_open_dm_kim'))
     await page.getByRole('button', { name: /아무것도 아니에요/ }).click({ timeout: 60_000 })
     await guide(page, '이제부터 조사는 휴대폰으로, 웹캠이 보지 않는 곳에서 하세요.')
     await guide(page, '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.')
