@@ -26,6 +26,16 @@ export const SCREEN = { left: 418, top: 149, right: 818, bottom: 1000, radius: 4
  * 숨 쉬는 움직임(0.4%)까지 쳐서 조금 더 내린다.
  */
 export const HAND_SINK = 0.055
+/** 본편에서 휴대폰 화면 세로가 창 세로에서 차지할 몫(#222). 노트북은 90%다 */
+const SCREEN_FILL = 0.8
+/** 그 몫을 채우려고 손 이미지를 키우는 배수. 지금 이미지는 화면 세로가 이미지의 67%라 1.19배쯤 된다 */
+export const HAND_ZOOM = SCREEN_FILL / ((SCREEN.bottom - SCREEN.top) / IMAGE_SIZE.height)
+/**
+ * 키운 이미지를 내리는 정도. 이미지를 창 바닥에 붙인 뒤 휴대폰 화면 가운데가 창 가운데에 오도록 내린다.
+ * 지금 값은 12.8%라 잘린 소매(HAND_SINK)도 창 밖으로 나간다.
+ */
+export const ZOOMED_SINK =
+  1 - 0.5 / HAND_ZOOM - (SCREEN.top + SCREEN.bottom) / 2 / IMAGE_SIZE.height
 
 let hand: HTMLImageElement | undefined
 

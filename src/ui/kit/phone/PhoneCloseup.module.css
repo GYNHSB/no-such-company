@@ -2,6 +2,8 @@
   position: absolute;
   inset: 0;
   display: grid;
+  /* 줄 높이를 창 높이로 묶는다. 키운 손 이미지가 창보다 커도 줄이 늘지 않아야 바닥에 붙인 위치가 지켜진다 */
+  grid-template: 100% / 100%;
   place-items: center;
   background: var(--game-bg);
   overflow: hidden;
@@ -22,8 +24,8 @@
 /* 손 이미지의 비율을 유지한 채 화면에 꽉 차게 */
 .sway {
   position: relative;
-  /* 비율을 지키며 화면 안에 맞춤. 높이·너비 중 작은 쪽 기준 */
-  width: min(100%, calc(100dvh * var(--ar)));
+  /* 비율을 지키며 화면 안에 맞춤. 높이·너비 중 작은 쪽 기준. 높이 기준일 때만 --zoom배 키운다 */
+  width: min(100%, calc(100dvh * var(--ar) * var(--zoom, 1)));
   height: auto;
   animation: breathe 5s ease-in-out infinite;
   transform-origin: 50% 90%;

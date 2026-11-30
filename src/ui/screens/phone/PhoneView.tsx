@@ -9,9 +9,10 @@ import { PhoneCloseup } from '@/ui/kit/phone/PhoneCloseup'
 import { accountsOf } from './bankView'
 import { useFlowingClock } from './clock'
 import {
-  HAND_SINK,
+  HAND_ZOOM,
   HAND_URL,
   IMAGE_SIZE,
+  ZOOMED_SINK,
   interviewRecording,
   RECORDING,
   SCREEN,
@@ -59,7 +60,8 @@ export function PhoneView() {
       handSrc={HAND_URL}
       imageSize={IMAGE_SIZE}
       screen={SCREEN}
-      sink={HAND_SINK}
+      zoom={HAND_ZOOM}
+      sink={ZOOMED_SINK}
       backdrop="blur"
       // 뒤 배경을 클릭하면 Esc처럼 휴대폰을 내려놓는다(손이나 휴대폰을 누른 것은 아니다)
       onOutside={closeView}
