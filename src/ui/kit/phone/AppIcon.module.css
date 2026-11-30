@@ -33,9 +33,9 @@
   background: var(--phone-green);
 }
 
-/* 가상 SNS. 빨간 바탕에 흰 사진 두 장 */
+/* 가상 SNS(온스타). 주황에서 빨강으로 비스듬히 번지는 바탕에 흰 "ON" 글자 */
 .sns {
-  background: var(--phone-red);
+  background: linear-gradient(145deg, var(--phone-orange), var(--phone-red) 65%);
 }
 
 /* 가상 익명 게시판. 대표 색 바탕에 흰 말풍선 */
