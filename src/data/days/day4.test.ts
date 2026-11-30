@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { laptopSignal } from '@/engine/laptopSignal'
 import { phoneSignal } from '@/engine/phoneSignal'
 import {
   choose,
@@ -29,10 +30,13 @@ const press = (step: Step, objectId: string) =>
   flush(signal(step.state, day4, { type: 'interact', objectId }), day4)
 const pick = (step: Step, choiceId: string) => flush(choose(step.state, day4, choiceId), day4)
 const start = () => flush(startDay(newStory(), day4), day4)
+/** 노트북에 앉아 팀장이 보낸 업무 자료를 눌러 본다(업무는 자료를 열어 봐야 끝난다, #241) */
+const work = (step: Step) =>
+  press(press(step, 'interact_laptop'), laptopSignal.task('m_d4_morning'))
 
 /** 음성 요청에 voice로, 영상 요청에 video로 답하며 4일차를 끝까지 간다 */
 function play(voice: string, video: string): Step {
-  let step = press(start(), 'interact_laptop')
+  let step = work(start())
   step = pick(step, voice)
   step = press(step, phoneSignal.endVideo('interview_recording'))
   step = press(step, phoneSignal.seePhoto('sns_handwriting', 2))
@@ -76,12 +80,12 @@ describe('4일차', () => {
   })
 
   it('순서를 건너뛰어 휴대폰부터 보면 넘어가지 않는다', () => {
-    const step = press(press(start(), 'interact_laptop'), phoneSignal.readPost('blabla_daon'))
+    const step = press(work(start()), phoneSignal.readPost('blabla_daon'))
     expect(step.state.evidence).toEqual([])
   })
 
   it('블라블라에서 그 칭찬을 검색하기만 해도 게시글 증거를 얻는다', () => {
-    let step = pick(press(start(), 'interact_laptop'), 'd4_voice_later')
+    let step = pick(work(start()), 'd4_voice_later')
     step = press(step, phoneSignal.endVideo('interview_recording'))
     step = press(step, phoneSignal.seePhoto('sns_handwriting', 2))
     step = press(step, phoneSignal.search('blabla', '남들이 안 보는 걸  보시더라고요 '))
@@ -89,7 +93,7 @@ describe('4일차', () => {
   })
 
   it('다른 말로 검색해도 그 글이 결과에 뜨면 게시글 증거를 얻는다', () => {
-    let step = pick(press(start(), 'interact_laptop'), 'd4_voice_later')
+    let step = pick(work(start()), 'd4_voice_later')
     step = press(step, phoneSignal.endVideo('interview_recording'))
     step = press(step, phoneSignal.seePhoto('sns_handwriting', 2))
     // '한빛웍스'로 검색해 그 회사의 글이 결과에 떴다

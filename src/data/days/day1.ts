@@ -136,7 +136,7 @@ export const day1: DayScript = {
     // 장면 3. 휴대폰 문자
     {
       id: 'd1_sms',
-      trigger: { type: 'afterEvent', eventId: 'd1_close_mail', delaySec: 2 },
+      trigger: { type: 'afterEvent', eventId: 'd1_close_mail', delaySec: 5 },
       effects: [
         {
           type: 'message',
@@ -355,7 +355,7 @@ export const day1: DayScript = {
     },
     {
       id: 'd1_contract',
-      trigger: { type: 'afterEvent', eventId: 'd1_documents_sent', delaySec: 2 },
+      trigger: { type: 'afterEvent', eventId: 'd1_documents_sent', delaySec: 6 },
       effects: [
         {
           type: 'message',
@@ -387,7 +387,7 @@ export const day1: DayScript = {
     // 장면 8. 얼굴 영상
     {
       id: 'd1_face_video',
-      trigger: { type: 'afterEvent', eventId: 'd1_contract_signed', delaySec: 3 },
+      trigger: { type: 'afterEvent', eventId: 'd1_contract_signed', delaySec: 6 },
       note: '이야기상 반드시 넘긴다. 공범 조건 아님',
       effects: [
         {

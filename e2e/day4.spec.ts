@@ -100,8 +100,11 @@ test('4일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   }
   await guide(page, '출근 시간입니다. 노트북을 켜세요.')
 
-  // 장면 1: 아침 업무가 지나가고 음성 녹음 요청이 온다
+  // 장면 1: 업무 자료를 열어 봐야 업무가 끝나고 음성 녹음 요청이 온다(#241)
   await look(page, 'laptop')
+  await page
+    .locator('#btn_work_task_m_d4_morning_1')
+    .dispatchEvent('click', undefined, { timeout: 60_000 })
   await page.getByRole('button', { name: /감기 기운이 있어서요/ }).click({ timeout: 60_000 })
   await guide(page, '웹캠이 보지 않는 곳에서 면접 녹화를 다시 보세요.')
 

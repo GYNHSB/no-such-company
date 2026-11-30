@@ -124,7 +124,9 @@ function toDay5(picks: Picks, solve = true): Run {
       'interact_mail',
       mailSignal.read('d2-post-line'),
       'interact_laptop',
+      laptopSignal.task('m_d2_morning'),
       phoneSignal.read('d2-bank-open-1'),
+      phoneSignal.close(),
       laptopSignal.search('세움파트너스'),
     )
   if (solve) run.solve('s2_line', 'line_opened_mail')
@@ -135,7 +137,7 @@ function toDay5(picks: Picks, solve = true): Run {
     .press(laptopSignal.task('m_d3_work'))
     .pick(picks.sign)
   run.press(phoneSignal.seeAccount('opened-1'))
-  run.day(4).press('interact_laptop').pick(picks.voice)
+  run.day(4).press('interact_laptop', laptopSignal.task('m_d4_morning')).pick(picks.voice)
   run.press(
     phoneSignal.endVideo('interview_recording'),
     phoneSignal.seePhoto('sns_handwriting', 2),
