@@ -38,6 +38,8 @@ interface GameState {
   seated: boolean
   /** 침대에 누워 있는지. 누운 채로 휴대폰을 보다가 닫으면 다시 누운 자리로 돌아온다(#270) */
   lying: boolean
+  /** 노트북을 보다가 휴대폰을 꺼냈는지. 그 휴대폰을 닫으면 노트북으로 돌아온다(#248). 저장하지 않는다 */
+  phoneFromLaptop: boolean
   /** 책상 위 휴대폰을 집었는지. 집은 뒤에는 책상에서 사라지고 언제든 꺼낼 수 있다. */
   hasPhone: boolean
   /** 화면 가운데 점이 가리키는 누를 수 있는 물건(room.glb의 interact_* 이름). 없으면 null */
@@ -86,7 +88,10 @@ interface GameState {
   start: (name: string) => void
   /** 보는 것을 바꾼다. 휴대폰을 한 번 열면 집은 것으로 친다. */
   openView: (view: View) => void
-  /** 보던 것을 닫는다. 앉아서 노트북이나 휴대폰을 보던 중이면 앉은 자리로, 그 밖에는 방으로 돌아간다. */
+  /**
+   * 보던 것을 닫는다. 노트북을 보다가 꺼낸 휴대폰이면 노트북으로, 누운 채로 본 휴대폰이면 침대로,
+   * 앉아서 노트북이나 휴대폰을 보던 중이면 앉은 자리로, 그 밖에는 방으로 돌아간다.
+   */
   closeView: () => void
   aimAt: (id: string | null) => void
   setSuspicion: (value: number) => void
@@ -127,6 +132,7 @@ export const useGameStore = create<GameState>()((set) => ({
   view: 'room',
   seated: false,
   lying: false,
+  phoneFromLaptop: false,
   hasPhone: false,
   aim: null,
   suspicion: SUSPICION.start,
@@ -156,6 +162,7 @@ export const useGameStore = create<GameState>()((set) => ({
       seated: view === 'laptop' || view === 'phone' ? state.seated : view === 'seat',
       // 휴대폰은 누운 채로도 본다. 그 밖의 것을 보면 누웠는지가 정해진다
       lying: view === 'phone' ? state.lying : view === 'bed',
+      phoneFromLaptop: view === 'phone' && state.view === 'laptop',
       hasPhone: state.hasPhone || view === 'phone',
       crouched: false,
       // 의자에 앉으려면(노트북을 볼 때도 앉는다) 빼 둔 의자를 다시 당겨 온다
@@ -163,6 +170,9 @@ export const useGameStore = create<GameState>()((set) => ({
     })),
   closeView: () =>
     set((state) => {
+      // 노트북을 보다가 꺼낸 휴대폰을 닫으면 하던 일로 돌아간다
+      if (state.phoneFromLaptop && state.view === 'phone')
+        return { view: 'laptop', phoneFromLaptop: false }
       // 누운 채로 보던 휴대폰을 닫으면 다시 눕는다
       if (state.lying && state.view === 'phone') return { view: 'bed' }
       const back = state.seated && (state.view === 'laptop' || state.view === 'phone')

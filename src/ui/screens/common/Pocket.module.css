@@ -42,6 +42,25 @@
   outline-offset: 2px;
 }
 
+/* 흔들림은 물건 그림만 한다(칸과 점, 키 표시는 그대로) */
+.icon {
+  display: grid;
+  place-items: center;
+}
+
+/* 새 알림 점. 휴대폰 앱 배지와 같은 빨강이고, 받침 위에서 떨어져 보이게 바탕색 테두리를 두른다 */
+.badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--game-bg);
+  border-radius: 50%;
+  background: var(--phone-red);
+}
+
 .key {
   position: absolute;
   right: 4px;

@@ -3,6 +3,7 @@ import { EXAMINE } from '@/data/examine'
 import { FADE_MS, useBathroomStore } from '@/stores/bathroomStore'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
+import { lockNotifications, usePhoneStore } from '@/stores/phoneStore'
 import { WIPE_SEC } from '@/data/days/day5'
 import {
   CABLES,
@@ -31,6 +32,7 @@ import { HeartRate } from './common/HeartRate'
 import { MailView } from './MailView'
 import { Monologue } from './common/Monologue'
 import { PhoneIcon, Pocket } from './common/Pocket'
+import { useTextEntryFocused } from './common/textEntry'
 import { preloadHand } from './phone/phoneContent'
 import { PhoneView } from './phone/PhoneView'
 import styles from './StoryLayer.module.css'
@@ -184,6 +186,10 @@ export function StoryLayer({
   const pick = useStoryStore((s) => s.pick)
   const dateCardDone = useStoryStore((s) => s.dateCardDone)
   const hasPhone = useGameStore((s) => s.hasPhone)
+  // 소지품 칸의 휴대폰은 메시지가 오면 한 번 흔들린다(#248)
+  const phoneBuzzAt = useGameStore((s) => s.buzzAt)
+  // 노트북의 입력칸에 글자를 치는 중이면 휴대폰 꺼내기 키가 먹히지 않으니 키 표시도 숨긴다
+  const typing = useTextEntryFocused()
   const aim = useGameStore((s) => s.aim)
   const unplugged = useGameStore((s) => s.unplugged)
   const talking = useMonologueStore((s) => s.queue.length > 0)
@@ -194,6 +200,10 @@ export function StoryLayer({
   /** 방을 걸어 다니거나 의자에 앉아 둘러보는 중인지. 이때 물건을 고르고 휴대폰을 꺼낼 수 있다 */
   const around = view === 'room' || view === 'seat'
   const script = useStoryStore((s) => s.script)
+  // 오늘 받았고 안 읽은 메시지가 있으면 소지품 칸의 휴대폰에 빨간 점. 잠금 화면 알림과 같은 기준이다
+  const phoneUnread = usePhoneStore(
+    (s) => lockNotifications(s.received, s.readIds, script.info.day).length > 0,
+  )
   const aimLabel =
     around && aim
       ? aimLabelOf(
@@ -349,8 +359,8 @@ export function StoryLayer({
         <ControlsGuide pickKeyLabel={pickKeyLabel} onClose={() => setGuideOpen(false)} />
       )}
       <div className={styles.hud}>
-        {/* 침대에 누운 채로도 휴대폰을 꺼낸다 */}
-        {(around || view === 'bed') && (
+        {/* 침대에 누운 채로도, 노트북을 보다가도 휴대폰을 꺼낸다(#248). 메시지는 대부분 노트북을 보는 중에 온다 */}
+        {(around || view === 'bed' || view === 'laptop') && (
           <Pocket
             items={
               hasPhone
@@ -358,9 +368,11 @@ export function StoryLayer({
                     {
                       id: 'phone',
                       label: '휴대폰',
-                      keyLabel: phoneKeyLabel,
+                      keyLabel: typing ? undefined : phoneKeyLabel,
                       icon: <PhoneIcon />,
                       onOpen: () => openView('phone'),
+                      badge: phoneUnread,
+                      nudge: phoneBuzzAt,
                     },
                   ]
                 : []
