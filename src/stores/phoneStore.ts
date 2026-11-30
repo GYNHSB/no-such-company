@@ -16,6 +16,7 @@ export type PhoneApp =
   | 'phone'
   | 'blabla'
   | 'browser'
+  | 'blocks'
 
 /** 받은 메시지 하나. 받은 날을 함께 적어 둔다 */
 export interface Received {

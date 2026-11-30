@@ -15,6 +15,7 @@ import type { SentenceStatus } from '@/ui/screens/common/Notebook'
 import { INVITE_SENDER_ADDRESS } from '@/ui/screens/work/mailScript'
 import { BankApp, type BankAccount } from './BankApp'
 import { BlablaApp } from './BlablaApp'
+import { BlocksApp } from './BlocksApp'
 import { BrowserApp } from './BrowserApp'
 import { CallApp } from './CallApp'
 import { type HomeApp, HomeScreen } from './HomeScreen'
@@ -130,6 +131,7 @@ export function PhoneDevice({
       : []),
     { id: 'notes', label: '메모', icon: 'notes' },
     { id: 'bank', label: BANK, icon: 'bank', badge: unread(notices) },
+    { id: 'blocks', label: '블럭쌓기', icon: 'blocks' },
   ]
   const dock: HomeApp<PhoneApp>[] = [
     { id: 'phone', label: '전화', icon: 'phone' },
@@ -299,6 +301,8 @@ export function PhoneDevice({
           onHome={goHome}
         />
       )
+    case 'blocks':
+      return <BlocksApp time={time} onHome={goHome} />
     case 'home':
       return <HomeScreen time={time} apps={apps} dock={dock} onOpen={(id) => openApp(id)} />
   }

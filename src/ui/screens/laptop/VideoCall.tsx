@@ -10,6 +10,8 @@ interface Props {
   remoteName: string
   /** 상대 영상. 없으면 이름만 있는 정지 화면 */
   videoSrc?: string
+  /** 상대 영상을 소리 없이 되풀이해 튼다(대사 없는 장면) */
+  loop?: boolean
   /** 상대 영상을 직접 그릴 때 준다(멈추고 이어 가야 하는 면접). 주면 videoSrc 대신 이것을 그린다 */
   remote?: ReactNode
   /** 영상 위에 띄울 것(대답 고르기) */
@@ -45,6 +47,7 @@ export function VideoCall({
   title,
   remoteName,
   videoSrc,
+  loop = false,
   remote,
   overlay,
   onVideoEnded,
@@ -84,7 +87,9 @@ export function VideoCall({
               src={videoSrc}
               autoPlay
               playsInline
-              muted={muted}
+              loop={loop}
+              // 설정에서 소리를 껐거나, 대사 없이 되풀이하는 영상이면 소리를 끈다
+              muted={muted || loop}
               onEnded={onVideoEnded}
               onTimeUpdate={(e) => onVideoTime?.(e.currentTarget.currentTime)}
             />

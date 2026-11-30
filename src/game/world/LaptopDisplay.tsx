@@ -254,6 +254,8 @@ function AppWindow({ screen }: { screen: AppScreen }) {
           playerName={name}
           step={story.fired.includes('d5_read_request') ? 'read' : 'sign'}
           signed={story.flags[RECORD.signed] === true}
+          // 면접에서 대답을 기다리던 팀장의 모습을 대사 없이 되풀이한다
+          videoSrc={INTERVIEW_VIDEO.listen}
         />
       )
     case 'wipe':
