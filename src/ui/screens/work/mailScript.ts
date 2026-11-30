@@ -2,19 +2,77 @@ import { SAMPLE_APPLICATIONS } from '@/ui/screens/laptop/jobSiteSample'
 import type { Mail } from './WorkMailbox'
 
 // shortcut: 대본 데이터(src/data/days)가 v1-2로 채워지기 전까지 쓰는 임시 값. 채워지면 그쪽에서 넘긴다.
-// 본문은 대본 v1-2 문구 그대로다. 제목, 보낸 주소, 불합격 메일의 뒷문장은 대본에 없어 지어냈다.
+// 본문은 대본 v1-2 문구 그대로다. 제목, 보낸 주소, 불합격 메일의 문구는 대본에 없어 지어냈다.
 
-/** 대본: 쉰세 통이 전부 이 문장으로 시작한다 */
-export const REJECTION_OPENING = '귀하의 뛰어난 역량에도 불구하고'
+/** 불합격 메일 제목. company는 보낸 회사 이름이다 */
+const REJECTION_SUBJECTS: readonly ((company: string) => string)[] = [
+  () => '서류 전형 결과 안내',
+  (company) => `[${company}] 서류 전형 결과 안내드립니다`,
+  () => '지원 결과 안내',
+  (company) => `${company} 채용 전형 결과`,
+  () => '서류 심사 결과를 알려 드립니다',
+]
+
+/**
+ * 불합격 메일 본문. 회사마다 말은 조금씩 다르지만 전부 같은 얘기다(#232).
+ * 첫 두 문장은 1일차 혼잣말이 그대로 인용한다(src/data/days/day1.ts)
+ */
+const REJECTION_BODIES: readonly ((company: string) => string)[] = [
+  () => '귀하의 뛰어난 역량에도 불구하고 이번 채용에서는 모시지 못하게 되었습니다.',
+  () => '아쉽게도 이번에는 함께하지 못하게 되었습니다. 지원해 주셔서 진심으로 감사드립니다.',
+  (company) =>
+    `${company}에 관심을 가지고 지원해 주셔서 감사합니다. 신중히 검토했으나 이번 전형에서는 좋은 소식을 전하지 못하게 되었습니다.`,
+  () => '서류 전형 결과, 안타깝게도 다음 단계로 모시지 못하게 되었음을 알려 드립니다.',
+  () => '지원자가 많아 부득이하게 모든 분을 모실 수 없었습니다. 이번에는 아쉬운 소식을 전합니다.',
+  () =>
+    '귀하의 경험과 역량은 충분히 인상적이었으나, 이번 포지션과는 방향이 맞지 않아 함께하기 어렵게 되었습니다.',
+  () =>
+    '보내 주신 서류를 꼼꼼히 살펴보았습니다. 다만 이번 채용에서는 다른 지원자와 함께하기로 결정했습니다.',
+  () => '이번 채용은 마감되었으며, 아쉽게도 귀하를 모시지 못하게 되었습니다.',
+]
+
+/** 본문 뒤에 붙는 맺음말 */
+const REJECTION_CLOSINGS: readonly string[] = [
+  '다음 기회에 다시 뵙기를 바랍니다.',
+  '귀하의 앞날에 좋은 일이 가득하길 바랍니다.',
+  '인재풀에 등록해 두고, 맞는 자리가 생기면 먼저 연락드리겠습니다.',
+  '앞으로의 길을 응원하겠습니다.',
+]
+
+/**
+ * index번째 메일에 쓸 문구 번호. 순서대로 돌리면 규칙이 보여서, 정해진 수로 흩어 고르고 바로 앞 메일과 같으면 다음 것을 쓴다.
+ * 늘 같은 결과가 나와야 해서(저장, 테스트) 무작위 수는 쓰지 않는다
+ */
+function spread(index: number, salt: number, count: number, before: number | undefined): number {
+  // 정수 해시(섞기). 곱한 뒤 윗자리를 아랫자리로 내려 섞어야 나머지가 고르게 나온다
+  let h = Math.imul(index + 1, 0x9e3779b1) ^ salt
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b)
+  h ^= h >>> 13
+  const at = (h >>> 0) % count
+  return at === before ? (at + 1) % count : at
+}
 
 /** 1일차 장면 2: 불합격 메일 53통. 취업 사이트 지원 현황의 서류 탈락 53건과 회사, 순서가 같다 */
-export const REJECTION_MAILS: readonly Mail[] = SAMPLE_APPLICATIONS.map((application, index) => ({
-  id: `reject_${index + 1}`,
-  from: application.company,
-  subject: '서류 전형 결과 안내',
-  time: application.appliedAt,
-  body: `${REJECTION_OPENING} 이번 채용에서는 모시지 못하게 되었습니다.`,
-}))
+export const REJECTION_MAILS: readonly Mail[] = SAMPLE_APPLICATIONS.reduce<{
+  mails: Mail[]
+  last?: [number, number, number]
+}>(
+  ({ mails, last }, application, index) => {
+    const subject = spread(index, 11, REJECTION_SUBJECTS.length, last?.[0])
+    const body = spread(index, 23, REJECTION_BODIES.length, last?.[1])
+    const closing = spread(index, 37, REJECTION_CLOSINGS.length, last?.[2])
+    const { company } = application
+    mails.push({
+      id: `reject_${index + 1}`,
+      from: company,
+      subject: REJECTION_SUBJECTS[subject](company),
+      time: application.appliedAt,
+      body: `${REJECTION_BODIES[body](company)} ${REJECTION_CLOSINGS[closing]}`,
+    })
+    return { mails, last: [subject, body, closing] }
+  },
+  { mails: [] },
+).mails
 
 /** 불합격 메일 사이에 섞여 있는 광고 메일. 회사와 상품은 모두 지어낸 것이다. 줄거리와 상관없다 */
 const AD_MAILS: readonly Omit<Mail, 'id' | 'time'>[] = [
