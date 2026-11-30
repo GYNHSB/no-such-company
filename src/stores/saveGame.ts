@@ -200,6 +200,7 @@ export function resumeFrom(save: SaveData) {
   useGameStore.setState({
     view: 'room',
     seated: false,
+    lying: false,
     hasPhone: save.room.hasPhone,
     mailTaken: save.room.mailTaken,
     ceilingLight: save.room.ceilingLight,
