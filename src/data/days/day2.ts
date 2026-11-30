@@ -7,6 +7,7 @@ import { phoneSignal } from '@/engine/phoneSignal'
 import { phoneUnlock } from '@/engine/phoneUnlock'
 import { SUSPICION } from '../rules'
 import type { DayScript, Message } from '../types'
+import { readFirst, readId } from './leadMessage'
 
 const LEAD = '김아영 팀장'
 /** 개통 안내 우편의 메시지 id. 겉봉(src/data/mail.ts)과 서류를 펼친 신호가 이 이름으로 짝지어진다 */
@@ -118,7 +119,7 @@ export const day2: DayScript = {
     },
 
     // 장면 3. 업무
-    {
+    ...readFirst({
       id: E.work,
       trigger: { type: 'interact', objectId: 'interact_laptop', after: E.postRead },
       hint: '책상으로 가서 노트북을 클릭해 보세요.',
@@ -135,23 +136,33 @@ export const day2: DayScript = {
             body: '{name} 씨 좋은 아침이에요! 오늘 업무도 부탁해요 :)\n[투자 안내문] 세움파트너스 · "지금 가입하시면 대표가 직접 운용합니다."\n[고객 명단] 황보미진, 도경석, 황보미진, 변하늘',
           },
         },
+        { type: 'monologue', lines: ['일단 일부터 하자.'] },
+        {
+          type: 'goal',
+          text: '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.',
+        },
+      ],
+    }),
+    {
+      id: E.workDone,
+      // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 업무 자료 카드를 눌러 본 것으로 업무를 마친 것으로 친다(#241).
+      // 업무 게임이 들어오면 그 게임이 끝났다는 신호로 바꾼다.
+      trigger: {
+        type: 'interact',
+        objectId: laptopSignal.task('m_d2_morning'),
+        after: readId(E.work),
+      },
+      hint: '노트북의 메신저에서 팀장이 보낸 투자 안내문을 눌러 보세요.',
+      effects: [
+        // 자료를 열어 본 뒤에 자료에 대한 혼잣말이 나온다
         {
           type: 'monologue',
           lines: [
-            '일단 일부터 하자.',
             '오늘도 투자 안내문이다.',
             '세움파트너스. 우리 회사 이름이 아닌데.',
             '황보미진. 지난번에도 본 이름인데.',
           ],
         },
-      ],
-    },
-    {
-      id: E.workDone,
-      // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 메시지를 읽을 시간만 준 뒤 업무를 마친 것으로 친다.
-      // 업무 게임이 들어오면 그 게임이 끝났다는 신호로 바꾼다.
-      trigger: { type: 'afterEvent', eventId: E.work, delaySec: 8 },
-      effects: [
         { type: 'evidence', cardId: 'checked_notice' },
         { type: 'suspicion', delta: SUSPICION.delta.taskDone },
       ],
@@ -160,7 +171,7 @@ export const day2: DayScript = {
     // 장면 4. 모르는 계좌
     {
       id: E.accounts,
-      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 5 },
+      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 8 },
       effects: [
         {
           type: 'bankOpen',
@@ -224,13 +235,17 @@ export const day2: DayScript = {
             '두 개째다.',
           ],
         },
+        // 휴대폰을 내려놓으면 밤이 된다(#241)
+        { type: 'goal', text: '알림을 확인했습니다. 휴대폰을 내려놓으세요.' },
       ],
     },
 
     // 장면 5. 밤, 검색
     {
       id: E.night,
-      trigger: { type: 'afterEvent', eventId: E.accountsRead, delaySec: 12 },
+      // 은행 알림을 읽고 휴대폰을 내려놓으면 밤이 된다(#241)
+      trigger: { type: 'interact', objectId: phoneSignal.close(), after: E.accountsRead },
+      hint: '휴대폰을 내려놓아 보세요(Esc).',
       effects: [
         { type: 'dateCard', text: '그날 밤' },
         { type: 'night', on: true },
@@ -267,8 +282,10 @@ export const day2: DayScript = {
             '창문이라도 열고 환기 한번 할까.',
           ],
         },
-        // 빈칸 문장은 하루를 끝내는 조건이 아니다. 맞추지 못해도 침대에 누우면 다음 날로 간다
-        { type: 'goal', text: '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.' },
+        // 빈칸 문장은 하루를 끝내는 조건이 아니다. 맞추지 못해도 침대에 누우면 다음 날로 간다.
+        // 하루가 끝난 뒤 화면 위 안내는 storyStore의 goalOf가 정한다(침대 안내, 맞출 문장이 남았으면 그 안내도).
+        // 그래서 아래 문구는 화면에 보이지 않고 엔진 보기 패널에만 보인다
+        { type: 'goal', text: '2일차가 끝났습니다.' },
         { type: 'dayEnd' },
       ],
     },

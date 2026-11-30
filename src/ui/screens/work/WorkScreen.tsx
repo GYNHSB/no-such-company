@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { DayInfo, Message } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
 import { CHANNELS } from './channelScript'
@@ -78,6 +78,11 @@ export function WorkScreen({
     setSelectedId(id)
     onPress(laptopSignal.workItem(id))
   }
+  // 팀장 대화창을 보고 있는 중에 새 메시지가 오면 따로 누르지 않아도 읽은 것으로 친다(#281)
+  const dmWaiting = waiting.includes(DM_LEAD_ID)
+  useEffect(() => {
+    if (dmWaiting && selectedId === DM_LEAD_ID) onPress(laptopSignal.workItem(DM_LEAD_ID))
+  }, [dmWaiting, selectedId, onPress])
   const [proofreadDone, setProofreadDone] = useState<string[]>([])
   const [proofreading, setProofreading] = useState<{ id: string; sentence: string } | null>(null)
 

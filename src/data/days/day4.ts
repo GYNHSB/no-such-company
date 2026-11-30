@@ -1,10 +1,12 @@
 // 4일차 추리. 대본 v1-3(docs/261126_대본_v1-2.md)의 4일차 장면 1~6을 옮겼다. 모양은 day1.ts와 같다.
 // 증거 카드와 빈칸 문장의 id는 메모장 견본(notebookSample.ts)과 같다.
 // 면접 녹화, SNS 게시물, 블라블라 글, 항의 문자의 id는 휴대폰 견본(phoneContent.ts)과 같다.
+import { laptopSignal } from '@/engine/laptopSignal'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { choiceSignal } from '@/engine/story'
 import { SUSPICION } from '../rules'
 import type { DayScript, Message } from '../types'
+import { readFirst, readId } from './leadMessage'
 import { GIVEN } from './given'
 
 const LEAD = '김아영 팀장'
@@ -105,7 +107,7 @@ export const day4: DayScript = {
         { type: 'laptop', screen: 'work' },
       ],
     },
-    {
+    ...readFirst({
       id: E.morning,
       trigger: { type: 'interact', objectId: 'interact_laptop', after: E.wake },
       hint: '책상으로 가서 노트북을 클릭해 보세요.',
@@ -123,20 +125,29 @@ export const day4: DayScript = {
           type: 'monologue',
           lines: ['믿고 맡길 수 있어서 좋단다.', '저 다정한 말투가 이제는 무섭다.'],
         },
+        {
+          type: 'goal',
+          text: '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.',
+        },
       ],
-    },
+    }),
     {
       id: E.workDone,
-      // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 메시지를 읽을 시간만 준 뒤 업무를 마친 것으로 친다.
+      // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 업무 자료 카드를 눌러 본 것으로 업무를 마친 것으로 친다(#241).
       // 업무 게임이 들어오면 그 게임이 끝났다는 신호로 바꾼다. 그 게임이 고객 이름 황보미진을 보여 줘야 한다.
-      trigger: { type: 'afterEvent', eventId: E.morning, delaySec: 8 },
+      trigger: {
+        type: 'interact',
+        objectId: laptopSignal.task('m_d4_morning'),
+        after: readId(E.morning),
+      },
+      hint: '노트북의 메신저에서 팀장이 보낸 고객 명단을 눌러 보세요.',
       effects: [{ type: 'suspicion', delta: SUSPICION.delta.taskDone }],
     },
 
     // 요청 2. 음성 녹음. 응하면 넘김 기록(목소리)이 남는다
-    {
+    ...readFirst({
       id: E.voiceRequest,
-      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 5 },
+      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 8 },
       effects: [
         {
           type: 'message',
@@ -197,10 +208,14 @@ export const day4: DayScript = {
           ],
         },
       ],
-    },
+    }),
     {
       id: E.voiceAnswered,
-      trigger: { type: 'interact', objectId: VOICE.map(choiceSignal), after: E.voiceRequest },
+      trigger: {
+        type: 'interact',
+        objectId: VOICE.map(choiceSignal),
+        after: readId(E.voiceRequest),
+      },
       hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [{ type: 'goal', text: '웹캠이 보지 않는 곳에서 면접 녹화를 다시 보세요.' }],
     },
@@ -281,7 +296,7 @@ export const day4: DayScript = {
     // 장면 5. 항의 문자
     {
       id: E.complaints,
-      trigger: { type: 'afterEvent', eventId: E.blabla, delaySec: 4 },
+      trigger: { type: 'afterEvent', eventId: E.blabla, delaySec: 6 },
       effects: [
         {
           type: 'message',
@@ -298,7 +313,7 @@ export const day4: DayScript = {
     // 나머지 두 통은 3초 간격으로 따로 온다. 올 때마다 휴대폰이 울린다
     {
       id: E.complaints2,
-      trigger: { type: 'afterEvent', eventId: E.complaints, delaySec: 3 },
+      trigger: { type: 'afterEvent', eventId: E.complaints, delaySec: 5 },
       effects: [
         {
           type: 'message',
@@ -313,7 +328,7 @@ export const day4: DayScript = {
     },
     {
       id: E.complaints3,
-      trigger: { type: 'afterEvent', eventId: E.complaints2, delaySec: 3 },
+      trigger: { type: 'afterEvent', eventId: E.complaints2, delaySec: 5 },
       effects: [
         {
           type: 'message',
@@ -353,10 +368,10 @@ export const day4: DayScript = {
     },
 
     // 장면 6. 다시 온 요구. 요청 3. 응하면 넘김 기록(얼굴 영상)이 남는다
-    {
+    ...readFirst({
       id: E.videoRequest,
       // 선택지는 노트북 앞에 앉아 있을 때만 보인다(StoryLayer). 휴대폰을 보던 중이면 안내를 보고 노트북으로 간다
-      trigger: { type: 'afterEvent', eventId: E.complaintsRead, delaySec: 6 },
+      trigger: { type: 'afterEvent', eventId: E.complaintsRead, delaySec: 8 },
       effects: [
         {
           type: 'message',
@@ -424,18 +439,24 @@ export const day4: DayScript = {
           ],
         },
       ],
-    },
+    }),
     {
       id: E.videoAnswered,
-      trigger: { type: 'interact', objectId: VIDEO.map(choiceSignal), after: E.videoRequest },
+      trigger: {
+        type: 'interact',
+        objectId: VIDEO.map(choiceSignal),
+        after: readId(E.videoRequest),
+      },
       hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [
         // 그날의 마지막 업무를 마치면 밤이 된다(#228)
         { type: 'dateCard', text: '그날 밤' },
         { type: 'night', on: true },
         { type: 'monologue', lines: ['내일은 끝내야 한다. 눈이라도 붙이자.'] },
-        // 빈칸 문장은 하루를 끝내는 조건이 아니다. 맞추지 못해도 침대에 누우면 다음 날로 간다
-        { type: 'goal', text: '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.' },
+        // 빈칸 문장은 하루를 끝내는 조건이 아니다. 맞추지 못해도 침대에 누우면 다음 날로 간다.
+        // 하루가 끝난 뒤 화면 위 안내는 storyStore의 goalOf가 정한다(침대 안내, 맞출 문장이 남았으면 그 안내도).
+        // 그래서 아래 문구는 화면에 보이지 않고 엔진 보기 패널에만 보인다
+        { type: 'goal', text: '4일차가 끝났습니다.' },
         { type: 'dayEnd' },
       ],
     },

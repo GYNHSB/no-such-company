@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BLANK_MAX_WRONG_IN_A_ROW } from '@/data/rules'
 import type { DayScript } from '@/data/types'
 import { sentenceResult } from '@/engine/story'
 import { useGameStore } from './gameStore'
 import { useLaptopStore } from './laptopStore'
 import { useMonologueStore } from './monologueStore'
+import { usePhoneStore } from './phoneStore'
 import { goalOf, nextDayOf, scriptOf, useStoryStore } from './storyStore'
 
 /** 이틀 치 대본. 첫날은 증거 하나와 문장 하나를 주고 끝나고, 둘째 날은 시작하면서 안내를 바꾼다 */
@@ -73,10 +75,54 @@ describe('여러 날 진행', () => {
     expect(store().script.info.day).toBe(1)
   })
 
-  it('하루가 끝나면 안내에 침대에 누우라는 말이 덧붙는다', () => {
+  it('하루가 끝나면 대본의 안내 대신 침대에 누우라는 말이 보이고, 맞출 문장이 남았으면 그 앞에 맞춰 보라는 말이 붙는다', () => {
     expect(goalOf(store())).toBeNull()
     press('btn_last')
-    expect(goalOf(store())).toBe('1일차가 끝났습니다. 침대에 누워 하루를 마치세요.')
+    expect(store().story.goal).toBe('1일차가 끝났습니다.')
+    expect(goalOf(store())).toBe(
+      '메모장에서 남은 빈칸 문장을 맞춰 보세요. 침대에 누워 하루를 마치세요.',
+    )
+  })
+
+  it('하루가 끝난 뒤 문장을 다 맞추면 맞춰 보라는 말이 빠진다', () => {
+    press('btn_last')
+    store().submit('s_one', ['card_one'])
+    expect(goalOf(store())).toBe('침대에 누워 하루를 마치세요.')
+  })
+
+  it('연달아 틀려 오늘은 잠긴 문장은 남은 것으로 치지 않는다', () => {
+    press('btn_last')
+    for (let i = 0; i < BLANK_MAX_WRONG_IN_A_ROW; i++) store().submit('s_one', [])
+    expect(sentenceResult(store().story, 's_one')).toBe('locked')
+    expect(goalOf(store())).toBe('침대에 누워 하루를 마치세요.')
+  })
+
+  it('앞날의 문장이 남았으면 문장이 없는 날이 끝날 때도 맞춰 보라는 말이 붙는다', () => {
+    const quiet: DayScript = {
+      ...second,
+      sentences: [],
+      events: [
+        {
+          id: 'd2_last',
+          trigger: { type: 'interact', objectId: 'btn_last' },
+          effects: [{ type: 'goal', text: '2일차가 끝났습니다.' }, { type: 'dayEnd' }],
+        },
+      ],
+    }
+    const third: DayScript = {
+      info: { day: 3, week: 4, weekday: '금', title: '셋째 날' },
+      evidence: [],
+      sentences: [],
+      events: [],
+    }
+    startWith([first, quiet, third])
+    press('btn_last')
+    useGameStore.getState().openView('bed')
+    store().dateCardDone()
+    press('btn_last')
+    expect(goalOf(store())).toBe(
+      '메모장에서 남은 빈칸 문장을 맞춰 보세요. 침대에 누워 하루를 마치세요.',
+    )
   })
 
   it('하루가 끝난 뒤 침대에 누우면 다음 날의 날짜 카드가 뜨고, 카드가 끝나면 그날이 시작된다', () => {
@@ -143,6 +189,30 @@ describe('마지막 날', () => {
     useGameStore.getState().openView('bed')
     expect(store().story.dateCard).toBeNull()
     expect(store().story.day).toBe(1)
+  })
+})
+
+describe('휴대폰 내려놓기', () => {
+  beforeEach(() => startWith([first]))
+
+  it('앱을 연 채 내려놓았다가 다시 꺼내면 잠금 화면에서 시작한다', () => {
+    useGameStore.getState().openView('phone')
+    usePhoneStore.getState().openApp('messages', '모레온 인사팀')
+    expect(usePhoneStore.getState().app).toBe('messages')
+
+    useGameStore.getState().closeView()
+    expect(usePhoneStore.getState().app).toBe('lock')
+    expect(usePhoneStore.getState().thread).toBeNull()
+
+    useGameStore.getState().openView('phone')
+    expect(usePhoneStore.getState().app).toBe('lock')
+  })
+
+  it('휴대폰을 보지 않을 때 다른 곳으로 옮겨 봐도 휴대폰 화면은 그대로다', () => {
+    usePhoneStore.getState().openApp('bank')
+    useGameStore.getState().openView('laptop')
+    useGameStore.getState().closeView()
+    expect(usePhoneStore.getState().app).toBe('bank')
   })
 })
 

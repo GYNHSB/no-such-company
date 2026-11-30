@@ -78,20 +78,26 @@ test('2일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await guide(page, '출근 시간입니다. 노트북을 켜세요.')
   await page.getByRole('button', { name: '내려놓기' }).click()
 
-  // 장면 3: 노트북에 앉으면 업무가 지나간다
+  // 장면 3: 노트북에 앉아 업무 자료를 열어 봐야 업무가 끝난다(#241)
   await look(page, 'laptop')
+  await guide(page, '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.')
+  // 노트북을 켜면 팀장 DM에 안 읽음 표시가 붙는다. 눌러 열어야 읽힌다(#281)
+  await press(page.locator('#btn_work_open_dm_kim'))
+  await press(page.locator('#btn_work_task_m_d2_morning_1'))
 
   // 장면 4: 모르는 계좌
   await guide(page, '휴대폰 알림이 도착했습니다. 휴대폰을 확인하세요.')
   await look(page, 'phone')
   // 손이 숨 쉬듯 움직여서 클릭 이벤트를 직접 보낸다
   await press(page.getByText('본인이 아니면 고객센터로', { exact: false }).first())
+  // 휴대폰을 내려놓으면 밤이 된다(#241)
+  await look(page, 'room')
 
   // 장면 5: 밤, 검색
   await guide(page, "밤이 되었습니다. 안내문에 나온 '세움파트너스'를 노트북으로 검색해 보세요.")
   await look(page, 'laptop')
   await page.locator('#input_search_query').fill('세움파트너스')
   await press(page.locator('#btn_search_submit'))
-  await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+  await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
   expect(errors).toEqual([])
 })

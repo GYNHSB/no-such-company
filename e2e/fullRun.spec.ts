@@ -148,7 +148,7 @@ test(
     await press(page.locator('#btn_work_video_start'))
     await expect(page.locator('#btn_work_video_send')).toBeEnabled({ timeout: 30_000 })
     await press(page.locator('#btn_work_video_send'))
-    await guide(page, '1일차가 끝났습니다.')
+    await guide(page, '침대에 누워 하루를 마치세요.')
 
     // ── 2일차: 모르는 회선, 모르는 계좌, 밤의 검색 ──
     await sleep(page, 2)
@@ -161,14 +161,18 @@ test(
     await guide(page, '출근 시간입니다. 노트북을 켜세요.')
     await page.getByRole('button', { name: '내려놓기' }).click()
     await look(page, 'laptop')
+    // 업무 자료를 열어 봐야 업무가 끝나고, 은행 알림을 읽고 휴대폰을 내려놓으면 밤이 된다(#241)
+    await press(page.locator('#btn_work_open_dm_kim'))
+    await press(page.locator('#btn_work_task_m_d2_morning_1'))
     await guide(page, '휴대폰 알림이 도착했습니다. 휴대폰을 확인하세요.')
     await look(page, 'phone')
     await press(page.getByText('본인이 아니면 고객센터로', { exact: false }).first())
+    await look(page, 'room')
     await guide(page, "밤이 되었습니다. 안내문에 나온 '세움파트너스'를 노트북으로 검색해 보세요.")
     await look(page, 'laptop')
     await page.locator('#input_search_query').fill('세움파트너스')
     await press(page.locator('#btn_search_submit'))
-    await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+    await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
     await solve(page, 's2_line', 'line_opened_mail')
 
     // ── 3일차: 팀장의 한마디, 전자 서명 요청(미룸), 계좌 세 개 ──
@@ -185,15 +189,17 @@ test(
     await page.getByRole('button', { name: /급한 업무부터/ }).click({ timeout: 60_000 })
     await guide(page, '침대 쪽이나 현관 쪽으로 가서 휴대폰을 확인하세요.')
     await look(page, 'phone')
-    // 2일차에 열어 둔 은행 앱이 그대로 떠 있다(잠금 화면의 알림이 아니다). 새로 생긴 계좌를 눌러 본다
-    await press(page.getByRole('button', { name: /거래 내역 보기/ }).nth(1))
-    await guide(page, '3일차가 끝났습니다.')
+    // 내려놓았던 휴대폰은 잠금 화면에서 시작한다(#249). 잠금 화면의 알림을 눌러 새로 생긴 계좌를 본다
+    await press(page.getByText('명의 계좌 3개', { exact: false }).first())
+    await guide(page, '침대에 누워 하루를 마치세요.')
 
     // ── 4일차: 음성 녹음 요청(미룸), 면접 녹화와 SNS와 블라블라, 항의 문자, 영상 요청(미룸) ──
     await sleep(page, 4)
     await fired(page, 'd4_wake')
     await guide(page, '출근 시간입니다. 노트북을 켜세요.')
     await look(page, 'laptop')
+    await press(page.locator('#btn_work_open_dm_kim'))
+    await press(page.locator('#btn_work_task_m_d4_morning_1'))
     await page.getByRole('button', { name: /감기 기운이 있어서요/ }).click({ timeout: 60_000 })
     await guide(page, '웹캠이 보지 않는 곳에서 면접 녹화를 다시 보세요.')
     await look(page, 'phone')
@@ -206,8 +212,9 @@ test(
     await did(page, 'phone_read:d4-sms-victim-1')
     await look(page, 'room')
     await look(page, 'laptop')
+    await press(page.locator('#btn_work_open_dm_kim'))
     await page.getByRole('button', { name: /웹캠이 고장 난 것 같아요/ }).click({ timeout: 60_000 })
-    await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+    await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
     await solve(page, 's4_praise', 'my_sns_post')
     await solve(page, 's4_others', 'blabla_posts')
 

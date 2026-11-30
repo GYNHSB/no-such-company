@@ -20,6 +20,7 @@ import {
   newStory,
   pendingLater,
   runLater,
+  sentenceResult,
   signal,
   startDay,
   submitSentence,
@@ -47,8 +48,10 @@ const VIEW_OBJECT: Partial<Record<string, string>> = {
   phone: 'interact_phone',
 }
 
-/** 다음 날이 있을 때, 하루가 끝난 뒤 화면 위 안내에 덧붙이는 말 */
+/** 다음 날이 있을 때, 하루가 끝난 뒤 화면 위에 보이는 안내 */
 const SLEEP_HINT = '침대에 누워 하루를 마치세요.'
+/** 하루가 끝났을 때 맞출 빈칸 문장이 남았으면 침대 안내 앞에 붙이는 말. 앞날의 문장도 남을 수 있어 "오늘"이라고 하지 않는다 */
+const SENTENCE_HINT = '메모장에서 남은 빈칸 문장을 맞춰 보세요.'
 
 /**
  * 그 날에 쓸 대본. 사건은 그 날 것만 쓰고, 증거 카드와 빈칸 문장은 첫날부터 그 날까지의 것을 모두 합친다.
@@ -71,11 +74,27 @@ export function nextDayOf(state: Pick<StoryStore, 'days' | 'script'>): DayScript
   return index >= 0 && index + 1 < state.days.length ? scriptOf(state.days, index + 1) : null
 }
 
-/** 화면 위에 보일 안내. 하루가 끝났고 다음 날이 있으면 침대에 누우라는 말을 덧붙인다 */
+/**
+ * 그날까지 열린 빈칸 문장 가운데 오늘 더 맞춰 볼 수 있는 것이 남았는지.
+ * 맞춘 문장과, 연달아 틀려 오늘은 잠긴 문장은 남은 것으로 치지 않는다
+ */
+function sentencesLeft({ script, story }: Pick<StoryStore, 'script' | 'story'>): boolean {
+  return script.sentences.some((sentence) => {
+    if (sentence.day > story.day) return false
+    const result = sentenceResult(story, sentence.id)
+    return result !== 'solved' && result !== 'locked'
+  })
+}
+
+/**
+ * 화면 위에 보일 안내. 하루가 끝났고 다음 날이 있으면 대본의 안내 대신 침대에 누우라는 말을 보이고,
+ * 맞출 빈칸 문장이 남았으면 그 앞에 메모장에서 맞춰 보라는 말을 붙인다.
+ * 하루가 끝났다는 것은 침대 안내로 알 수 있어서, 대본이 하루 끝에 적는 "N일차가 끝났습니다."는 보이지 않는다
+ */
 export function goalOf(state: Pick<StoryStore, 'days' | 'script' | 'story'>): string | null {
   const { goal, dayOver } = state.story
   if (!dayOver || !nextDayOf(state)) return goal
-  return goal ? `${goal} ${SLEEP_HINT}` : SLEEP_HINT
+  return sentencesLeft(state) ? `${SENTENCE_HINT} ${SLEEP_HINT}` : SLEEP_HINT
 }
 
 interface StoryStore {
@@ -392,6 +411,8 @@ useGameStore.subscribe((s, prev) => {
   if (prev.view === 'laptop') {
     useStoryStore.getState().send({ type: 'interact', objectId: laptopSignal.leave() })
   }
+  // 휴대폰을 내려놓으면 화면이 꺼진다. 다시 꺼내면 언제나 잠금 화면에서 시작해, 그사이 온 알림이 먼저 보인다
+  if (prev.view === 'phone') usePhoneStore.getState().openApp('lock')
   // 켜진 웹캠에 보이는 곳에서 휴대폰을 꺼내면 들킨다. 침대나 현관 쪽에서는 보이지 않는다
   if (s.view === 'phone' && playerSpot.watched) useStoryStore.getState().caughtWithPhone()
   const objectId = VIEW_OBJECT[s.view]

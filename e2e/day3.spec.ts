@@ -95,6 +95,6 @@ test('3일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await look(page, 'phone')
   // 손이 숨 쉬듯 움직여서 클릭 이벤트를 직접 보낸다
   await press(page.getByText('명의 계좌 3개', { exact: false }).first())
-  await guide(page, '3일차가 끝났습니다.')
+  await guide(page, '침대에 누워 하루를 마치세요.')
   expect(errors).toEqual([])
 })

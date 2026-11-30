@@ -6,6 +6,7 @@ import { phoneSignal } from '@/engine/phoneSignal'
 import { choiceSignal } from '@/engine/story'
 import { SUSPICION } from '../rules'
 import type { DayScript, Message } from '../types'
+import { readFirst, readId } from './leadMessage'
 import { GIVEN } from './given'
 
 const LEAD = '김아영 팀장'
@@ -179,7 +180,7 @@ export const day3: DayScript = {
     },
 
     // 장면 3. 일하는 척
-    {
+    ...readFirst({
       id: E.work,
       trigger: { type: 'afterEvent', eventId: E.resolve, delaySec: 10 },
       effects: [
@@ -198,12 +199,16 @@ export const day3: DayScript = {
           text: '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.',
         },
       ],
-    },
+    }),
     {
       id: E.workDone,
       // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 업무 자료 카드를 눌러 본 것으로 업무를 마친 것으로 친다.
       // 업무 게임이 들어오면 그 게임이 끝났다는 신호로 바꾼다. 그 게임이 "문의: 세움파트너스 대표이사 ○○"을 보여 줘야 한다.
-      trigger: { type: 'interact', objectId: laptopSignal.task('m_d3_work'), after: E.work },
+      trigger: {
+        type: 'interact',
+        objectId: laptopSignal.task('m_d3_work'),
+        after: readId(E.work),
+      },
       hint: '노트북의 메신저에서 팀장이 보낸 투자 안내문을 눌러 보세요.',
       effects: [
         { type: 'evidence', cardId: 'my_name_in_notice' },
@@ -220,9 +225,9 @@ export const day3: DayScript = {
     },
 
     // 요청 1. 전자 서명 등록. 응하면 넘김 기록(서명)이 남는다
-    {
+    ...readFirst({
       id: E.signRequest,
-      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 5 },
+      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 8 },
       note: '두 번째 사인. 근로 계약서의 서명과 달리, 어떤 서류에든 찍을 수 있는 서명을 통째로 넘기는 것이다',
       effects: [
         {
@@ -287,12 +292,12 @@ export const day3: DayScript = {
           ],
         },
       ],
-    },
+    }),
 
     // 장면 4. 휴대폰으로 확인
     {
       id: E.signAnswered,
-      trigger: { type: 'interact', objectId: SIGN.map(choiceSignal), after: E.signRequest },
+      trigger: { type: 'interact', objectId: SIGN.map(choiceSignal), after: readId(E.signRequest) },
       hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [
         {

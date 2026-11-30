@@ -34,6 +34,8 @@ export type PhoneEvent =
  * 이름을 직접 적어도 되지만("phone_read:d2-bank-open-1"), 이 함수로 만들면 오타가 나지 않는다.
  */
 export const phoneSignal = {
+  /** 휴대폰을 내려놓았다(Esc를 누르거나 휴대폰 밖을 눌러 휴대폰 보기를 닫았다) */
+  close: () => 'phone_close',
   /** 잠금 화면에서 그 알림을 눌렀다 */
   notification: (messageId: string) => `phone_notification:${messageId}`,
   /** 그 문자나 은행 알림이 화면에 보였다(읽었다) */
