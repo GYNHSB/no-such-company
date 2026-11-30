@@ -90,6 +90,16 @@ export function PhotosApp({ time, today, videos, onPlay, onEnded, onHome }: Prop
                 >
                   {video.poster ? (
                     <img className={styles.poster} src={video.poster} alt="" />
+                  ) : video.src ? (
+                    // 작은 그림이 따로 없으면 영상의 1초 지점을 보여 준다(맨 앞은 검은 화면일 수 있다)
+                    <video
+                      className={styles.poster}
+                      src={`${video.src}#t=1`}
+                      preload="metadata"
+                      muted
+                      playsInline
+                      aria-hidden="true"
+                    />
                   ) : (
                     <span className={styles.tempPoster} aria-hidden="true">
                       <span>

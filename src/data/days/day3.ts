@@ -1,6 +1,7 @@
 // 3일차 감시. 대본 v1-3(docs/261126_대본_v1-2.md)의 3일차 장면 1~4를 옮겼다. 모양은 day1.ts와 같다.
 // 증거 카드의 id는 메모장 견본(notebookSample.ts)과 같고, 은행 알림의 id는 휴대폰 견본(phoneContent.ts)과 같다.
 // 선택지를 고른 뒤에 이어지는 사건은 choiceSignal(선택지 id)을 기다린다.
+import { laptopSignal } from '@/engine/laptopSignal'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { choiceSignal } from '@/engine/story'
 import { SUSPICION } from '../rules'
@@ -178,13 +179,18 @@ export const day3: DayScript = {
           ),
         },
         { type: 'monologue', lines: ['평소처럼. 평소처럼 일하는 거다.'] },
+        {
+          type: 'goal',
+          text: '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.',
+        },
       ],
     },
     {
       id: E.workDone,
-      // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 메시지를 읽을 시간만 준 뒤 업무를 마친 것으로 친다.
+      // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 업무 자료 카드를 눌러 본 것으로 업무를 마친 것으로 친다.
       // 업무 게임이 들어오면 그 게임이 끝났다는 신호로 바꾼다. 그 게임이 "문의: 세움파트너스 대표이사 ○○"을 보여 줘야 한다.
-      trigger: { type: 'afterEvent', eventId: E.work, delaySec: 8 },
+      trigger: { type: 'interact', objectId: laptopSignal.task('m_d3_work'), after: E.work },
+      hint: '노트북의 메신저에서 팀장이 보낸 투자 안내문을 눌러 보세요.',
       effects: [
         { type: 'evidence', cardId: 'my_name_in_notice' },
         { type: 'suspicion', delta: SUSPICION.delta.taskDone },

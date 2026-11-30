@@ -69,7 +69,7 @@ export function PhoneView() {
         info={info}
         name={name}
         // 면접 녹화는 1일차 면접에서 증거로 얻은 뒤에 사진 앱에 생긴다
-        videos={evidence.includes(RECORDING.id) ? [interviewRecording(weekOne, name)] : []}
+        videos={evidence.includes(RECORDING.id) ? [interviewRecording(weekOne)] : []}
         notes={{
           cards: script.evidence.filter((card) => evidence.includes(card.id)),
           sentences,

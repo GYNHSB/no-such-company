@@ -219,11 +219,7 @@ export const day4: DayScript = {
         { type: 'evidence', cardId: 'same_blink' },
         {
           type: 'monologue',
-          lines: [
-            '하나, 둘, 셋, 넷, 다섯. 깜빡.',
-            '또 다섯. 깜빡.',
-            '사람은 이렇게 깜빡이지 않는다.',
-          ],
+          lines: ['그땐 긴장돼서 몰랐는데…', '다시 보니 너무 이상하다…'],
         },
         { type: 'goal', text: '칭찬받은 "포트폴리오 세 번째 장"을 직접 확인해 보세요.' },
       ],

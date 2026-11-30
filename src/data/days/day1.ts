@@ -103,7 +103,7 @@ export const day1: DayScript = {
       id: 'd1_rejections',
       // 메일함 탭을 앞으로 가져오면 일어난다. 탭을 눌렀든, 취업 사이트 탭을 닫아서 드러났든 같다
       trigger: { type: 'interact', objectId: laptopSignal.tab('mail'), after: 'd1_jobsite' },
-      note: '불합격 메일 53통은 화면에서 목록으로만 보여 준다',
+      note: '불합격 메일 53통은 화면에서 목록으로만 보여 준다. 사이에 광고 메일이 섞여 있다',
       hint: '취업 사이트를 다 봤으면 위쪽의 받은편지함 탭을 눌러 보세요.',
       effects: [
         { type: 'laptop', screen: 'mail' },
