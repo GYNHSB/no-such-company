@@ -111,6 +111,8 @@ test(
     await expect(page.getByText('서류 전형 결과를 메일로', { exact: false })).toBeVisible()
     await look(page, 'room')
     await look(page, 'laptop')
+    await press(page.locator('#btn_mail_open_m_pass'))
+    await press(page.locator('#btn_mail_list'))
     await expect(page.locator('#btn_mail_open_m_app')).toBeAttached({ timeout: 60_000 })
     await press(page.locator('#btn_mail_open_m_app'))
     await press(page.locator('#btn_install_interview_app'))
@@ -123,7 +125,7 @@ test(
       await press(answer)
       await expect(answer).toBeHidden()
     }
-    await guide(page, "메일의 '업무 환경 설치하기'를 눌러 설치하세요.", 90_000)
+    await expect(page.locator('#btn_mail_open_m_final')).toBeAttached({ timeout: 90_000 })
     await press(page.locator('#btn_mail_open_m_final'))
     await press(page.locator('#btn_install_work_app'))
     await press(page.locator('#btn_workapp_install'))

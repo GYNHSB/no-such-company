@@ -9,6 +9,10 @@ export const laptopSignal = {
    * 새 탭의 즐겨찾기로 열었든 같은 신호다. 대본이 띄운 것은 이 신호를 내지 않는다.
    */
   tab: (site: string) => `laptop_tab:${site}`,
+  /** 플레이어가 받은편지함의 목록에서 그 메일을 열었다. 메일을 읽고 나서 나올 혼잣말에 쓴다 */
+  mail: (mailId: string) => `laptop_mail:${mailId}`,
+  /** 플레이어가 그 사이트의 메뉴에서 그 페이지를 눌렀다(예: 취업 사이트의 지원 현황은 page('jobsite', 'status')) */
+  page: (site: string, page: string) => `laptop_page:${site}/${page}`,
   /** 플레이어가 노트북에서 눈을 뗐다(Esc를 누르거나 화면 밖을 눌러 노트북 보기를 닫았다) */
   leave: () => 'laptop_leave',
   /** 플레이어가 노트북의 검색 사이트에서 그 말로 검색했다. 앞뒤 빈칸은 떼고 사이의 빈칸은 하나로 줄여서 견준다 */

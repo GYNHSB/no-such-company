@@ -16,7 +16,7 @@ const DAYS: DayScript[] = [day1, day2, day3, day4, day5]
 
 /** 플레이어가 하는 일이 아니라 화면이 때가 되면 보내는 신호로 일어나는 사건. 기다리면 되므로 힌트가 없다 */
 // d5_no_report: 마지막 날이 끝난 뒤 잠들었을 때
-const SCREEN_SIGNALS = ['d1_interview_end', 'd5_no_report']
+const SCREEN_SIGNALS = ['d1_status', 'd1_interview_glitch', 'd1_interview_end', 'd5_no_report']
 
 /** 그 날에 쓸 대본. 증거 카드와 문장은 첫날부터 그 날까지를 합친다(storyStore의 scriptOf와 같다) */
 function scriptOf(index: number): DayScript {

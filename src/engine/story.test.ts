@@ -33,14 +33,19 @@ function flush(step: Step, script: DayScript): Step {
 /** 1일차를 플레이어가 하는 순서대로 누른다. 타이머는 바로 끝난 셈 친다 */
 const DAY1_PRESSES = [
   'interact_laptop',
+  'laptop_page:jobsite/status',
   // 메일함 탭을 앞으로 가져온다(탭을 누르거나, 취업 사이트 탭을 닫아서)
   'laptop_tab:mail',
   'btn_mail_close',
   'interact_phone',
-  'interact_laptop',
+  // 메일은 열어 봐야 다음으로 넘어간다
+  'laptop_mail:m_pass',
+  'laptop_mail:m_app',
   'btn_install_interview_app',
   'btn_interview_join',
+  'interview_glitch',
   'interview_end',
+  'laptop_mail:m_final',
   // 최종 합격 메일의 설치 버튼, 설치 화면의 동의하고 설치, 모레온 워크 열기
   'btn_install_work_app',
   'btn_workapp_install',

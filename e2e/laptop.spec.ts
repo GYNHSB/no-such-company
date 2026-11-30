@@ -16,10 +16,11 @@ test('노트북 화면을 대본 순서대로 넘기며 버튼을 누른다', as
 
   await page.goto('/?sandbox=inae')
 
-  // 1일차: 취업 사이트. 지원 현황에서 시작해 불합격이 줄줄이 보인다
-  await expect(id('btn_jobsite_tab_status')).toHaveAttribute('aria-current', 'page', {
+  // 1일차: 취업 사이트. 채용 공고에서 시작하고, 지원 현황에는 불합격이 줄줄이 보인다
+  await expect(id('btn_jobsite_tab_jobs')).toHaveAttribute('aria-current', 'page', {
     timeout: 20_000,
   })
+  await press(id('btn_jobsite_tab_status'))
   await press(id('btn_jobsite_more'))
   await expect(page.getByRole('cell').getByText('불합격', { exact: true })).toHaveCount(53)
 
