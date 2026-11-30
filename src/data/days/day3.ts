@@ -287,11 +287,15 @@ export const day3: DayScript = {
             id: 'd3-bank-count',
             channel: 'bank',
             from: '하나로은행',
-            time: '12:40',
+            // 서명 요청에 답하면 밤이 되고, 그 밤에 온다
+            time: '21:40',
             body: '{name} 님 명의 계좌 3개.',
           },
         },
         { type: 'goal', text: '침대 쪽이나 현관 쪽으로 가서 휴대폰을 확인하세요.' },
+        // 그날의 마지막 업무를 마치면 밤이 된다(#228)
+        { type: 'dateCard', text: '그날 밤' },
+        { type: 'night', on: true },
       ],
     },
     {
@@ -315,6 +319,7 @@ export const day3: DayScript = {
             '계좌가 세 개다.',
             '내가 만든 건 하나뿐인데.',
             '증거를 모아야 한다. 들키기 전에.',
+            '오늘 밤은 잠이 안 올 것 같다.',
           ],
         },
         { type: 'goal', text: '3일차가 끝났습니다.' },
