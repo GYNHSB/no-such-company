@@ -15,6 +15,7 @@ import { CABLES, PLUG_IDS, plugObject, PROP_NAMES } from '@/data/plugs'
 import { mailAtDoor } from '@/engine/mail'
 import { awaitedObjects, examinable } from '@/engine/roomObjects'
 import { RoomSounds } from '@/game/audio/RoomSounds'
+import { holdSound, setSoundMuted } from '@/game/audio/sound'
 import { WebcamWatch } from '@/game/world/WebcamWatch'
 import { CROUCH_KEY, keyboardMap, PHONE_KEY, PICK_KEY } from '@/game/input/controls'
 import { useViewKeys } from '@/game/input/useViewKeys'
@@ -44,6 +45,7 @@ import { mosquitoHunt } from '@/minigames/mosquito'
 import { useBathroomStore } from '@/stores/bathroomStore'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { useStoryStore } from '@/stores/storyStore'
 import { StoryLayer } from '@/ui/screens/StoryLayer'
 
@@ -201,6 +203,11 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   const bathFading = useBathroomStore((s) => s.fading)
   const story = useStoryStore((s) => s.story)
   const script = useStoryStore((s) => s.script)
+  /** 방에서 Esc로 연 설정 창이 떠 있어 게임이 멈췄는지(#218). 멈춘 동안 방을 그리지 않고 소리도 멈춘다 */
+  const paused = useGameStore((s) => s.paused)
+  const muted = useSettingsStore((s) => s.muted)
+  useEffect(() => setSoundMuted(muted), [muted])
+  useEffect(() => holdSound(paused), [paused])
   /** 현관에 우편물이 놓여 있는지 */
   const mailWaiting = mailAtDoor(story.messages, mailTaken) !== null
   useViewKeys()
@@ -244,11 +251,12 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   return (
     <div className="game-canvas">
       {/* flat: 구운 조명 색이 톤 매핑으로 바뀌지 않게 한다 */}
-      {/* 전선 정리 미니게임이 열려 있는 동안 방은 그리기를 멈춘다(내리지는 않는다. 서 있던 자리가 남아야 한다) */}
+      {/* 전선 정리 미니게임이 열려 있거나 설정 창으로 게임이 멈춘 동안 방은 그리기를 멈춘다
+          (내리지는 않는다. 서 있던 자리가 남아야 한다). 그리지 않으면 걷기, 시점, 웹캠 판정도 함께 멈춘다 */}
       <Canvas
         flat
         dpr={dpr}
-        frameloop={view === 'cables' ? 'never' : 'always'}
+        frameloop={view === 'cables' || paused ? 'never' : 'always'}
         camera={{ position: START.position, fov: 70, near: 0.05 }}
       >
         <PerformanceMonitor onIncline={() => setDpr(MAX_DPR)} onDecline={() => setDpr(1)} />
@@ -290,7 +298,7 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
               <LaptopView seated={view === 'laptop'} />
               <LaptopDisplay visible={view === 'laptop'} />
               <Picker
-                enabled={(view === 'room' || view === 'seat') && !carrying && !onToilet}
+                enabled={(view === 'room' || view === 'seat') && !carrying && !onToilet && !paused}
                 ignore={ignore}
                 named={NAMED}
                 usable={usable}

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('캐릭터가 서면 조작 안내가 뜨고, 닫으면 혼잣말과 안내 알림이 시작된다. 걷거나 Esc나 바깥을 누르면 닫히고 방에서 Esc로 다시 열린다', async ({
+test('캐릭터가 서면 조작 안내가 뜨고, 닫으면 혼잣말과 안내 알림이 시작된다. 걷거나 Esc나 바깥을 누르면 닫히고 방에서 Esc로 연 설정 창에서 다시 볼 수 있다', async ({
   page,
   isMobile,
 }) => {
@@ -28,15 +28,18 @@ test('캐릭터가 서면 조작 안내가 뜨고, 닫으면 혼잣말과 안내
   await expect(talk).toBeVisible()
   await expect(notice).toBeVisible({ timeout: 30_000 })
 
-  // 방에서 Esc를 누르면 다시 열리고, 한 번 더 누르면 닫힌다
+  // 방에서 Esc를 누르면 게임을 멈추고 설정 창이 뜬다. 같은 키 목록이 그 안에 있고, 한 번 더 누르면 닫힌다(#218)
+  const pause = page.getByRole('dialog', { name: '일시정지' })
   await page.keyboard.press('Escape')
-  await expect(guide).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(pause).toBeVisible()
+  await expect(pause.getByText('마우스를 움직이면 그쪽을 둘러봐요.')).toBeVisible()
   await expect(guide).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(pause).toBeHidden()
 
-  // 안내 바깥을 눌러도 닫힌다
+  // 창 바깥을 눌러도 닫힌다
   await page.keyboard.press('Escape')
-  await expect(guide).toBeVisible()
+  await expect(pause).toBeVisible()
   await page.mouse.click(20, 300)
-  await expect(guide).toBeHidden()
+  await expect(pause).toBeHidden()
 })

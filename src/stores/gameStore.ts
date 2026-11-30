@@ -67,6 +67,12 @@ interface GameState {
   carrying: string | null
   /** 쭈그려 앉았는지. 저장하지 않는다 */
   crouched: boolean
+  /**
+   * 게임이 멈춰 있는지(방에서 Esc로 연 설정 창, #218). 멈춘 동안 3D 화면과 소리, 혼잣말, 힌트,
+   * 대본의 "몇 초 뒤" 사건이 모두 멈추고, Esc 말고는 키를 받지 않는다. 저장하지 않는다
+   */
+  paused: boolean
+  setPaused: (paused: boolean) => void
   /** 의자를 책상에서 빼 두었는지. 앉으면 다시 책상 앞으로 온다 */
   chairOut: boolean
   /** 플러그마다 꽂힌(뽑혀 있으면 마지막으로 꽂혀 있던) 구멍의 차례. 전선 정리 미니게임에서 옮겨 꽂는다 */
@@ -147,6 +153,8 @@ export const useGameStore = create<GameState>()((set) => ({
   propSpots: {},
   carrying: null,
   crouched: false,
+  paused: false,
+  setPaused: (paused) => set({ paused }),
   chairOut: false,
   plugSockets: Object.fromEntries(PLUG_IDS.map((id, i) => [id, i])),
   cables: null,
