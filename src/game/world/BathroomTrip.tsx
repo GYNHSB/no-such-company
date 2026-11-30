@@ -17,8 +17,8 @@ const SPOT = {
 }
 /** 변기에 앉은 눈. 변기 시트(bathroom.glb의 seat) 바로 위, 앉은 눈높이(anchors의 SEAT_EYE와 같은 1.15m)에서 문 쪽(서쪽)을 본다 */
 const TOILET_EYE = { x: 3.42, y: 1.15, z: -1.05, yaw: Math.PI / 2 }
-/** 몸(캡슐) 가운데의 높이. Player의 CENTER(뜨는 높이 + 반지름 + 원통 절반)와 같다 */
-const BODY_Y = 0.82
+/** 몸(캡슐) 가운데의 높이. Player의 CENTER(뜨는 높이 0.2 + 반지름 0.18 + 원통 절반 0.4)와 같다 */
+const BODY_Y = 0.78
 
 const euler = new Euler(0, 0, 0, 'YXZ')
 
