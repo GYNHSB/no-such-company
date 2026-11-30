@@ -50,6 +50,12 @@ export function navigateTab({ tabs }: Tabs, site: BrowserSite): Tabs {
 }
 
 interface LaptopState extends Tabs {
+  /**
+   * 1일차에 입사 서류를 보낼 때 함께 쓴 메시지(#233). 메신저가 보낸 서류 위에 보여 준다.
+   * shortcut: 저장하지 않아서 이어하기를 하면 사라지고 서류만 보인다. 날이 바뀌어도 남아야 하면 saveGame에 넣는다
+   */
+  docsNote: string
+  setDocsNote: (note: string) => void
   /** 탭을 앞으로 가져온다. 없으면 연다 */
   open: (tab: BrowserTab) => void
   close: (tab: BrowserTab) => void
@@ -66,10 +72,12 @@ interface LaptopState extends Tabs {
 export const useLaptopStore = create<LaptopState>()((set) => ({
   tabs: [],
   active: null,
+  docsNote: '',
+  setDocsNote: (docsNote) => set({ docsNote }),
   open: (tab) => set((state) => openTab(state, tab)),
   close: (tab) => set((state) => closeTab(state, tab)),
   navigate: (site) => set((state) => navigateTab(state, site)),
-  reset: () => set({ tabs: [], active: null }),
+  reset: () => set({ docsNote: '', tabs: [], active: null }),
 }))
 
 /**
