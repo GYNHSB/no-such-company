@@ -10,6 +10,7 @@ import { surfaceAt } from '@/game/world/zones'
 import { useBathroomStore } from '@/stores/bathroomStore'
 import { useGameStore } from '@/stores/gameStore'
 import { CursorLook } from './CursorLook'
+import { devBody } from './devPlayer'
 import { DragLook } from './DragLook'
 import { createBob, stepBob, type BobOffset } from './headBob'
 
@@ -203,6 +204,15 @@ export function Player({ active, rest, looking }: PlayerProps) {
       }),
     [camera],
   )
+
+  // 개발 모드에서는 "엔진 보기" 패널이 끼임과 바닥 빠짐을 재현할 수 있게 몸을 적어 둔다(#289)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    devBody.current = player.current
+    return () => {
+      devBody.current = null
+    }
+  }, [])
 
   // 걸어 다니는 동안 쭈그려 앉는 키로 앉고 일어선다
   useEffect(() => {

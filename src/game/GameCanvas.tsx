@@ -21,6 +21,7 @@ import { CROUCH_KEY, keyboardMap, PHONE_KEY, PICK_KEY } from '@/game/input/contr
 import { useViewKeys } from '@/game/input/useViewKeys'
 import { InteractionRay } from '@/game/interaction/InteractionRay'
 import { LaptopView } from '@/game/player/LaptopView'
+import { DevCage } from '@/game/player/DevCage'
 import { Player } from '@/game/player/Player'
 import { START } from '@/game/world/anchors'
 import { Bathroom } from '@/game/world/Bathroom'
@@ -293,6 +294,8 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
                 rest={view === 'bed' || lying ? 'bed' : seated ? 'seat' : null}
                 looking={looking}
               />
+              {/* 개발 모드의 "엔진 보기" 패널에서 끼임을 재현하는 보이지 않는 벽(#289) */}
+              {import.meta.env.DEV && <DevCage />}
               {/* Player 뒤에 둔다(변기에 앉은 눈 자리가 Player보다 늦게 정해져야 한다) */}
               <BathroomTrip />
               <LaptopView seated={view === 'laptop'} />

@@ -1,3 +1,4 @@
+import type { EcctrlHandle } from 'ecctrl'
 import { playDay } from '@/engine/autoplay'
 import { newStory } from '@/engine/story'
 import { useGameStore, type LaptopScreen } from '@/stores/gameStore'
@@ -6,7 +7,7 @@ import { useMonologueStore } from '@/stores/monologueStore'
 import { PHONE_CHANNELS, usePhoneStore } from '@/stores/phoneStore'
 import { scriptOf, useStoryStore } from '@/stores/storyStore'
 
-// 개발 모드의 "엔진 보기" 패널에서 누르는 시험용 동작. 게임 진행을 건너뛰거나 값을 넣어 본다.
+// 개발 모드의 "엔진 보기" 패널에서 누르는 시험용 동작. 게임 진행을 건너뛰거나 값을 넣어 보고, 몸을 가두거나 떨어뜨려 본다.
 // 패널과 함께 개발 모드에서만 불러오므로 배포판에는 들어가지 않는다.
 
 /** 건너뛸 때 앞날의 선택지에서 고르는 것(0부터). 둘째 것은 대체로 아무것도 넘기지 않고 경계심도 크게 오르지 않는다 */
@@ -55,4 +56,39 @@ export function skipToDay(index: number) {
     examined: {},
   })
   useStoryStore.getState().sleep()
+}
+
+/** 바닥 아래로 떨어뜨릴 때 몸 가운데를 놓는 높이(m). 몸(캡슐)의 위 끝도 바닥 상자(-0.1~0m)보다 아래에 온다 */
+const BELOW_FLOOR = -0.8
+
+/** 몸을 다루는 3D 쪽 코드. 화면 코드는 3D 코드를 바로 불러오지 않으므로(.oxlintrc.json) 누를 때 불러온다 */
+const devPlayer = () => import('@/game/player/devPlayer')
+
+/** Player가 적어 둔 몸. ecctrl이 몸을 만들기 전에는 body가 비어 있다 */
+async function playerBody() {
+  const handle = (await devPlayer()).devBody.current
+  const body = handle?.body as EcctrlHandle['body'] | null | undefined
+  return handle && body ? { handle, body } : null
+}
+
+/**
+ * 몸을 지금 자리에 보이지 않는 벽으로 가둬 끼인 것처럼 만든다(#289, DevCage).
+ * 설정 창(방에서 Esc)의 "시작 자리로 돌아가기"를 누르면 시작 자리로 옮겨지고 벽이 사라진다
+ */
+export async function trapPlayer() {
+  const player = await playerBody()
+  if (!player) return
+  const { x, z } = player.handle.currPos
+  ;(await devPlayer()).useDevCage.setState({ at: [x, z] })
+}
+
+/**
+ * 몸을 지금 자리의 바닥 아래로 떨어뜨린다(#289). 바닥보다 1m 아래로 내려가면 Player가 저절로 시작 자리로 돌려보낸다
+ */
+export async function dropBelowFloor() {
+  const player = await playerBody()
+  if (!player) return
+  const { x, z } = player.handle.currPos
+  player.body.setTranslation({ x, y: BELOW_FLOOR, z }, true)
+  player.body.setLinvel({ x: 0, y: 0, z: 0 }, true)
 }
