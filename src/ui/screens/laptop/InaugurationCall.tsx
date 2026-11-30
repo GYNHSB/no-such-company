@@ -11,7 +11,7 @@ interface Props {
   step: 'sign' | 'read'
   /** "서명한다"를 고른 뒤 true. 서명란에 전자 서명이 들어간다 */
   signed: boolean
-  /** 취임식 영상. 없으면 정지 화면 */
+  /** 취임식에서 상대(팀장) 영상. 대사 없이 소리를 끄고 되풀이한다. 없으면 정지 화면 */
   videoSrc?: string
   /** 서류 아래에 끼워 넣을 것(메신저 알림, 선택지). 선택지와 메신저는 별도 부품이 만든다 */
   children?: ReactNode
@@ -29,6 +29,7 @@ export function InaugurationCall({ playerName, step, signed, videoSrc, children 
       title="세움파트너스 · 대표이사 취임식"
       remoteName="김아영"
       videoSrc={videoSrc}
+      loop
       recording
       side={
         <div className={styles.side}>
