@@ -148,7 +148,7 @@ test(
     await press(page.locator('#btn_work_video_start'))
     await expect(page.locator('#btn_work_video_send')).toBeEnabled({ timeout: 30_000 })
     await press(page.locator('#btn_work_video_send'))
-    await guide(page, '1일차가 끝났습니다.')
+    await guide(page, '침대에 누워 하루를 마치세요.')
 
     // ── 2일차: 모르는 회선, 모르는 계좌, 밤의 검색 ──
     await sleep(page, 2)
@@ -168,7 +168,7 @@ test(
     await look(page, 'laptop')
     await page.locator('#input_search_query').fill('세움파트너스')
     await press(page.locator('#btn_search_submit'))
-    await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+    await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
     await solve(page, 's2_line', 'line_opened_mail')
 
     // ── 3일차: 팀장의 한마디, 전자 서명 요청(미룸), 계좌 세 개 ──
@@ -187,7 +187,7 @@ test(
     await look(page, 'phone')
     // 2일차에 열어 둔 은행 앱이 그대로 떠 있다(잠금 화면의 알림이 아니다). 새로 생긴 계좌를 눌러 본다
     await press(page.getByRole('button', { name: /거래 내역 보기/ }).nth(1))
-    await guide(page, '3일차가 끝났습니다.')
+    await guide(page, '침대에 누워 하루를 마치세요.')
 
     // ── 4일차: 음성 녹음 요청(미룸), 면접 녹화와 SNS와 블라블라, 항의 문자, 영상 요청(미룸) ──
     await sleep(page, 4)
@@ -207,7 +207,7 @@ test(
     await look(page, 'room')
     await look(page, 'laptop')
     await page.getByRole('button', { name: /웹캠이 고장 난 것 같아요/ }).click({ timeout: 60_000 })
-    await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+    await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
     await solve(page, 's4_praise', 'my_sns_post')
     await solve(page, 's4_others', 'blabla_posts')
 
