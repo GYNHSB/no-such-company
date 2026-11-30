@@ -436,6 +436,9 @@ export const day1: DayScript = {
         },
         // 얼굴 영상을 보냈다는 기록. 메신저가 날이 바뀐 뒤에도 내가 보낸 영상을 보여 준다
         { type: 'flag', key: 'sentFaceVideo', value: true },
+        // 그날의 마지막 업무를 마치면 밤이 된다(#228)
+        { type: 'dateCard', text: '그날 밤' },
+        { type: 'night', on: true },
         { type: 'goal', text: '1일차가 끝났습니다.' },
         { type: 'dayEnd' },
       ],

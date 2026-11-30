@@ -430,6 +430,10 @@ export const day4: DayScript = {
       trigger: { type: 'interact', objectId: VIDEO.map(choiceSignal), after: E.videoRequest },
       hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [
+        // 그날의 마지막 업무를 마치면 밤이 된다(#228)
+        { type: 'dateCard', text: '그날 밤' },
+        { type: 'night', on: true },
+        { type: 'monologue', lines: ['내일은 끝내야 한다. 눈이라도 붙이자.'] },
         // 빈칸 문장은 하루를 끝내는 조건이 아니다. 맞추지 못해도 침대에 누우면 다음 날로 간다
         { type: 'goal', text: '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.' },
         { type: 'dayEnd' },
