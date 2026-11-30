@@ -292,7 +292,8 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }
         </p>
       )}
       <div className={styles.hud}>
-        {around && (
+        {/* 침대에 누운 채로도 휴대폰을 꺼낸다 */}
+        {(around || view === 'bed') && (
           <Pocket
             items={
               hasPhone
@@ -313,7 +314,7 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }
           <button
             type="button"
             className={
-              (view === 'seat' || onToilet) && hasPhone
+              (view === 'seat' || view === 'bed' || onToilet) && hasPhone
                 ? `${styles.leave} ${styles.above}`
                 : styles.leave
             }

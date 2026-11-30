@@ -4,7 +4,7 @@ import { useGameStore } from '@/stores/gameStore'
 import { PHONE_KEY } from './controls'
 
 /**
- * 보는 것을 바꾸는 키. 방에서는(서 있든 앉아 있든) 휴대폰 꺼내기 키로 집어 둔 휴대폰을 열고,
+ * 보는 것을 바꾸는 키. 방에서는(서 있든 앉아 있든 침대에 누워 있든) 휴대폰 꺼내기 키로 집어 둔 휴대폰을 열고,
  * 다른 것을 보는 중에는 Esc로 닫는다. 앉아서 보던 것을 닫으면 앉은 자리로, 그 밖에는 방으로 돌아온다.
  * 노트북을 보는 중에는 노트북 화면 밖(뒤에 보이는 방)을 클릭해도 Esc처럼 닫힌다.
  * 휴대폰의 뒤 배경을 클릭해 닫는 것은 휴대폰 화면(PhoneView)이 맡는다.
@@ -14,7 +14,8 @@ export function useViewKeys() {
     const press = (e: KeyboardEvent) => {
       if (e.repeat) return
       const { view, hasPhone, openView, closeView } = useGameStore.getState()
-      const around = view === 'room' || view === 'seat'
+      // 서 있거나 의자에 앉았거나 침대에 누운 채로 휴대폰을 꺼낸다
+      const around = view === 'room' || view === 'seat' || view === 'bed'
       if (around && hasPhone && e.code === PHONE_KEY.code) openView('phone')
       else if (view !== 'room' && e.code === 'Escape') closeView()
       // 화장실 변기에 앉아 방(화장실)을 보고 있으면 Esc로 일어난다

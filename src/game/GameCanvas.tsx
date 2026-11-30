@@ -174,6 +174,7 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   const view = useGameStore((s) => s.view)
   const hasPhone = useGameStore((s) => s.hasPhone)
   const seated = useGameStore((s) => s.seated)
+  const lying = useGameStore((s) => s.lying)
   const aimAt = useGameStore((s) => s.aimAt)
   const night = useGameStore((s) => s.night)
   const ceilingLight = useGameStore((s) => s.ceilingLight)
@@ -267,7 +268,7 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
               />
               <Player
                 active={view === 'room' && !onToilet && !bathFading}
-                rest={view === 'bed' ? 'bed' : seated ? 'seat' : null}
+                rest={view === 'bed' || lying ? 'bed' : seated ? 'seat' : null}
                 looking={looking}
               />
               {/* Player 뒤에 둔다(변기에 앉은 눈 자리가 Player보다 늦게 정해져야 한다) */}

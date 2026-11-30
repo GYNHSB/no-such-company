@@ -26,6 +26,17 @@ describe('gameStore', () => {
     expect(useGameStore.getState()).toMatchObject({ view: 'room', hasPhone: true })
   })
 
+  it('침대에 누운 채로 휴대폰을 보다가 내려놓으면 다시 눕고, 일어나면 방에 선다', () => {
+    useGameStore.setState({ seated: false, lying: false })
+    useGameStore.getState().openView('bed')
+    useGameStore.getState().openView('phone')
+    expect(useGameStore.getState()).toMatchObject({ view: 'phone', lying: true })
+    useGameStore.getState().closeView()
+    expect(useGameStore.getState()).toMatchObject({ view: 'bed', lying: true })
+    useGameStore.getState().closeView()
+    expect(useGameStore.getState()).toMatchObject({ view: 'room', lying: false })
+  })
+
   it('우편물을 집어 들어도 방으로 돌아오고, 펼쳐 본 우편물은 한 번만 적힌다', () => {
     useGameStore.setState({ mailTaken: [] })
     useGameStore.getState().openView('mail')
