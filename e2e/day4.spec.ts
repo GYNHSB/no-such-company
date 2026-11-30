@@ -102,6 +102,8 @@ test('4일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
 
   // 장면 1: 업무 자료를 열어 봐야 업무가 끝나고 음성 녹음 요청이 온다(#241)
   await look(page, 'laptop')
+  // 노트북을 켜면 팀장 DM에 안 읽음 표시가 붙는다. 눌러 열어야 읽힌다(#281)
+  await page.locator('#btn_work_open_dm_kim').dispatchEvent('click')
   await page
     .locator('#btn_work_task_m_d4_morning_1')
     .dispatchEvent('click', undefined, { timeout: 60_000 })
@@ -123,6 +125,7 @@ test('4일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   // 장면 6: 다시 온 요구. 선택지는 노트북 앞에서만 뜬다
   await look(page, 'room')
   await look(page, 'laptop')
+  await page.locator('#btn_work_open_dm_kim').dispatchEvent('click')
   await page.getByRole('button', { name: /웹캠이 고장 난 것 같아요/ }).click({ timeout: 60_000 })
   await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
   expect(errors).toEqual([])

@@ -81,6 +81,8 @@ test('2일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   // 장면 3: 노트북에 앉아 업무 자료를 열어 봐야 업무가 끝난다(#241)
   await look(page, 'laptop')
   await guide(page, '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.')
+  // 노트북을 켜면 팀장 DM에 안 읽음 표시가 붙는다. 눌러 열어야 읽힌다(#281)
+  await press(page.locator('#btn_work_open_dm_kim'))
   await press(page.locator('#btn_work_task_m_d2_morning_1'))
 
   // 장면 4: 모르는 계좌

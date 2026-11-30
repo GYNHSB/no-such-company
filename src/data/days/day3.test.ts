@@ -1,23 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { laptopSignal } from '@/engine/laptopSignal'
 import { phoneSignal } from '@/engine/phoneSignal'
-import { choose, newStory, runLater, signal, startDay, type Step } from '@/engine/story'
+import { choose, newStory, signal, startDay, type Step } from '@/engine/story'
 import { SUSPICION } from '../rules'
-import type { DayScript } from '../types'
 import { day3 } from './day3'
 import { GIVEN, gaveAll } from './given'
+import { settle } from './playTest'
 
-/** 타이머를 기다린 셈 치고 later에 쌓인 사건을 모두 실행한다 */
-function flush(step: Step, script: DayScript): Step {
-  let { state } = step
-  const queue = [...step.later]
-  while (queue.length) {
-    const next = runLater(state, script, queue.shift()!.eventId)
-    state = next.state
-    queue.push(...next.later)
-  }
-  return { state, later: [] }
-}
+/** 타이머를 기다린 셈 치고, 팀장 메시지가 오면 바로 DM을 열어 읽는다(playTest.ts) */
+const flush = settle
 const press = (step: Step, objectId: string) =>
   flush(signal(step.state, day3, { type: 'interact', objectId }), day3)
 const pick = (step: Step, choiceId: string) => flush(choose(step.state, day3, choiceId), day3)
@@ -27,9 +18,9 @@ const read = () => press(start(), 'interact_laptop')
 
 describe('3일차', () => {
   it('팀장의 한마디, 결심, 업무, 서명 요청, 휴대폰 확인을 거쳐 하루가 끝난다', () => {
-    let step = press(start(), 'interact_laptop')
+    // 팀장 DM을 눌러 읽기 전에는 혼잣말도 답하기도 나오지 않는다(#237). 여기만 DM을 저절로 열지 않고 본다
+    let step: Step = signal(start().state, day3, { type: 'interact', objectId: 'interact_laptop' })
     expect(step.state.webcamOn).toBe(true)
-    // 팀장 DM을 눌러 읽기 전에는 혼잣말도 답하기도 나오지 않는다(#237)
     expect(step.state.choice).toBeNull()
     expect(step.state.evidence).toEqual([])
     step = press(step, laptopSignal.workItem('dm_kim'))

@@ -7,6 +7,7 @@ import { phoneSignal } from '@/engine/phoneSignal'
 import { phoneUnlock } from '@/engine/phoneUnlock'
 import { SUSPICION } from '../rules'
 import type { DayScript, Message } from '../types'
+import { readFirst, readId } from './leadMessage'
 
 const LEAD = '김아영 팀장'
 /** 개통 안내 우편의 메시지 id. 겉봉(src/data/mail.ts)과 서류를 펼친 신호가 이 이름으로 짝지어진다 */
@@ -118,7 +119,7 @@ export const day2: DayScript = {
     },
 
     // 장면 3. 업무
-    {
+    ...readFirst({
       id: E.work,
       trigger: { type: 'interact', objectId: 'interact_laptop', after: E.postRead },
       hint: '책상으로 가서 노트북을 클릭해 보세요.',
@@ -141,12 +142,16 @@ export const day2: DayScript = {
           text: '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.',
         },
       ],
-    },
+    }),
     {
       id: E.workDone,
       // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 업무 자료 카드를 눌러 본 것으로 업무를 마친 것으로 친다(#241).
       // 업무 게임이 들어오면 그 게임이 끝났다는 신호로 바꾼다.
-      trigger: { type: 'interact', objectId: laptopSignal.task('m_d2_morning'), after: E.work },
+      trigger: {
+        type: 'interact',
+        objectId: laptopSignal.task('m_d2_morning'),
+        after: readId(E.work),
+      },
       hint: '노트북의 메신저에서 팀장이 보낸 투자 안내문을 눌러 보세요.',
       effects: [
         // 자료를 열어 본 뒤에 자료에 대한 혼잣말이 나온다
