@@ -27,6 +27,7 @@ import { dayLabel } from '@/ui/screens/common/dayLabel'
 import { GuideBanner } from '@/ui/screens/common/GuideBanner'
 import { EndingScreen, type EndingRecord } from '@/ui/screens/common/EndingScreen'
 import { Notebook, type SentenceStatus } from '@/ui/screens/common/Notebook'
+import { BlocksApp } from '@/ui/screens/phone/BlocksApp'
 import { NotesApp } from '@/ui/screens/phone/NotesApp'
 import { Monologue } from '@/ui/screens/common/Monologue'
 import { PhoneHomeTest } from './hyeopseong/PhoneHomeTest'
@@ -625,7 +626,7 @@ export default function SandboxPage() {
   const signTest = useSignTest()
   const notebook = useNotebookTest()
   // 휴대폰 안에서 보고 있는 것. 휴대폰을 꺼낼 때마다 홈 화면부터 보인다.
-  const [phoneApp, setPhoneApp] = useState<'home' | 'notes'>('home')
+  const [phoneApp, setPhoneApp] = useState<'home' | 'notes' | 'blocks'>('home')
   const [levaAt, setLevaAt] = useState<{ x?: number; y?: number }>({ x: 0, y: 88 })
   const endingTest = useEndingTest()
   const mosquito = useMosquitoTest()
@@ -661,8 +662,14 @@ export default function SandboxPage() {
               status={notebook.status}
               onSubmit={notebook.submit}
             />
+          ) : phoneApp === 'blocks' ? (
+            <BlocksApp time="23:12" onHome={() => setPhoneApp('home')} />
           ) : (
-            <PhoneHomeTest time="23:12" onOpenNotes={() => setPhoneApp('notes')} />
+            <PhoneHomeTest
+              time="23:12"
+              onOpenNotes={() => setPhoneApp('notes')}
+              onOpenBlocks={() => setPhoneApp('blocks')}
+            />
           )}
         </PhoneInHand>
       )}

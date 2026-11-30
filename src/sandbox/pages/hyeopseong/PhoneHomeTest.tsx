@@ -1,11 +1,20 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { AppIcon } from '@/ui/kit/phone/AppIcon'
 import { PhoneScreen } from '@/ui/kit/phone/PhoneScreen'
 
 /**
  * 테스트용 휴대폰 홈 화면. 메모 앱만 열린다. 다른 아이콘은 자리만 보여 주는 꾸밈이다.
  * 진짜 홈 화면은 휴대폰 묶음(#35, 김강이) 담당이라, 이 파일은 협성 테스트 페이지에서만 쓴다.
  */
-export function PhoneHomeTest({ time, onOpenNotes }: { time: string; onOpenNotes: () => void }) {
+export function PhoneHomeTest({
+  time,
+  onOpenNotes,
+  onOpenBlocks,
+}: {
+  time: string
+  onOpenNotes: () => void
+  onOpenBlocks: () => void
+}) {
   return (
     <PhoneScreen time={time}>
       <div style={grid}>
@@ -18,6 +27,11 @@ export function PhoneHomeTest({ time, onOpenNotes }: { time: string; onOpenNotes
           <span style={{ ...tile, ...notesTile }}>
             <span style={notesBar} />
             <span style={notesLines} />
+          </span>
+        </App>
+        <App name="블럭쌓기" onOpen={onOpenBlocks}>
+          <span style={tile}>
+            <AppIcon kind="blocks" />
           </span>
         </App>
       </div>
