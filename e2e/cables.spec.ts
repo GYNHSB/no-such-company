@@ -48,6 +48,9 @@ test('전선 정리 미니게임을 열어 선을 끌고 플러그를 뽑으면 
   await page.keyboard.press('Space')
   await page.getByLabel('이름을 입력해 주세요.').fill('한결')
   await page.getByRole('button', { name: '시작하기' }).click()
+  // 조작 안내가 떠 있는 동안은 안내 알림이 오지 않는다. 닫아야 온다
+  await expect(page.getByRole('dialog', { name: '조작 안내' })).toBeVisible({ timeout: 60_000 })
+  await page.keyboard.press('Escape')
   await expect(page.getByText('책상 위 노트북을 확인하세요.')).toBeVisible({ timeout: 60_000 })
 
   // 방에서 쭈그려 앉아 의자를 빼고 전선 뭉치를 고른 것으로 친다(걷고 겨누는 것은 여기서 보지 않는다)
