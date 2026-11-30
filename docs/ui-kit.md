@@ -272,6 +272,11 @@
 - `Pocket`: 오른쪽 아래 소지품 칸. `items`(id, label, keyLabel, icon, onOpen). 물건이 없으면 안 보인다. 휴대폰 그림은 `PhoneIcon`.
 - `SignaturePad`: 마우스로 그리는 서명란. 다시 쓰기, 서명 완료. `onSign(image)`로 그린 서명을 투명 PNG 주소로 넘긴다. 마우스를 못 쓰면 Tab으로 고른 뒤 Enter. 5일차 취임식(`laptop/InaugurationCall`)의 서류 아래 자리(children)에 넣어 쓴다.
 
+### common/ControlsGuide, PauseMenu
+
+- `ControlsGuide`: 본편에 들어와 캐릭터가 서면 뜨는 조작 안내 카드. `pickKeyLabel`, `onClose`. 키 목록만 따로 `ControlsList`로 쓸 수 있다.
+- `PauseMenu`: 방에서 Esc를 누르면 뜨는 설정 창(#218). 조작 안내(`ControlsList`), 소리 끄기(`settingsStore`), 자동 저장 안내, 시작 화면으로(`onQuit`), 게임으로 돌아가기(`onResume`, Esc, 창 바깥 누르기). 모양은 `ControlsGuide`의 카드를 그대로 쓴다. 게임을 멈추는 것은 `gameStore`의 `paused`가 한다.
+
 ## 정해지지 않은 것
 
 - 메모장·증거 카드의 종이 톤 (`--paper` 계열 토큰)
