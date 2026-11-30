@@ -31,6 +31,7 @@ import { GuideBanner } from './common/GuideBanner'
 import { HeartRate } from './common/HeartRate'
 import { MailView } from './MailView'
 import { Monologue } from './common/Monologue'
+import { PauseMenu } from './common/PauseMenu'
 import { PhoneIcon, Pocket } from './common/Pocket'
 import { preloadHand } from './phone/phoneContent'
 import { PhoneView } from './phone/PhoneView'
@@ -171,12 +172,14 @@ export function StoryLayer({
   /** 어디까지 진행됐는지. 사건이 실행되거나 날이 바뀌면 달라진다 */
   const progress = `${story.day}:${story.fired.length}`
   const [stuckAt, setStuckAt] = useState<string | null>(null)
-  // 조작 안내가 열려 있는 동안은 막힌 것으로 치지 않는다. 닫힌 뒤부터 다시 잰다
+  /** 방에서 Esc로 연 설정 창이 떠 있어 게임이 멈췄는지(#218) */
+  const paused = useGameStore((s) => s.paused)
+  // 조작 안내가 열려 있거나 게임이 멈춘 동안은 막힌 것으로 치지 않는다. 닫힌 뒤부터 다시 잰다
   useEffect(() => {
-    if (guideOpen) return
+    if (guideOpen || paused) return
     const id = setTimeout(() => setStuckAt(progress), HINT_AFTER_MS)
     return () => clearTimeout(id)
-  }, [progress, guideOpen])
+  }, [progress, guideOpen, paused])
   const view = useGameStore((s) => s.view)
   // 휴대폰을 내려놓으면 엔진에 알린다(phoneSignal.close). 대본이 "휴대폰을 내려놓으면" 넘어가는 장면에 쓴다(#241)
   useEffect(
@@ -309,20 +312,28 @@ export function StoryLayer({
   useLayoutEffect(() => {
     guideRef.current = { open: guideOpen, shown: guideShown, ready: arrived && !guideBlocked }
   })
-  // 조작 안내는 걷거나 돌 때와 Esc를 누를 때 닫히고, 방에서 Esc를 누르면 다시 열린다.
-  // 다른 것을 보다가 Esc로 닫은 그 순간에 안내가 열리지 않게, 보던 것이 닫히기 전에(capture) 듣는다
+  // 조작 안내는 걷거나 돌 때와 Esc를 누를 때 닫힌다. 그 뒤 방에서 Esc를 누르면 게임을 멈추고 설정 창을 띄우고,
+  // 한 번 더 누르면 닫는다(#218). 다른 것을 보다가 Esc로 닫은 그 순간에 설정 창이 열리지 않게,
+  // 보던 것이 닫히기 전에(capture) 듣는다. 다른 키 처리보다 먼저 받으므로, 멈춘 동안의 키는 여기서 막는다
   useEffect(() => {
     if (TOUCH) return
     const press = (e: KeyboardEvent) => {
+      const game = useGameStore.getState()
+      // 멈춘 동안은 Esc로 돌아가는 것 말고는 걷기, 휴대폰 꺼내기, 살펴보기 같은 게임의 키를 받지 않는다.
+      // 설정 창의 단추는 Tab과 Enter로 그대로 쓸 수 있다(막는 것은 전달이지 키의 기본 동작이 아니다)
+      if (game.paused) {
+        if (e.code === 'Escape' && !e.repeat) game.setPaused(false)
+        e.stopImmediatePropagation()
+        return
+      }
       if (e.repeat) return
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea')) return
       const { open, shown, ready } = guideRef.current
       if (e.code === 'Escape') {
-        // 화장실 변기에 앉아 있을 때의 Esc는 일어나는 키라서 안내를 열지 않는다(useViewKeys)
+        // 화장실 변기에 앉아 있을 때의 Esc는 일어나는 키라서 설정 창을 열지 않는다(useViewKeys)
         const seatedInBathroom = useBathroomStore.getState().seated
         if (shown) setGuideOpen(false)
-        else if (!open && ready && useGameStore.getState().view === 'room' && !seatedInBathroom)
-          setGuideOpen(true)
+        else if (!open && ready && game.view === 'room' && !seatedInBathroom) game.setPaused(true)
       } else if (shown && MOVE_CODES.includes(e.code)) setGuideOpen(false)
     }
     window.addEventListener('keydown', press, true)
@@ -333,7 +344,11 @@ export function StoryLayer({
   const opening = story.dateCard !== null && story.fired.length === 0
 
   return (
-    <div ref={layer} className={styles.layer} data-talking={(talking && !guideOpen) || undefined}>
+    <div
+      ref={layer}
+      className={styles.layer}
+      data-talking={(talking && !guideOpen && !paused) || undefined}
+    >
       {/* 화장실을 드나들 때 화면을 잠깐 어둡게 가린다 */}
       <div
         className={styles.curtain}
@@ -395,13 +410,13 @@ export function StoryLayer({
       <DayBadge text={opening ? null : `${story.day}일차`} />
       <HeartRate />
       {wipeEndsAt !== undefined && (
-        <WipeCountdown endsAt={wipeEndsAt} durationMs={WIPE_SEC * 1000} />
+        <WipeCountdown endsAt={wipeEndsAt} durationMs={WIPE_SEC * 1000} paused={paused} />
       )}
       {/* 진행이 한동안 없으면 안내 자리에 힌트가 새 알림으로 온다. 진행되면 다시 대본의 안내로 돌아간다.
-          조작 안내가 열려 있는 동안은 안내 알림과 혼잣말이 기다렸다가, 닫으면 그때 시작한다 */}
-      <GuideBanner text={guideOpen ? null : stuck && hint ? hint : shownGoal} />
+          조작 안내가 열려 있거나 게임이 멈춘 동안은 안내 알림과 혼잣말이 기다렸다가, 닫으면 그때 이어진다 */}
+      <GuideBanner text={guideOpen || paused ? null : stuck && hint ? hint : shownGoal} />
       <Monologue
-        line={guideOpen ? null : line}
+        line={guideOpen || paused ? null : line}
         onDone={next}
         place={view === 'phone' ? 'top' : 'bottom'}
       />
@@ -450,6 +465,23 @@ export function StoryLayer({
           />
         </div>
       )}
+      {/* 방에서 Esc를 누르면 게임을 멈추고 설정 창을 맨 위에 띄운다(#218) */}
+      {paused && (
+        <PauseMenu
+          pickKeyLabel={pickKeyLabel}
+          onResume={() => useGameStore.getState().setPaused(false)}
+          onQuit={quitToTitle}
+        />
+      )}
     </div>
   )
+}
+
+/**
+ * 설정 창에서 시작 화면으로 간다. 진행은 값이 바뀔 때마다 이미 저장돼 있어서(saveGame.ts) 따로 저장하지 않는다.
+ * 기다리던 사건은 버리고(이어하기를 누르면 다시 건다), 멈춤을 푼 뒤 시작 화면을 띄운다
+ */
+function quitToTitle() {
+  useStoryStore.getState().quit()
+  useGameStore.setState({ paused: false, screen: 'title' })
 }

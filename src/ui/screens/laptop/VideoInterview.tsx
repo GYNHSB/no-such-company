@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { VideoCall } from './VideoCall'
 import styles from './VideoInterview.module.css'
 import {
@@ -50,6 +51,8 @@ export function VideoInterview({
   const [failed, setFailed] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const listen = useRef<HTMLVideoElement>(null)
+  // 설정 창에서 소리를 끄면 면접관의 목소리도 끈다(#218)
+  const muted = useSettingsStore((s) => s.muted)
   /** 대답한 뒤 화면이 끊겨 있는 자리. 그동안은 시간이 흐르지 않는다 */
   const [dropping, setDropping] = useState<AnswerStop | null>(null)
   const playing = Boolean(videoSrc) && !failed
@@ -159,6 +162,7 @@ export function VideoInterview({
               src={videoSrc}
               autoPlay
               playsInline
+              muted={muted}
               onEnded={() => setFinished(true)}
               onError={() => setFailed(true)}
             />

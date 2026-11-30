@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { Icon, type IconName } from './icons'
 import styles from './VideoCall.module.css'
 
@@ -52,6 +53,8 @@ export function VideoCall({
   caption,
   side,
 }: Props) {
+  // 설정 창에서 소리를 끄면 상대 영상의 소리도 끈다(#218)
+  const muted = useSettingsStore((s) => s.muted)
   const [elapsed, setElapsed] = useState(0)
   useEffect(() => {
     const timer = setInterval(() => setElapsed((n) => n + 1), 1000)
@@ -81,6 +84,7 @@ export function VideoCall({
               src={videoSrc}
               autoPlay
               playsInline
+              muted={muted}
               onEnded={onVideoEnded}
               onTimeUpdate={(e) => onVideoTime?.(e.currentTarget.currentTime)}
             />

@@ -422,4 +422,59 @@ describe('늦게 오는 사건과 혼잣말', () => {
     vi.advanceTimersByTime(5000)
     expect(store().story.fired).toEqual([])
   })
+
+  describe('게임이 멈추면(설정 창, #218)', () => {
+    const limited: DayScript = {
+      ...talky,
+      events: [
+        talky.events[0],
+        {
+          ...talky.events[1],
+          id: 'd5_wiped',
+          trigger: { type: 'afterEvent', eventId: 'd1_talk', delaySec: 10 },
+        },
+      ],
+    }
+    afterEach(() => useGameStore.getState().setPaused(false))
+
+    it('기다리던 사건의 시간이 멈췄다가, 다시 움직이면 남은 시간부터 잇는다', () => {
+      startWith([limited])
+      vi.advanceTimersByTime(4000)
+      useGameStore.getState().setPaused(true)
+      // 멈춘 동안은 아무리 지나도 일어나지 않는다
+      vi.advanceTimersByTime(60_000)
+      expect(store().story.fired).toEqual(['d1_talk'])
+
+      // 다시 움직이면 남은 6초부터 센다. 끝나는 시각도 그만큼 뒤로 밀린다
+      useGameStore.getState().setPaused(false)
+      expect(store().due.d5_wiped).toBe(Date.now() + 6000)
+      vi.advanceTimersByTime(5900)
+      expect(store().story.fired).toEqual(['d1_talk'])
+      vi.advanceTimersByTime(200)
+      expect(store().story.fired).toEqual(['d1_talk', 'd5_wiped'])
+    })
+
+    it('멈춘 동안 새로 걸린 타이머도 다시 움직일 때부터 센다', () => {
+      startWith([talky])
+      useGameStore.getState().setPaused(true)
+      // 혼잣말이 끝나 타이머가 걸리지만, 멈춰 있어서 세지 않는다
+      useMonologueStore.getState().next()
+      useMonologueStore.getState().next()
+      vi.advanceTimersByTime(5000)
+      expect(store().story.fired).toEqual(['d1_talk'])
+      useGameStore.getState().setPaused(false)
+      vi.advanceTimersByTime(1100)
+      expect(store().story.goal).toBe('다음 장면')
+    })
+
+    it('시작 화면으로 가면 기다리던 사건을 버린다', () => {
+      startWith([limited])
+      useGameStore.getState().setPaused(true)
+      store().quit()
+      useGameStore.getState().setPaused(false)
+      vi.advanceTimersByTime(60_000)
+      expect(store().story.fired).toEqual(['d1_talk'])
+      expect(store().due).toEqual({})
+    })
+  })
 })

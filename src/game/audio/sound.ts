@@ -12,16 +12,36 @@ const FOOTSTEP = 0.22
 let context: AudioContext | null = null
 let master: GainNode | null = null
 let noise: AudioBuffer | null = null
+/** 소리를 껐는지(설정 창, #218) */
+let muted = false
+/** 게임이 멈춰 있는지(설정 창). 멈춘 동안은 소리 장치를 멈춰 두고, 클릭이나 키로 다시 켜지 않는다 */
+let held = false
+
+/** 소리를 끄거나 켠다. 소리 장치를 아직 만들지 않았으면 만들 때 따른다 */
+export function setSoundMuted(on: boolean) {
+  muted = on
+  if (master) master.gain.value = muted ? 0 : MASTER
+}
+
+/** 게임이 멈추면 소리 장치를 멈추고(나던 소리도 그 자리에서 멈춘다), 다시 움직이면 잇는다 */
+export function holdSound(on: boolean) {
+  held = on
+  if (!context) return
+  void (held ? context.suspend() : context.resume())
+}
 
 /** 페이지 전체가 함께 쓰는 소리 장치. 처음 부를 때 만든다. */
 export function audio(): { ctx: AudioContext; out: GainNode } {
   if (!context || !master) {
     context = new AudioContext()
     master = context.createGain()
-    master.gain.value = MASTER
+    master.gain.value = muted ? 0 : MASTER
     master.connect(context.destination)
+    if (held) void context.suspend()
     // shortcut: 페이지가 살아 있는 동안 리스너를 지우지 않는다. 게임 화면을 여러 번 열고 닫게 되면 정리한다.
-    const resume = () => void context?.resume()
+    const resume = () => {
+      if (!held) void context?.resume()
+    }
     window.addEventListener('pointerdown', resume)
     window.addEventListener('keydown', resume)
   }

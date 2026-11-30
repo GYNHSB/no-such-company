@@ -43,7 +43,16 @@
   list-style: none;
 }
 
+/* 키 목록 아래의 Esc 한 줄. 설정 창에서는 쓰지 않아 목록과 따로 둔다 */
+.esc {
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 80%, transparent);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
 .list kbd,
+.esc kbd,
 .close kbd {
   display: inline-grid;
   place-items: center;

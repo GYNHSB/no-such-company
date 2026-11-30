@@ -151,6 +151,13 @@ interface StoryStore {
   resume: (saved: { story: StoryState; day: number; examined: Record<string, number> }) => void
   /** 켜진 웹캠에 보이는 곳에서 휴대폰을 꺼냈을 때. 경계심이 오른다(대본 v1-3의 진행 규칙) */
   caughtWithPhone: () => void
+  /**
+   * 게임이 멈추거나(설정 창, #218) 다시 움직일 때. 멈추면 기다리던 사건의 남은 시간을 적어 두고 타이머를 멈추고,
+   * 다시 움직이면 남은 시간부터 잇는다. 원격 초기화의 남은 시간(due)도 그만큼 뒤로 민다
+   */
+  hold: (paused: boolean) => void
+  /** 본편을 떠나 시작 화면으로 갈 때. 기다리던 사건을 모두 버린다(진행은 이미 저장돼 있어 이어하기로 다시 건다) */
+  quit: () => void
 }
 
 /**
@@ -159,13 +166,28 @@ interface StoryStore {
  */
 const TIME_LIMITS = ['d5_wiped']
 
-let timers: ReturnType<typeof setTimeout>[] = []
+/** 걸어 둔 타이머 하나. 게임이 멈춘 동안에는 setTimeout을 풀고 남은 시간만 적어 둔다 */
+interface Timer {
+  eventId: string
+  fire: () => void
+  /** 걸려 있는 setTimeout. 멈춰 있으면 null */
+  handle: ReturnType<typeof setTimeout> | null
+  /** 아직 남은 시간(ms). 멈출 때 다시 잰다 */
+  left: number
+}
+let timers: Timer[] = []
+/** 게임이 멈춰 있는지(설정 창). 멈춘 동안 새로 거는 타이머도 남은 시간만 적어 두고 기다린다 */
+let held = false
 /** 혼잣말이 끝나기를 기다리는 것들을 그만두게 하는 함수 */
 let waits: (() => void)[] = []
 
+function arm(timer: Timer) {
+  timer.handle = setTimeout(timer.fire, timer.left)
+}
+
 /** 기다리던 사건을 모두 버린다. 날이 바뀌거나 처음부터 다시 할 때 쓴다 */
 function dropPending() {
-  timers.forEach(clearTimeout)
+  timers.forEach((timer) => timer.handle !== null && clearTimeout(timer.handle))
   timers = []
   waits.forEach((stop) => stop())
   waits = []
@@ -238,14 +260,21 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
    */
   const wait = ({ eventId, delaySec }: Delayed) => {
     const start = () => {
-      set((s) => ({ due: { ...s.due, [eventId]: Date.now() + delaySec * 1000 } }))
-      timers.push(
-        setTimeout(() => {
+      const ms = delaySec * 1000
+      const timer: Timer = {
+        eventId,
+        handle: null,
+        left: ms,
+        fire: () => {
+          timers = timers.filter((t) => t !== timer)
           const before = get().story
           apply(runLater(before, get().script, eventId))
           note(`${delaySec}초 기다린 사건 ${eventId}`, before)
-        }, delaySec * 1000),
-      )
+        },
+      }
+      timers.push(timer)
+      set((s) => ({ due: { ...s.due, [eventId]: Date.now() + ms } }))
+      if (!held) arm(timer)
     }
     if (TIME_LIMITS.includes(eventId)) start()
     else afterMonologue(start)
@@ -388,6 +417,28 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       )
       note('웹캠 앞에서 휴대폰을 꺼냄', before)
     },
+    hold: (paused) => {
+      if (paused === held) return
+      held = paused
+      const now = Date.now()
+      const due = { ...get().due }
+      for (const timer of timers) {
+        if (paused) {
+          if (timer.handle !== null) clearTimeout(timer.handle)
+          timer.handle = null
+          timer.left = Math.max(0, (due[timer.eventId] ?? now) - now)
+        } else {
+          due[timer.eventId] = now + timer.left
+          arm(timer)
+        }
+      }
+      if (!paused) set({ due })
+    },
+    quit: () => {
+      dropPending()
+      held = false
+      set({ due: {} })
+    },
     dateCardDone: () => {
       const { story, script } = get()
       set({ story: closeDateCard(story) })
@@ -403,6 +454,11 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
       }
     },
   }
+})
+
+// 게임이 멈추면(설정 창) 기다리던 사건의 시간도 멈추고, 다시 움직이면 남은 시간부터 잇는다(#218)
+useGameStore.subscribe((s, prev) => {
+  if (s.paused !== prev.paused) useStoryStore.getState().hold(s.paused)
 })
 
 useGameStore.subscribe((s, prev) => {
