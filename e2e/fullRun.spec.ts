@@ -165,7 +165,7 @@ test(
     await look(page, 'laptop')
     await page.locator('#input_search_query').fill('세움파트너스')
     await press(page.locator('#btn_search_submit'))
-    await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+    await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
     await solve(page, 's2_line', 'line_opened_mail')
 
     // ── 3일차: 팀장의 한마디, 전자 서명 요청(미룸), 계좌 세 개 ──
@@ -202,7 +202,7 @@ test(
     await look(page, 'room')
     await look(page, 'laptop')
     await page.getByRole('button', { name: /웹캠이 고장 난 것 같아요/ }).click({ timeout: 60_000 })
-    await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+    await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
     await solve(page, 's4_praise', 'my_sns_post')
     await solve(page, 's4_others', 'blabla_posts')
 

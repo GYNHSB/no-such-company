@@ -20,6 +20,7 @@ import {
   newStory,
   pendingLater,
   runLater,
+  sentenceResult,
   signal,
   startDay,
   submitSentence,
@@ -49,6 +50,8 @@ const VIEW_OBJECT: Partial<Record<string, string>> = {
 
 /** 다음 날이 있을 때, 하루가 끝난 뒤 화면 위 안내에 덧붙이는 말 */
 const SLEEP_HINT = '침대에 누워 하루를 마치세요.'
+/** 하루가 끝났을 때 맞출 빈칸 문장이 남았으면 침대 안내 앞에 덧붙이는 말. 앞날의 문장도 남을 수 있어 "오늘"이라고 하지 않는다 */
+const SENTENCE_HINT = '메모장에서 남은 빈칸 문장을 맞춰 보세요.'
 
 /**
  * 그 날에 쓸 대본. 사건은 그 날 것만 쓰고, 증거 카드와 빈칸 문장은 첫날부터 그 날까지의 것을 모두 합친다.
@@ -71,11 +74,26 @@ export function nextDayOf(state: Pick<StoryStore, 'days' | 'script'>): DayScript
   return index >= 0 && index + 1 < state.days.length ? scriptOf(state.days, index + 1) : null
 }
 
-/** 화면 위에 보일 안내. 하루가 끝났고 다음 날이 있으면 침대에 누우라는 말을 덧붙인다 */
+/**
+ * 그날까지 열린 빈칸 문장 가운데 오늘 더 맞춰 볼 수 있는 것이 남았는지.
+ * 맞춘 문장과, 연달아 틀려 오늘은 잠긴 문장은 남은 것으로 치지 않는다
+ */
+function sentencesLeft({ script, story }: Pick<StoryStore, 'script' | 'story'>): boolean {
+  return script.sentences.some((sentence) => {
+    if (sentence.day > story.day) return false
+    const result = sentenceResult(story, sentence.id)
+    return result !== 'solved' && result !== 'locked'
+  })
+}
+
+/**
+ * 화면 위에 보일 안내. 하루가 끝났고 다음 날이 있으면 침대에 누우라는 말을 덧붙이고,
+ * 맞출 빈칸 문장이 남았으면 그 앞에 메모장에서 맞춰 보라는 말을 덧붙인다
+ */
 export function goalOf(state: Pick<StoryStore, 'days' | 'script' | 'story'>): string | null {
   const { goal, dayOver } = state.story
   if (!dayOver || !nextDayOf(state)) return goal
-  return goal ? `${goal} ${SLEEP_HINT}` : SLEEP_HINT
+  return [goal, sentencesLeft(state) && SENTENCE_HINT, SLEEP_HINT].filter(Boolean).join(' ')
 }
 
 interface StoryStore {
