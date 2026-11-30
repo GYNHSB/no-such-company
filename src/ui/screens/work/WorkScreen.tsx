@@ -28,6 +28,8 @@ interface Props {
   videoSent: boolean
   /** 서류 보내기(`btn_work_send`), 계약서 서명 보내기(`btn_work_contract_send`), 영상 보내기(`btn_work_video_send`)를 눌렀을 때 그 버튼 id */
   onPress: (buttonId: string) => void
+  /** 메신저에서 업무 자료 카드를 눌렀을 때. 그 카드가 붙은 메시지의 id를 넘긴다 */
+  onTask?: (messageId: string) => void
 }
 
 /** 내가 보낸 메시지. 메신저가 [이름] 줄을 파일 카드로 그린다 */
@@ -59,6 +61,7 @@ export function WorkScreen({
   contractSigned,
   videoSent,
   onPress,
+  onTask,
 }: Props) {
   const [selectedId, setSelectedId] = useState(DM_LEAD_ID)
   const [proofreadDone, setProofreadDone] = useState<string[]>([])
@@ -113,6 +116,7 @@ export function WorkScreen({
           playerName={playerName}
           isTaskDone={(task, m) => task.label === PROOFREAD_LABEL && proofreadDone.includes(m.id)}
           onOpenTask={(task, m) => {
+            onTask?.(m.id)
             const canProofread =
               task.label === PROOFREAD_LABEL && m.id in PROOFREADS && !proofreadDone.includes(m.id)
             if (canProofread) setProofreading({ id: m.id, sentence: task.content })
