@@ -392,6 +392,8 @@ useGameStore.subscribe((s, prev) => {
   if (prev.view === 'laptop') {
     useStoryStore.getState().send({ type: 'interact', objectId: laptopSignal.leave() })
   }
+  // 휴대폰을 내려놓으면 화면이 꺼진다. 다시 꺼내면 언제나 잠금 화면에서 시작해, 그사이 온 알림이 먼저 보인다
+  if (prev.view === 'phone') usePhoneStore.getState().openApp('lock')
   // 켜진 웹캠에 보이는 곳에서 휴대폰을 꺼내면 들킨다. 침대나 현관 쪽에서는 보이지 않는다
   if (s.view === 'phone' && playerSpot.watched) useStoryStore.getState().caughtWithPhone()
   const objectId = VIEW_OBJECT[s.view]
