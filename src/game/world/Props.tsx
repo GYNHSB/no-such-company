@@ -18,6 +18,7 @@ import {
   Quaternion,
   Raycaster,
   Shape,
+  SphereGeometry,
   TubeGeometry,
   Vector2,
   Vector3,
@@ -257,29 +258,36 @@ function footPlate(side: number, inset: number, thick: number, bottom: number, c
   return new Mesh(geometry, lit(color))
 }
 
-/** 발등을 덮는 끈. 발을 가로지르는 반원 띠를 발 길이 방향으로 7cm 늘인 것이다 */
-function slipperStrap(color: string) {
-  const [rx, ry, t] = [0.05, 0.04, 0.0065]
-  const shape = new Shape()
-  shape.absellipse(0, 0, rx, ry, 0, Math.PI, false)
-  shape.lineTo(-(rx - t), 0)
-  shape.absellipse(0, 0, rx - t, ry - t, Math.PI, 0, true)
-  shape.closePath()
-  const geometry = new ExtrudeGeometry(shape, {
-    depth: 0.064,
-    bevelEnabled: true,
-    bevelThickness: 0.003,
-    bevelSize: 0.002,
-    bevelSegments: 2,
-    curveSegments: 16,
-  })
-  geometry.translate(0, 0, -0.032)
-  return new Mesh(geometry, lit(color))
+/** 갑피의 크기(m): 너비의 반, 깔창 위 높이, 시작하는 곳에서 앞코까지. 밑창이 잘록한 발 가운데보다 2cm 앞에서 시작한다 */
+const UPPER = { rx: 0.043, ry: 0.036, rz: 0.115, from: -0.02 }
+
+/**
+ * 발등과 앞코를 덮는 갑피. 발 가운데쯤에서 시작해 앞코(-z)까지 막혀 있다.
+ * 타원 공의 위쪽 반에서 앞쪽 반만 쓴 껍데기이고, 열린 쪽(발 넣는 곳)에 두께가 보이게 테를 두른다
+ */
+function slipperUpper(color: string) {
+  const { rx, ry, rz } = UPPER
+  const shell = new SphereGeometry(1, 28, 10, Math.PI, Math.PI, 0, Math.PI / 2)
+  shell.scale(rx, ry, rz)
+  const material = lit(color)
+  // 발 넣는 곳으로 껍데기 안쪽이 보인다
+  material.side = DoubleSide
+  const t = 0.004
+  const ring = new Shape()
+  ring.absellipse(0, 0, rx + 0.001, ry + 0.001, 0, Math.PI, false)
+  ring.lineTo(-(rx - t), 0)
+  ring.absellipse(0, 0, rx - t, ry - t, Math.PI, 0, true)
+  ring.closePath()
+  const rim = new ExtrudeGeometry(ring, { depth: 0.005, bevelEnabled: false, curveSegments: 20 })
+  rim.translate(0, 0, -0.0025)
+  const upper = new Group()
+  upper.add(new Mesh(shell, material), new Mesh(rim, lit(color)))
+  return upper
 }
 
 /**
  * 현관 바닥의 슬리퍼 한 켤레. room.glb의 entry에 있던 흰 상자 두 개(Room.tsx가 감춘다) 대신 그 자리에 놓는다.
- * 앞코가 현관문(-z)을 본다. 밑창, 깔창, 발등 끈 세 부분이다
+ * 앞코가 현관문(-z)을 본다. 밑창, 깔창, 앞이 막힌 갑피 세 부분이다
  */
 function slippers() {
   const pair = new Group()
@@ -289,13 +297,14 @@ function slippers() {
     [-1, 1.068, -2.075, 0.05],
   ]) {
     const foot = new Group()
-    const strap = slipperStrap('#2f3542')
-    // 발볼(앞코에서 6~13cm) 위에 깔창 윗면부터 덮는다
-    strap.position.set(0, TILE_TOP + 0.019, -0.06)
+    const upper = slipperUpper('#1d1d20')
+    // 깔창 윗면에 얹혀 발 가운데쯤부터 앞코까지 덮는다
+    upper.position.set(0, TILE_TOP + 0.019, UPPER.from)
+    // 검은 슬리퍼. 밑창, 깔창, 갑피의 밝기를 조금씩 달리해 모양이 뭉개지지 않게 한다
     foot.add(
-      footPlate(side, 0, 0.009, TILE_TOP, '#3d3f44'),
-      footPlate(side, 0.035, 0.012, TILE_TOP + 0.008, '#cfc8bb'),
-      strap,
+      footPlate(side, 0, 0.009, TILE_TOP, '#141416'),
+      footPlate(side, 0.035, 0.012, TILE_TOP + 0.008, '#2b2b2f'),
+      upper,
     )
     foot.position.set(x, 0, z)
     foot.rotation.y = turn
