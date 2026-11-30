@@ -60,7 +60,7 @@ export const day2: DayScript = {
     {
       id: 's2_line',
       day: 2,
-      text: '내 명의의 계좌는 [0]의 회선으로 본인 인증을 해서 만들어졌다',
+      text: '누가 내 이름으로 몰래 휴대폰을 만들어 계좌까지 열었다. 그 증거는 [0]이다',
       answers: ['line_opened_mail'],
     },
   ],
