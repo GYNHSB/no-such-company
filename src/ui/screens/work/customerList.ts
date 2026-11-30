@@ -4,8 +4,9 @@ import { splitTasks, type MessageTask } from './messageTasks'
 /** 신규(처음 보는 이름)인지 기존(앞선 날의 명단에 있던 이름)인지 */
 export type CustomerKind = 'new' | 'known'
 
-/** 메신저의 업무 자료가 고객 명단인지 (`[고객명단_월요일] …`) */
-export const isCustomerList = (task: MessageTask): boolean => task.label.startsWith('고객명단')
+/** 메신저의 업무 자료가 고객 명단인지 (1일차 `[고객명단_월요일] …`, 2~4일차 `[고객 명단] …`) */
+export const isCustomerList = (task: MessageTask): boolean =>
+  task.label.replaceAll(' ', '').startsWith('고객명단')
 
 /** 명단 내용(`황보미진, 도경석, 변하늘`)을 이름으로 나눈다. 겹치는 이름도 그대로 둔다 */
 export const splitNames = (content: string): string[] =>
