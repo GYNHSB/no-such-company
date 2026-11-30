@@ -1,0 +1,128 @@
+.root {
+  display: grid;
+  gap: 8px;
+}
+
+.title {
+  composes: title from './WorkProofread.module.css';
+}
+
+/* 시트 아래쪽 탭처럼 보이는 두 탭 */
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--work-line);
+}
+
+.tab {
+  padding: 4px 14px;
+  border: 1px solid var(--work-line);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--work-hover);
+  color: var(--work-muted);
+  font: inherit;
+  font-size: var(--work-text-meta);
+  cursor: pointer;
+}
+/* 고른 탭. 색만으로 알리지 않게 굵기를 함께 준다 */
+.tab[aria-selected='true'] {
+  background: var(--work-bg);
+  color: var(--work-ink);
+  font-weight: 700;
+}
+
+/* 줄이 많아도 메신저를 다 가리지 않게 높이를 묶는다 */
+.scroll {
+  max-height: 210px;
+  overflow: auto;
+}
+
+.sheet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--work-text-meta);
+  white-space: nowrap;
+}
+
+.sheet th,
+.sheet td {
+  padding: 4px 8px;
+  border: 1px solid var(--work-line);
+  text-align: left;
+  font-weight: 400;
+}
+
+.sheet thead th {
+  background: var(--work-hover);
+  color: var(--work-muted);
+}
+
+.sheet tbody th {
+  font-weight: 700;
+}
+
+.order {
+  color: var(--work-muted);
+  text-align: right;
+}
+
+/* 원장에 오늘 올린 줄 */
+.fresh {
+  background: var(--work-mention-bg);
+}
+
+.kinds {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.cellButton,
+.remove {
+  padding: 1px 8px;
+  border: 1px solid var(--work-line);
+  border-radius: 6px;
+  background: var(--work-bg);
+  color: var(--work-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.cellButton:hover,
+.remove:hover {
+  border-color: var(--work-link);
+}
+
+/* 담당자 칸의 원장에 올리기. 내 이름이 들어간다는 것이 보이게 주요 버튼 색을 쓴다 */
+.add {
+  border-color: var(--work-action);
+  color: var(--work-action);
+  font-weight: 700;
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  color: var(--work-muted);
+}
+
+.cellButton:focus-visible,
+.remove:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--work-link);
+  outline-offset: 2px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.footer {
+  composes: footer from './WorkProofread.module.css';
+}
+.guide {
+  composes: guide from './WorkProofread.module.css';
+}

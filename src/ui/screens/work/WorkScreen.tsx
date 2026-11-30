@@ -3,16 +3,21 @@ import type { DayInfo, Message } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
 import { useLaptopStore } from '@/stores/laptopStore'
 import { CHANNELS } from './channelScript'
+import { isCustomerList, splitNames } from './customerList'
+import { ledgerAt } from './customerSheet'
+import type { MessageTask } from './messageTasks'
 import { ONBOARDING_FILES, ONBOARDING_FOLDER } from './onboardingFiles'
 import { PROOFREAD_LABEL, PROOFREADS, fixTypo } from './proofread'
 import { WorkChannelView } from './WorkChannelView'
 import { WorkContractSign } from './WorkContractSign'
+import { WorkCustomerSheet } from './WorkCustomerSheet'
 import { WorkFileComposer } from './WorkFileComposer'
 import { WorkMailbox, type Mail } from './WorkMailbox'
 import { WorkMessenger } from './WorkMessenger'
 import { DM_LEAD_ID, MAIL_ID, WORK_NAV } from './workNav'
 import { WorkProofread } from './WorkProofread'
 import { WorkShell } from './WorkShell'
+import { WorkTaskView } from './WorkTaskView'
 import { WorkVideoCapture } from './WorkVideoCapture'
 
 interface Props {
@@ -84,14 +89,17 @@ export function WorkScreen({
   useEffect(() => {
     if (dmWaiting && selectedId === DM_LEAD_ID) onPress(laptopSignal.workItem(DM_LEAD_ID))
   }, [dmWaiting, selectedId, onPress])
-  const [proofreadDone, setProofreadDone] = useState<string[]>([])
-  const [proofreading, setProofreading] = useState<{ id: string; sentence: string } | null>(null)
+  const workDone = useLaptopStore((s) => s.workDone)
+  const finishWork = useLaptopStore((s) => s.finishWork)
+  // 메신저에서 눌러 연 업무 자료. 입력창 자리에 그 자료의 화면(검수, 명단 시트, 자료 보기)이 뜬다(#242)
+  const [opened, setOpened] = useState<{ message: Message; task: MessageTask } | null>(null)
+  const isDone = (messageId: string, label: string) => workDone.includes(`${messageId}/${label}`)
 
   /** 입사 서류와 함께 쓴 메시지(#233) */
   const docsNote = useLaptopStore((s) => s.docsNote)
   const lastId = messages.at(-1)?.id
   const shown = messages.flatMap((m) => {
-    const body = proofreadDone.includes(m.id) ? fixTypo(m.body, PROOFREADS[m.id]) : m.body
+    const body = isDone(m.id, PROOFREAD_LABEL) ? fixTypo(m.body, PROOFREADS[m.id]) : m.body
     const after =
       m.id === 'm_docs' && docsSent
         ? [
@@ -111,32 +119,55 @@ ${DOCS_SENT.body}`,
     return [{ ...m, body }, ...after]
   })
 
-  const composer = proofreading ? (
-    <WorkProofread
-      key={proofreading.id}
-      sentence={proofreading.sentence}
-      proofread={PROOFREADS[proofreading.id]}
-      onDone={() => {
-        setProofreadDone((ids) => [...ids, proofreading.id])
-        setProofreading(null)
-      }}
-    />
-  ) : lastId === 'm_face' && !videoSent ? (
-    <WorkVideoCapture onSend={() => onPress('btn_work_video_send')} />
-  ) : lastId === 'm_contract' && !contractSigned ? (
-    <WorkContractSign playerName={playerName} onSign={() => onPress('btn_work_contract_send')} />
-  ) : lastId === 'm_docs' && !docsSent ? (
-    <WorkFileComposer
-      files={ONBOARDING_FILES}
-      folder={ONBOARDING_FOLDER}
-      required={ONBOARDING_FILES.map((f) => f.id)}
-      placeholder="김아영 팀장에게 메시지 보내기"
-      onSend={(_, text) => {
-        useLaptopStore.getState().setDocsNote(text)
-        onPress('btn_work_send')
-      }}
-    />
-  ) : undefined
+  /** 연 업무 자료의 화면. 검수는 할 일이 남았을 때, 명단은 언제나 시트를, 나머지(투자 안내문, 마친 검수)는 자료 보기를 연다 */
+  const taskComposer = ({ message, task }: { message: Message; task: MessageTask }) => {
+    const finish = () => {
+      finishWork(`${message.id}/${task.label}`)
+      setOpened(null)
+    }
+    const done = isDone(message.id, task.label)
+    if (!done && task.label === PROOFREAD_LABEL && message.id in PROOFREADS)
+      return (
+        <WorkProofread
+          key={message.id}
+          sentence={task.content}
+          proofread={PROOFREADS[message.id]}
+          onDone={finish}
+        />
+      )
+    // 명단은 마친 뒤에도 시트로 다시 열어 본다(마친 모양 그대로)
+    if (isCustomerList(task))
+      return (
+        <WorkCustomerSheet
+          key={`${message.id}/${done}`}
+          title={task.label}
+          names={splitNames(task.content)}
+          ledger={ledgerAt(messages, message.id, playerName)}
+          playerName={playerName}
+          done={done}
+          onDone={finish}
+          onClose={() => setOpened(null)}
+        />
+      )
+    return <WorkTaskView task={task} onClose={() => setOpened(null)} />
+  }
+  const flowComposer =
+    lastId === 'm_face' && !videoSent ? (
+      <WorkVideoCapture onSend={() => onPress('btn_work_video_send')} />
+    ) : lastId === 'm_contract' && !contractSigned ? (
+      <WorkContractSign playerName={playerName} onSign={() => onPress('btn_work_contract_send')} />
+    ) : lastId === 'm_docs' && !docsSent ? (
+      <WorkFileComposer
+        files={ONBOARDING_FILES}
+        folder={ONBOARDING_FOLDER}
+        required={ONBOARDING_FILES.map((f) => f.id)}
+        placeholder="김아영 팀장에게 메시지 보내기"
+        onSend={(_, text) => {
+          useLaptopStore.getState().setDocsNote(text)
+          onPress('btn_work_send')
+        }}
+      />
+    ) : undefined
 
   return (
     <WorkShell selectedId={selectedId} onSelect={select} unread={waiting}>
@@ -147,14 +178,12 @@ ${DOCS_SENT.body}`,
           name="김아영 팀장"
           days={[{ info, messages: shown }]}
           playerName={playerName}
-          isTaskDone={(task, m) => task.label === PROOFREAD_LABEL && proofreadDone.includes(m.id)}
+          isTaskDone={(task, m) => isDone(m.id, task.label)}
           onOpenTask={(task, m) => {
             onTask?.(m.id)
-            const canProofread =
-              task.label === PROOFREAD_LABEL && m.id in PROOFREADS && !proofreadDone.includes(m.id)
-            if (canProofread) setProofreading({ id: m.id, sentence: task.content })
+            setOpened({ message: m, task })
           }}
-          composer={composer}
+          composer={opened ? taskComposer(opened) : flowComposer}
         />
       ) : (
         <WorkChannelView

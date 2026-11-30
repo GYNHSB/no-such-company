@@ -67,6 +67,12 @@ interface LaptopState extends Tabs {
    */
   readMails: string[]
   readMail: (id: string) => void
+  /**
+   * 모레온 워크 메신저에서 마친 업무 자료(`메시지id/자료이름`, #242). 그 카드에 "완료"가 붙는다.
+   * shortcut: 저장하지 않아서 이어하면 완료 표시가 사라지고 다시 할 수 있다. 업무가 진행을 막지 않아서 그대로 둔다
+   */
+  workDone: string[]
+  finishWork: (key: string) => void
   /** 새 게임을 시작할 때 부른다. 열린 탭을 모두 닫는다 */
   reset: () => void
 }
@@ -88,7 +94,10 @@ export const useLaptopStore = create<LaptopState>()((set) => ({
     set((state) =>
       state.readMails.includes(id) ? state : { readMails: [...state.readMails, id] },
     ),
-  reset: () => set({ docsNote: '', tabs: [], active: null, readMails: [] }),
+  workDone: [],
+  finishWork: (key) =>
+    set((state) => (state.workDone.includes(key) ? state : { workDone: [...state.workDone, key] })),
+  reset: () => set({ docsNote: '', tabs: [], active: null, readMails: [], workDone: [] }),
 }))
 
 /**
