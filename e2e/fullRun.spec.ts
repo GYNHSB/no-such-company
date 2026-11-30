@@ -173,6 +173,8 @@ test(
     await fired(page, 'd3_wake')
     await guide(page, '출근 시간입니다. 노트북을 켜세요.')
     await look(page, 'laptop')
+    // 팀장 DM을 눌러 읽어야 답하기가 나온다(#237)
+    await press(page.locator('#btn_work_open_dm_kim'))
     await page.getByRole('button', { name: /아무것도 아니에요/ }).click({ timeout: 60_000 })
     await guide(page, '이제부터 조사는 휴대폰으로, 웹캠이 보지 않는 곳에서 하세요.')
     await guide(page, '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.')
