@@ -377,6 +377,10 @@ export const useStoryStore = create<StoryStore>()((set, get) => {
         const before = get().story
         apply(startDay(before, script))
         note(`${script.info.day}일차 시작`, { ...before, fired: [] })
+        // 날짜 카드가 떠 있는 동안 이미 노트북 앞에 앉았거나 휴대폰을 꺼냈으면, 그때 보낸 신호는 버려졌다.
+        // 보는 것이 다시 바뀌어야만 신호가 가므로, 그날이 시작될 때 한 번 더 알린다
+        const objectId = VIEW_OBJECT[useGameStore.getState().view]
+        if (objectId) get().send({ type: 'interact', objectId })
       }
     },
   }
