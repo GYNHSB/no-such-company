@@ -1,7 +1,15 @@
-import { KeyboardControls, PerformanceMonitor, StatsGl } from '@react-three/drei'
+import { KeyboardControls, PerformanceMonitor, StatsGl, useGLTF } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+} from 'react'
 import { EXAMINE } from '@/data/examine'
 import { CABLES, PLUG_IDS, plugObject, PROP_NAMES } from '@/data/plugs'
 import { mailAtDoor } from '@/engine/mail'
@@ -14,6 +22,14 @@ import { InteractionRay } from '@/game/interaction/InteractionRay'
 import { LaptopView } from '@/game/player/LaptopView'
 import { Player } from '@/game/player/Player'
 import { START } from '@/game/world/anchors'
+import { Bathroom } from '@/game/world/Bathroom'
+import {
+  BATHROOM_NAMED,
+  BATHROOM_PICKS,
+  BATHROOM_URL,
+  pickBathroom,
+} from '@/game/world/bathroomParts'
+import { BathroomColliders, BathroomTrip } from '@/game/world/BathroomTrip'
 import { DeskPhone } from '@/game/world/DeskPhone'
 import { Details } from '@/game/world/Details'
 import { Laptop } from '@/game/world/Laptop'
@@ -24,6 +40,8 @@ import { Props } from '@/game/world/Props'
 import { Room } from '@/game/world/Room'
 import { RoomColliders } from '@/game/world/RoomColliders'
 import { cableGame } from '@/minigames/cables'
+import { mosquitoHunt } from '@/minigames/mosquito'
+import { useBathroomStore } from '@/stores/bathroomStore'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { useStoryStore } from '@/stores/storyStore'
@@ -36,6 +54,8 @@ const StoryInspector = import.meta.env.DEV
 
 /** 전선 정리 미니게임. 열 때만 불러온다 */
 const CableGame = lazy(cableGame.load)
+/** 모기 잡기 미니게임(밤에 창문을 열면). 열 때만 불러온다 */
+const MosquitoHunt = lazy(mosquitoHunt.load)
 
 // 해상도 배율 상한. 고해상도 화면에서 3배 이상으로 렌더링하지 않도록 2로 제한한다.
 const MAX_DPR = Math.min(2, window.devicePixelRatio)
@@ -65,6 +85,8 @@ const ALWAYS_USABLE = [
   ...PLUG_IDS.map(plugObject),
   ...PROP_NAMES,
   CABLES,
+  // 화장실 문과 화장실 물건은 대본과 상관없이 언제든 쓴다
+  ...BATHROOM_PICKS,
 ]
 
 /** 책상 위 휴대폰 자리의 납작한 상자. 화면에는 DeskPhone이 대신 그리고, 집은 뒤에는 가리킬 수도 없다. */
@@ -79,7 +101,15 @@ const SEATED_IGNORE = ['chair', 'bed']
  * 이름이 interact_*가 아니지만 누를 수 있는 물건. room.glb에서 interact_*로 이름을 바꾸면 여기서 지운다.
  * 살펴볼 말이 있는 물건(src/data/examine.ts)도 이름 그대로 고른다.
  */
-const NAMED = ['bed', 'chair', 'desk_lamp', 'light_switch', ...PROP_NAMES, ...Object.keys(EXAMINE)]
+const NAMED = [
+  'bed',
+  'chair',
+  'desk_lamp',
+  'light_switch',
+  ...PROP_NAMES,
+  ...Object.keys(EXAMINE),
+  ...BATHROOM_NAMED,
+]
 /** room.glb 밖에서 코드로 만든 누를 수 있는 물체 */
 const EXTRA = [LIGHT_SWITCH_BOX, PROP_HITS]
 
@@ -98,7 +128,15 @@ function pick(id: string) {
   // 쭈그려 앉아 의자를 고르면 앉지 않고 책상에서 빼거나 다시 넣는다
   if (id === 'chair' && game.crouched) return game.toggleChair()
   if (id === CABLES) return tidy()
+  // 밤에 창문을 열면 모기가 들어온다(모기 잡기). 창문 살펴보기 대신이다
+  if (id === 'window' && game.night) {
+    game.openView('mosquito')
+    useMonologueStore.getState().say('앗! 안 돼! 잠깐 열었더니 모기가 들어왔어…')
+    return
+  }
   useStoryStore.getState().inspect(id)
+  // 화장실 드나들기, 변기에 앉기, 물, 불
+  pickBathroom(id)
   const view = VIEWS[id]
   if (view) useGameStore.getState().openView(view)
   SWITCHES[id]?.()
@@ -107,6 +145,13 @@ function pick(id: string) {
   if (plug) useGameStore.getState().togglePlug(plug)
   // 선풍기와 헤어 드라이어는 집어 든다
   if ((PROP_NAMES as string[]).includes(id)) useGameStore.getState().carry(id)
+}
+
+/** 물건 찾기. 방의 물건에 화장실(bathroom.glb)의 물건을 더해 찾는다 */
+function Picker(props: Omit<ComponentProps<typeof InteractionRay>, 'extra'>) {
+  const { scene } = useGLTF(BATHROOM_URL)
+  const extra = useMemo(() => [...EXTRA, scene], [scene])
+  return <InteractionRay {...props} extra={extra} />
 }
 
 /** Suspense 안에 두면 그 안의 방과 그림을 다 불러온 뒤에 한 번 알린다 */
@@ -126,6 +171,8 @@ interface GameCanvasProps {
  * 책상 위 휴대폰을 고르면 집고, 침대를 고르면 눕고, 의자를 고르면 앉는다. 스탠드와 현관 옆 스위치를 고르면 불을 켜고 끈다.
  * 현관에 우편물이 와 있으면 집어서 본다. 그 밖의 물건은 살펴볼 말이 있거나 대본이 기다리는 것만 고를 수 있다.
  * 앉은 채로도 둘러보며 노트북과 휴대폰을 고를 수 있다.
+ * 방의 화장실 문을 고르면 화면이 어두워졌다가 화장실 안으로 옮겨진다(BathroomTrip). 화장실 물건은 bathroomParts.ts에 있다.
+ * 밤에 창문을 고르면 모기 잡기가 열린다.
  * 무엇을 보고 있는지는 gameStore의 view에 있다.
  * App에서 lazy import되므로 default export를 쓴다.
  */
@@ -148,6 +195,9 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   const cables = useGameStore((s) => s.cables)
   const closeView = useGameStore((s) => s.closeView)
   const stripSpot = useGameStore((s) => s.stripSpot)
+  /** 화장실 변기에 앉아 있거나 화장실을 드나드는 중이면 걷지 않는다 */
+  const onToilet = useBathroomStore((s) => s.seated)
+  const bathFading = useBathroomStore((s) => s.fading)
   const story = useStoryStore((s) => s.story)
   const script = useStoryStore((s) => s.script)
   /** 현관에 우편물이 놓여 있는지 */
@@ -216,6 +266,8 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
                 chairOut={chairOut}
               />
               <RoomColliders chairOut={chairOut} />
+              <Bathroom />
+              <BathroomColliders />
               {!hasPhone && <DeskPhone />}
               <Laptop />
               <Details />
@@ -228,18 +280,19 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
                 ceilingLight={ceilingLight}
               />
               <Player
-                active={view === 'room'}
+                active={view === 'room' && !onToilet && !bathFading}
                 rest={view === 'bed' ? 'bed' : seated ? 'seat' : null}
                 looking={looking}
               />
+              {/* Player 뒤에 둔다(변기에 앉은 눈 자리가 Player보다 늦게 정해져야 한다) */}
+              <BathroomTrip />
               <LaptopView seated={view === 'laptop'} />
               <LaptopDisplay visible={view === 'laptop'} />
-              <InteractionRay
-                enabled={(view === 'room' || view === 'seat') && !carrying}
+              <Picker
+                enabled={(view === 'room' || view === 'seat') && !carrying && !onToilet}
                 ignore={ignore}
                 named={NAMED}
                 usable={usable}
-                extra={EXTRA}
                 revision={moved}
                 onAim={aimAt}
                 onPick={pick}
@@ -262,6 +315,11 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
       {view === 'cables' && (
         <Suspense fallback={null}>
           <CableGame onExit={closeView} />
+        </Suspense>
+      )}
+      {view === 'mosquito' && (
+        <Suspense fallback={null}>
+          <MosquitoHunt onExit={closeView} />
         </Suspense>
       )}
       {import.meta.env.DEV && view === 'laptop' && <LaptopScreenPicker />}

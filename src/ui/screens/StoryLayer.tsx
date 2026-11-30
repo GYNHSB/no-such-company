@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EXAMINE } from '@/data/examine'
+import { FADE_MS, useBathroomStore } from '@/stores/bathroomStore'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { WIPE_SEC } from '@/data/days/day5'
@@ -46,6 +47,14 @@ const AIM_LABELS: Record<string, string> = {
   [CARRY_AIM.put]: '여기에 내려놓기',
   [CARRY_AIM.far]: '선이 닿지 않는다',
   ...Object.fromEntries(PROP_NAMES.map((name) => [name, `${PROP_LABELS[name]} 집기`])),
+  // 화장실(bathroom.glb, 방의 화장실 문). 거울은 살펴보기 표(examine.ts)에 있다
+  bathroom_door: '화장실 들어가기',
+  interact_bath_door: '방으로 나가기',
+  bath_light_switch: '화장실 불 켜고 끄기',
+  interact_toilet: '변기에 앉기',
+  interact_toilet_flush: '변기 물 내리기',
+  interact_shower: '샤워기 켜고 끄기',
+  interact_washbasin: '세면대 물 켜고 끄기',
 }
 
 /** 대본이 그 물건을 기다리는 동안에만 쓰는 글. 평소에는 살펴보는 물건이 그때는 다른 일을 한다 */
@@ -195,7 +204,12 @@ export function StoryLayer({
           chairOut,
         )
       : undefined
-  const leaveLabel = LEAVE_LABELS[view]
+  // 화장실 변기에 앉아 있으면 보는 곳은 방(room)이지만 일어나기 단추를 띄운다
+  const onToilet = useBathroomStore((s) => s.seated) && view === 'room'
+  const fading = useBathroomStore((s) => s.fading)
+  const sit = useBathroomStore((s) => s.sit)
+  const leaveLabel = onToilet ? '일어나기' : LEAVE_LABELS[view]
+  const leave = onToilet ? () => sit(false) : closeView
   const line = useMonologueStore((s) => s.queue[0] ?? null)
   // 안내는 혼잣말 한 줄이 지나간 뒤에 바꾼다. 같이 뜨면 혼잣말을 읽는 동안 안내가 지나가 버린다(#196).
   // 혼잣말이 다 끝날 때까지 미루면 긴 혼잣말(첫날은 여섯 줄, 30초쯤) 동안 무엇을 할지 알 수 없어서 한 줄만 기다린다
@@ -288,8 +302,11 @@ export function StoryLayer({
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea')) return
       const { open, shown, ready } = guideRef.current
       if (e.code === 'Escape') {
+        // 화장실 변기에 앉아 있을 때의 Esc는 일어나는 키라서 안내를 열지 않는다(useViewKeys)
+        const seatedInBathroom = useBathroomStore.getState().seated
         if (shown) setGuideOpen(false)
-        else if (!open && ready && useGameStore.getState().view === 'room') setGuideOpen(true)
+        else if (!open && ready && useGameStore.getState().view === 'room' && !seatedInBathroom)
+          setGuideOpen(true)
       } else if (shown && MOVE_CODES.includes(e.code)) setGuideOpen(false)
     }
     window.addEventListener('keydown', press, true)
@@ -301,6 +318,11 @@ export function StoryLayer({
 
   return (
     <div ref={layer} className={styles.layer} data-talking={(talking && !guideOpen) || undefined}>
+      {/* 화장실을 드나들 때 화면을 잠깐 어둡게 가린다 */}
+      <div
+        className={styles.curtain}
+        style={{ opacity: fading ? 1 : 0, transitionDuration: `${FADE_MS}ms` }}
+      />
       {view === 'phone' && (
         <div className={styles.interactive}>
           <PhoneView />
@@ -342,9 +364,11 @@ export function StoryLayer({
           <button
             type="button"
             className={
-              view === 'seat' && hasPhone ? `${styles.leave} ${styles.above}` : styles.leave
+              (view === 'seat' || onToilet) && hasPhone
+                ? `${styles.leave} ${styles.above}`
+                : styles.leave
             }
-            onClick={closeView}
+            onClick={leave}
           >
             {leaveLabel}
             <kbd aria-hidden="true">Esc</kbd>
