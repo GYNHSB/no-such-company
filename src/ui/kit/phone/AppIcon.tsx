@@ -43,12 +43,12 @@ const GLYPHS: Record<AppIconKind, ReactNode> = {
   ),
   // 계단처럼 쌓인 네모 블럭 네 개(블럭쌓기 게임)
   blocks: <path d="M5 13h4.5v4.5H5zM10 13h4.5v4.5H10zM10 8h4.5v4.5H10zM15 8h4.5v4.5H15z" />,
-  // 겹쳐 놓은 사진 두 장
+  // 온스타의 "ON" 글자 표시. O는 굵은 고리, N은 각진 글자
   sns: (
-    <>
-      <path d="M5 5h11v2H7v9H5z" />
-      <path d="M8.5 8.5H19V19H8.5z" />
-    </>
+    <path
+      fillRule="evenodd"
+      d="M7.6 7.4a4.6 4.6 0 1 0 0 9.2a4.6 4.6 0 1 0 0-9.2zM7.6 9.6a2.4 2.4 0 1 1 0 4.8a2.4 2.4 0 1 1 0-4.8zM13 7.4h2.3l3.4 5.3V7.4H21v9.2h-2.3l-3.4-5.3v5.3H13z"
+    />
   ),
 }
 
