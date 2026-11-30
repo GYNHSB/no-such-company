@@ -72,8 +72,10 @@ describe('막혔을 때의 힌트', () => {
   it('1일차 대본은 플레이어가 해야 하는 사건마다 힌트가 있다', () => {
     const missing = day1.events
       .filter((event) => event.trigger.type === 'interact' && !event.hint)
-      // 면접 영상이 끝나는 것은 기다리면 오는 신호라 힌트가 없다
-      .filter((event) => event.id !== 'd1_interview_end')
+      // 면접 영상이 끊기고 끝나는 것은 기다리면 오는 신호라, 지원 현황은 안 봐도 되는 것이라 힌트가 없다
+      .filter(
+        (event) => !['d1_status', 'd1_interview_glitch', 'd1_interview_end'].includes(event.id),
+      )
       .map((event) => event.id)
     expect(missing).toEqual([])
     expect(hintOf(startDay(newStory(), day1).state, day1)).toBeTruthy()

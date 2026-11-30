@@ -129,6 +129,7 @@ function BrowserWindow() {
             postings={SAMPLE_POSTINGS}
             portfolio={SAMPLE_PORTFOLIO}
             portfolioViews={0}
+            onPage={(p) => press(laptopSignal.page('jobsite', p))}
             onClose={() => close('jobsite')}
           />
         )
@@ -138,6 +139,7 @@ function BrowserWindow() {
             // 새 메일이 위로. 불합격 메일 53통은 처음부터 있다
             mails={[...DAY1_MAILS.filter((m) => got.has(m.id)).reverse(), ...REJECTION_MAILS]}
             playerName={name}
+            onOpen={(id) => press(laptopSignal.mail(id))}
             onAction={press}
             onClose={() => close('mail')}
           />
@@ -202,6 +204,7 @@ function AppWindow({ screen }: { screen: AppScreen }) {
           playerName={name}
           videoSrc={INTERVIEW_VIDEO.talk}
           listenSrc={INTERVIEW_VIDEO.listen}
+          onGlitch={() => press('interview_glitch')}
           onEnd={() => press('interview_end')}
         />
       )

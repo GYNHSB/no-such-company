@@ -2,6 +2,8 @@
 // 구조(id, trigger, effects)만 지키면 문장은 다듬어도 된다.
 // 메시지 id는 화면 쪽 견본과 같다: 메일 mailScript.ts, 메신저 messengerScript.ts. 화면은 이 id로 제목과 버튼을 찾는다.
 // 누르는 것(objectId): interact_laptop(노트북 앞에 앉기), interact_phone(휴대폰 보기), 그 밖은 화면 버튼 id.
+// laptop_mail:메일id는 받은편지함에서 그 메일을 열었을 때, laptop_page:사이트/페이지는 사이트 메뉴에서 그 페이지를 눌렀을 때 온다.
+// 화면의 내용에 대한 혼잣말은 플레이어가 그것을 본 때(메일을 열었을 때)에 나오게 한다. 도착하자마자 말하지 않는다.
 // laptop_tab:사이트는 브라우저에서 그 사이트의 탭을 앞으로 가져왔을 때, laptop_leave는 노트북에서 눈을 뗐을 때 온다(laptopSignal).
 // objectId를 배열로 적으면 그 가운데 하나만 와도 사건이 일어난다.
 import { laptopSignal } from '@/engine/laptopSignal'
@@ -82,8 +84,19 @@ export const day1: DayScript = {
     {
       id: 'd1_jobsite',
       trigger: { type: 'interact', objectId: 'interact_laptop', after: 'd1_wake' },
-      note: '메일함 탭을 누르거나 취업 사이트 탭을 닫으면 메일함으로 넘어간다',
+      note: '채용 공고가 먼저 보인다. 메일함 탭을 누르거나 취업 사이트 탭을 닫으면 메일함으로 넘어간다',
       hint: '책상으로 가서 노트북에 커서를 올리고 클릭해 보세요.',
+      effects: [{ type: 'goal', text: '취업 사이트와 받은편지함을 살펴보세요.' }],
+    },
+    {
+      id: 'd1_status',
+      // 봐도 되고 안 봐도 된다. 지원 현황을 본 때에만 그 혼잣말이 나온다. 그래서 힌트가 없다
+      trigger: {
+        type: 'interact',
+        objectId: laptopSignal.page('jobsite', 'status'),
+        after: 'd1_jobsite',
+      },
+      note: '취업 사이트의 지원 현황을 눌렀을 때. 줄거리는 이것을 기다리지 않는다',
       effects: [{ type: 'monologue', lines: ['불합격. 불합격. 불합격.'] }],
     },
     {
@@ -162,8 +175,8 @@ export const day1: DayScript = {
     // 장면 4. 합격 메일
     {
       id: 'd1_pass',
-      trigger: { type: 'interact', objectId: 'interact_laptop', after: 'd1_sms_read' },
-      hint: '휴대폰을 내려놓고 노트북에서 메일을 확인해 보세요.',
+      trigger: { type: 'interact', objectId: laptopSignal.mail('m_pass'), after: 'd1_sms_read' },
+      hint: '휴대폰을 내려놓고 노트북의 받은편지함에서 새로 온 메일을 열어 보세요.',
       effects: [
         { type: 'evidence', cardId: 'offer_mail' },
         {
@@ -184,6 +197,14 @@ export const day1: DayScript = {
             "보안을 위해 면접은 전용 '보안 화상면접 앱'으로만 진행합니다. 설치 후 접속해 주세요.",
           ),
         },
+        { type: 'goal', text: '새 메일이 도착했습니다. 받은편지함에서 확인하세요.' },
+      ],
+    },
+    {
+      id: 'd1_app_read',
+      trigger: { type: 'interact', objectId: laptopSignal.mail('m_app'), after: 'd1_app' },
+      hint: "받은편지함의 목록으로 돌아가 '화상 면접 안내' 메일을 열어 보세요.",
+      effects: [
         {
           type: 'monologue',
           lines: [
@@ -197,8 +218,12 @@ export const day1: DayScript = {
     },
     {
       id: 'd1_install',
-      trigger: { type: 'interact', objectId: 'btn_install_interview_app', after: 'd1_app' },
-      hint: '받은편지함에서 면접 안내 메일을 열고 면접 앱을 설치해 보세요.',
+      trigger: {
+        type: 'interact',
+        objectId: 'btn_install_interview_app',
+        after: 'd1_app_read',
+      },
+      hint: "면접 안내 메일의 '면접 앱 설치하기'를 눌러 보세요.",
       effects: [{ type: 'laptop', screen: 'install' }],
     },
 
@@ -214,6 +239,12 @@ export const day1: DayScript = {
       ],
     },
     {
+      id: 'd1_interview_glitch',
+      trigger: { type: 'interact', objectId: 'interview_glitch', after: 'd1_interview' },
+      note: 'interview_glitch: 면접 영상의 글리치가 지나간 직후 화면이 보내는 신호',
+      effects: [{ type: 'monologue', lines: ['계속 끊기네…'] }],
+    },
+    {
       id: 'd1_interview_end',
       trigger: { type: 'interact', objectId: 'interview_end', after: 'd1_interview' },
       note: 'interview_end: 면접 영상이 끝났을 때 화면이 보내는 신호',
@@ -222,9 +253,9 @@ export const day1: DayScript = {
         {
           type: 'monologue',
           lines: [
-            '세 번째 장을… 봤다고?',
-            '거긴 아무도 안 보는 줄 알았는데.',
-            '내 작업을 끝까지 봐 준 사람은 처음이다.',
+            '면접이 이렇게 빨리 끝난다고?',
+            '내가 맘에 안 들었나…',
+            '준비한 말도 하나도 못 했는데…',
           ],
         },
       ],
@@ -244,6 +275,14 @@ export const day1: DayScript = {
             "{name} 님, 최종 합격을 축하드립니다. 저희는 전원 재택이라 업무는 전용 프로그램 '모레온 워크'로 진행합니다. 아래 버튼으로 업무 환경을 설치해 주세요. 설치하면 필요한 설정이 자동으로 끝납니다.",
           ),
         },
+        { type: 'goal', text: '면접 결과 메일이 도착했습니다. 받은편지함에서 확인하세요.' },
+      ],
+    },
+    {
+      id: 'd1_final_read',
+      trigger: { type: 'interact', objectId: laptopSignal.mail('m_final'), after: 'd1_final' },
+      hint: "노트북의 받은편지함에서 '최종 합격 안내' 메일을 열어 보세요.",
+      effects: [
         {
           type: 'monologue',
           lines: ['됐다.', '진짜 됐다.', '엄마한테 전화해야 하는데, 손이 떨려서 못 하겠다.'],
@@ -253,8 +292,12 @@ export const day1: DayScript = {
     },
     {
       id: 'd1_work_install',
-      trigger: { type: 'interact', objectId: 'btn_install_work_app', after: 'd1_final' },
-      hint: "받은편지함에서 최종 합격 메일을 열고 '업무 환경 설치하기'를 눌러 보세요.",
+      trigger: {
+        type: 'interact',
+        objectId: 'btn_install_work_app',
+        after: 'd1_final_read',
+      },
+      hint: "최종 합격 메일의 '업무 환경 설치하기'를 눌러 보세요.",
       effects: [{ type: 'laptop', screen: 'workInstall' }],
     },
     {

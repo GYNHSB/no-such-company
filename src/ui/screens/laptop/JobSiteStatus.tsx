@@ -67,6 +67,8 @@ interface Props {
   postings: readonly Posting[]
   /** 내 포트폴리오 탭 */
   portfolio: readonly PortfolioPage[]
+  /** 메뉴에서 페이지를 눌렀을 때 */
+  onPage?: (page: string) => void
   /** 탭을 닫았을 때 (`btn_jobsite_close`) */
   onClose?: () => void
 }
@@ -100,9 +102,10 @@ export function JobSiteStatus({
   portfolioViews,
   postings,
   portfolio,
+  onPage,
   onClose,
 }: Props) {
-  const { page, go, onBack, onForward } = usePageHistory<Page>('status')
+  const { page, go, onBack, onForward } = usePageHistory<Page>('jobs')
   // 북마크와 지원 여부는 목록, 상세, 추천 공고가 같이 본다
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set())
   const [applied, setApplied] = useState<ReadonlySet<string>>(new Set())
@@ -154,7 +157,10 @@ export function JobSiteStatus({
                 type="button"
                 className={p.id === tab ? `${styles.tab} ${styles.current}` : styles.tab}
                 aria-current={p.id === tab ? 'page' : undefined}
-                onClick={() => go(p.id)}
+                onClick={() => {
+                  go(p.id)
+                  onPage?.(p.id)
+                }}
               >
                 {p.label}
               </button>

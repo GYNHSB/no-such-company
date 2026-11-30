@@ -72,7 +72,9 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
 
   // 장면 4: 합격 메일과 면접 앱 메일
   await look(page, 'laptop')
-  await expect(page.locator('#btn_mail_open_m_pass')).toBeAttached()
+  // 메일은 열어 봐야 다음 메일이 온다
+  await press(page.locator('#btn_mail_open_m_pass'))
+  await press(page.locator('#btn_mail_list'))
   await expect(page.locator('#btn_mail_open_m_app')).toBeAttached({ timeout: 60_000 })
   await press(page.locator('#btn_mail_open_m_app'))
   await press(page.locator('#btn_install_interview_app'))
@@ -90,9 +92,7 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   }
 
   // 장면 6: 그날 오후, 최종 합격 메일의 버튼으로 내 노트북에 업무 프로그램을 설치한다
-  await expect(page.getByText("메일의 '업무 환경 설치하기'를 눌러 설치하세요.")).toBeVisible({
-    timeout: 90_000,
-  })
+  await expect(page.locator('#btn_mail_open_m_final')).toBeAttached({ timeout: 90_000 })
   await press(page.locator('#btn_mail_open_m_final'))
   await press(page.locator('#btn_install_work_app'))
   await press(page.locator('#btn_workapp_install'))
