@@ -111,4 +111,12 @@ describe('노트북에 화면 띄우기', () => {
     useLaptopStore.getState().open('jobsite')
     expect(useGameStore.getState().laptopScreen).toBe('off')
   })
+
+  it('열어 본 메일은 한 번만 적히고, 새 게임을 시작하면 지워진다(#224)', () => {
+    useLaptopStore.getState().readMail('m_pass')
+    useLaptopStore.getState().readMail('m_pass')
+    expect(useLaptopStore.getState().readMails).toEqual(['m_pass'])
+    useLaptopStore.getState().reset()
+    expect(useLaptopStore.getState().readMails).toEqual([])
+  })
 })
