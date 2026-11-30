@@ -134,7 +134,7 @@ function toDay5(picks: Picks, solve = true): Run {
   run.day(4).press('interact_laptop', laptopSignal.task('m_d4_morning')).pick(picks.voice)
   run.press(
     phoneSignal.endVideo('interview_recording'),
-    phoneSignal.seePhoto('sns_handwriting', 2),
+    phoneSignal.seePhoto('sns_portfolio', 2),
     phoneSignal.readPost('blabla_daon'),
     phoneSignal.read('d4-sms-victim-1'),
   )

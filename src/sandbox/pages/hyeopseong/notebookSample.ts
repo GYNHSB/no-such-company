@@ -64,7 +64,7 @@ export const SAMPLE_CARDS: (EvidenceCard & { day: DayNumber })[] = [
     day: 4,
     id: 'my_sns_post',
     title: '내 SNS 게시물',
-    detail: '2년 전에 올린 손글씨 메뉴판 사진(3/7).',
+    detail: '포트폴리오 3페이지가 제일 잘 됐다고 쓴 내 SNS 게시물.',
   },
   {
     day: 4,

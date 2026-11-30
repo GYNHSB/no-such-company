@@ -290,8 +290,8 @@ export const SAMPLE_POSTINGS: readonly Posting[] = SEEDS.map(
 )
 
 /**
- * 내 포트폴리오 탭. 4일차 "포트폴리오 세 번째 장에는 이런 게 없다"와 맞도록
- * 세 번째 장에는 손글씨 메뉴판·안내문 사진을 넣지 않는다.
+ * 내 포트폴리오 탭. 휴대폰 SNS의 포트폴리오 글(4일차 장면 3)도 같은 다섯 장을 보여 준다.
+ * 그 글에 "3페이지가 제일 잘 됐다"고 써 두어, 면접관이 말한 "세 번째 장"이 거기서 나왔음을 알게 한다.
  */
 export const SAMPLE_PORTFOLIO: readonly PortfolioPage[] = [
   { no: 1, title: '동네 빵집 브랜드 리뉴얼', kind: '로고, 포장지', image: 'portfolio_bakery.svg' },

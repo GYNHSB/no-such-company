@@ -114,7 +114,7 @@ test('4일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await look(page, 'phone')
   await phoneDid(page, 'phone_video_end:interview_recording')
   await guide(page, '칭찬받은 "포트폴리오 세 번째 장"을 직접 확인해 보세요.')
-  await phoneDid(page, 'phone_photo:sns_handwriting:2')
+  await phoneDid(page, 'phone_photo:sns_portfolio:2')
   await guide(page, '같은 칭찬을 들은 사람이 또 있는지 블라블라에서 찾아보세요.')
   await phoneDid(page, 'phone_post:blabla_daon')
 
