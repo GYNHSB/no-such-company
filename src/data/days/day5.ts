@@ -121,7 +121,7 @@ export const day5: DayScript = {
     {
       id: 's5_same_person',
       day: 5,
-      text: '모레온의 팀장과 세움파트너스의 운영자는 [0]을 쓰는 같은 사람이다',
+      text: '모레온 팀장과 세움파트너스를 움직인 건 같은 사람이었다. 그 증거는 [0]이다',
       answers: ['admin_account'],
     },
   ],
