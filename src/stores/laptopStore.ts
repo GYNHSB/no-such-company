@@ -61,6 +61,12 @@ interface LaptopState extends Tabs {
   close: (tab: BrowserTab) => void
   /** 새 탭의 즐겨찾기로 사이트를 연다 */
   navigate: (site: BrowserSite) => void
+  /**
+   * 받은편지함에서 열어 본 메일의 id. 오늘 온 메일 가운데 여기 없는 것이 안 읽은 메일이다(#224).
+   * shortcut: 저장하지 않아서 1일차 도중에 이어하면 열어 본 메일도 다시 안 읽음으로 보인다. 날이 지나면 모두 읽은 메일로 보여서 1일차에만 해당한다
+   */
+  readMails: string[]
+  readMail: (id: string) => void
   /** 새 게임을 시작할 때 부른다. 열린 탭을 모두 닫는다 */
   reset: () => void
 }
@@ -77,7 +83,12 @@ export const useLaptopStore = create<LaptopState>()((set) => ({
   open: (tab) => set((state) => openTab(state, tab)),
   close: (tab) => set((state) => closeTab(state, tab)),
   navigate: (site) => set((state) => navigateTab(state, site)),
-  reset: () => set({ docsNote: '', tabs: [], active: null }),
+  readMails: [],
+  readMail: (id) =>
+    set((state) =>
+      state.readMails.includes(id) ? state : { readMails: [...state.readMails, id] },
+    ),
+  reset: () => set({ docsNote: '', tabs: [], active: null, readMails: [] }),
 }))
 
 /**
