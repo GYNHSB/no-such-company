@@ -85,6 +85,8 @@ export function Room({
       const mesh = child as Mesh
       if (!mesh.isMesh) return
       const baked = mesh.material as MeshStandardMaterial
+      // 현관 바닥의 신발(흰 상자 두 개)은 감추고 그 자리에 Props.tsx의 슬리퍼를 그린다. 상자의 구운 그림자는 슬리퍼 아래에 남는다
+      if (baked.name === 'color_e9e6df' && inside(mesh, 'entry')) mesh.visible = false
       const emissive = baked.emissive.getHex() !== 0
       if (emissive) {
         // 스스로 빛나는 면(노트북 화면, 베란다 유리, 스탠드 전구)

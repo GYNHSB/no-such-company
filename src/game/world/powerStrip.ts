@@ -59,11 +59,14 @@ const FIXED_END: Partial<Record<PlugId, Vec3>> = { router: [-1.78, 0.05, 2.47] }
  * 값은 책상 윗면에서 지나는 곳(x, z)이고 마지막이 기기다. 적힌 차례대로 벽 틈에서 겹치지 않게 벌린다
  */
 const ON_DESK: Partial<Record<PlugId, [number, number][]>> = {
+  // 노트북 왼쪽 옆면 뒤쪽의 충전 포트(LAPTOP_PORT)로 옆에서 똑바로 들어간다. 마지막 점은 단자 손잡이의 끝이다
   laptop: [
     [-1.84, 0.25],
-    [-1.6, 0.24],
-    [-1.52, 0.36],
-    [-1.468, 0.46],
+    [-1.63, 0.26],
+    [-1.575, 0.36],
+    [-1.545, 0.42],
+    [-1.505, 0.43],
+    [-1.4725, 0.43],
   ],
   lamp: [
     [-1.84, 0.228],
@@ -87,6 +90,12 @@ const ON_DESK: Partial<Record<PlugId, [number, number][]>> = {
 const DESK_IDS = Object.keys(ON_DESK)
 
 export const WHITE_CABLES: readonly PlugId[] = ['phone']
+
+/**
+ * 노트북 충전 포트의 가운데. laptop.glb의 laptop_base(노트북이 LAPTOP_AT에 놓였을 때 x -1.47 ~ -1.13,
+ * 윗면 0.7545)의 왼쪽 옆면, 뒤쪽이다. 전선이 누운 높이(DESK_Y)와 같다
+ */
+export const LAPTOP_PORT: Vec3 = [-1.47, DESK_Y, 0.43]
 
 const UP = new Vector3(0, 1, 0)
 
