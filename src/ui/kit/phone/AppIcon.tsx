@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import styles from './AppIcon.module.css'
 
 export type AppIconKind =
-  'message' | 'bank' | 'notes' | 'photos' | 'sns' | 'phone' | 'blabla' | 'browser'
+  'message' | 'bank' | 'notes' | 'photos' | 'sns' | 'phone' | 'blabla' | 'browser' | 'blocks'
 
 const GLYPHS: Record<AppIconKind, ReactNode> = {
   // 말풍선
@@ -41,6 +41,8 @@ const GLYPHS: Record<AppIconKind, ReactNode> = {
   browser: (
     <path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM4 12h16M12 4c2.2 2.2 3.3 4.9 3.3 8s-1.1 5.8-3.3 8M12 4c-2.2 2.2-3.3 4.9-3.3 8s1.1 5.8 3.3 8" />
   ),
+  // 계단처럼 쌓인 네모 블럭 네 개(블럭쌓기 게임)
+  blocks: <path d="M5 13h4.5v4.5H5zM10 13h4.5v4.5H10zM10 8h4.5v4.5H10zM15 8h4.5v4.5H15z" />,
   // 겹쳐 놓은 사진 두 장
   sns: (
     <>

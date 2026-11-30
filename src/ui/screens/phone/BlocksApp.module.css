@@ -1,0 +1,167 @@
+/* 크기는 PhoneScreen이 정한 --pt(화면 너비 390pt 기준)로 맞춘다 */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--pt) * 10);
+  min-height: 100%;
+}
+
+.app > :first-child {
+  align-self: stretch;
+}
+
+.name {
+  font-weight: 600;
+}
+
+/* ── 점수, 지운 줄, 다음 블럭 ── */
+
+.stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(var(--pt) * 260);
+}
+
+.stats p {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.statLabel {
+  color: var(--phone-muted);
+  font-size: calc(var(--pt) * 13);
+}
+
+.statValue {
+  font-size: calc(var(--pt) * 22);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 다음 블럭. 모양의 크기(2칸~4칸)에 맞춰 줄 수가 정해진다 */
+.next {
+  display: grid;
+  grid-template-columns: repeat(var(--size), calc(var(--pt) * 10));
+  gap: calc(var(--pt) * 1);
+}
+
+.next .cell {
+  width: calc(var(--pt) * 10);
+}
+
+/* ── 판 ── */
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: calc(var(--pt) * 1);
+  width: calc(var(--pt) * 260);
+  padding: calc(var(--pt) * 2);
+  border-radius: calc(var(--pt) * 6);
+  background: var(--phone-surface);
+}
+
+.cell {
+  aspect-ratio: 1;
+  border-radius: calc(var(--pt) * 3);
+  background: var(--phone-bg);
+}
+
+/* 블럭 색. 휴대폰 화면에 쓰는 네 가지 색을 나눠 쓴다 */
+.cell[data-kind='I'],
+.cell[data-kind='S'] {
+  background: var(--phone-blue);
+}
+
+.cell[data-kind='O'],
+.cell[data-kind='J'] {
+  background: var(--phone-orange);
+}
+
+.cell[data-kind='T'],
+.cell[data-kind='Z'] {
+  background: var(--phone-green);
+}
+
+.cell[data-kind='L'] {
+  background: var(--phone-red);
+}
+
+/* 다음 블럭의 빈 칸은 보이지 않게 */
+.next .cell:not([data-kind]) {
+  background: transparent;
+}
+
+/* ── 끝났을 때 ── */
+
+.over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--pt) * 8);
+  border-radius: inherit;
+  background: var(--phone-closeup-dim);
+  text-align: center;
+}
+
+.over p {
+  margin: 0;
+}
+
+.overTitle {
+  font-weight: 700;
+}
+
+.overScore {
+  color: var(--phone-muted);
+  font-size: calc(var(--pt) * 15);
+}
+
+.again {
+  margin-top: calc(var(--pt) * 8);
+  padding: calc(var(--pt) * 10) calc(var(--pt) * 24);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--phone-blue);
+  color: var(--phone-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── 조작 단추 ── */
+
+.controls {
+  display: flex;
+  gap: calc(var(--pt) * 8);
+  margin-bottom: calc(var(--pt) * 8);
+}
+
+.control {
+  width: calc(var(--pt) * 48);
+  height: calc(var(--pt) * 48);
+  border: 0;
+  border-radius: 50%;
+  background: var(--phone-surface-2);
+  color: var(--phone-ink);
+  font: inherit;
+  font-size: calc(var(--pt) * 20);
+  cursor: pointer;
+}
+
+.control:active {
+  background: var(--phone-line);
+}
+
+.control:disabled {
+  color: var(--phone-faint);
+  cursor: default;
+}

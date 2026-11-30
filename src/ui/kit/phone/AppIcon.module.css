@@ -44,6 +44,11 @@
   color: var(--blabla-bg);
 }
 
+/* 블럭쌓기 게임. 주황 바탕에 흰 블럭 */
+.blocks {
+  background: var(--phone-orange);
+}
+
 /* 인터넷(브라우저). 파란 바탕에 흰 선으로 그린 지구본 */
 .browser {
   background: var(--phone-blue);
