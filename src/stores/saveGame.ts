@@ -176,7 +176,7 @@ export function clearSave(storage: SaveStorage | null = browserStorage()) {
  * 저장해 둔 진행을 엔진과 스토어에 되돌린다. 시작 화면의 "이어하기"가 본편으로 들어가기 전에 부른다.
  * 방 안에서 서 있던 자리와 보던 방향은 저장하지 않아서 시작 자리에서 방을 보며 시작한다.
  * 나오던 혼잣말은 그 줄의 처음부터 다시 나온다.
- * 이름은 여기서 되돌리지 않는다(시작 화면의 이름 칸에 적힌 것을 쓴다).
+ * 이름은 여기서 되돌리지 않는다(시작 화면이 저장해 둔 이름으로 본편을 시작한다).
  */
 export function resumeFrom(save: SaveData) {
   const { state, day, examined } = save.story
