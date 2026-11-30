@@ -276,7 +276,7 @@ describe('이어하기', () => {
     press('btn_go')
     vi.advanceTimersByTime(5000)
     story().sleep()
-    expect(story().story.dateCard).toBe('2일차 · 입사 3주 차')
+    expect(story().story.dateCard).toBe('2일차')
     const storage = fakeStorage()
     writeSave(storage)
 

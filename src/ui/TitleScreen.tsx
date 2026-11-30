@@ -42,7 +42,7 @@ export function TitleScreen() {
   const [newGame, setNewGame] = useState(!save)
   const video = useRef<HTMLVideoElement>(null)
   const ready = name.trim() !== ''
-  /** 저장해 둔 진행이 어느 날인지. "3일차 · 입사 4주 차" */
+  /** 저장해 둔 진행이 어느 날인지. "3일차" */
   const savedDay = useStoryStore((s) => s.days.find((d) => d.info.day === save?.story.day)?.info)
 
   /** 저장해 둔 진행을 되돌리고, 저장해 둔 이름 그대로 본편으로 들어간다 */
