@@ -292,7 +292,7 @@ export default function SandboxPage() {
           time={time}
           info={scene.info}
           name={name}
-          videos={[interviewRecording(weekOne, name)]}
+          videos={[interviewRecording(weekOne)]}
           notes={{
             cards: NOTE_CARDS,
             sentences: NOTE_SENTENCES,

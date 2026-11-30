@@ -46,7 +46,7 @@ export function stopAt(
 }
 
 /**
- * 1일차 장면 5. 면접관 대사. 면접 화면에는 띄우지 않고(대사창 없음), 4일차에 휴대폰으로 다시 보는 녹화의 자막에 쓴다. 영상(public/videos/interview_laptop_talk.mp4)에 실제로 나오는 말과 시각이다.
+ * 1일차 장면 5. 면접관 대사. 면접 화면에도 휴대폰의 녹화에도 띄우지 않는다(자막 없음). 영상의 시각을 맞출 때 보는 기록이다. 영상(public/videos/interview_laptop_talk.mp4)에 실제로 나오는 말과 시각이다.
  * 원본은 assets-src/interview/interview_v3style_timecodes.json. 영상을 바꾸면 여기도 맞춘다.
  * 게임의 영상은 글리치(18.21~18.71초)를 네 배로 늘린 것이라, 그 뒤의 시각은 원본보다 1.5초씩 늦다.
  * 대본 v1-2의 면접 대사와 다르다(영상에 맞췄다): 면접관이 이름 대신 "인사팀"이라고 하고, 앱 설명이 없다
@@ -63,6 +63,9 @@ export const INTERVIEW_LINES: readonly TimedLine[] = [
 
 /** 영상의 글리치(18.21~20.21초)가 끝난 직후(초). 이때 플레이어가 화면이 끊긴다고 혼잣말한다 */
 export const INTERVIEW_GLITCH_END = 20.3
+
+/** 면접 영상의 주소. 노트북의 화상 면접과 휴대폰 사진 앱의 녹화가 같은 파일을 쓴다 */
+export const INTERVIEW_TALK_SRC = `${import.meta.env.BASE_URL}videos/interview_laptop_talk.mp4`
 
 /** 면접 영상의 길이(초). 끝의 통화 종료 화면까지다 */
 export const INTERVIEW_SEC = 49.38

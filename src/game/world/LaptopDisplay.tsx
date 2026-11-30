@@ -31,7 +31,7 @@ import { SearchScreen } from '@/ui/screens/laptop/SearchScreen'
 import { INTERVIEW_VIDEO } from '@/game/world/assets'
 import { VideoInterview } from '@/ui/screens/laptop/VideoInterview'
 import { WorkAppInstall } from '@/ui/screens/laptop/WorkAppInstall'
-import { DAY1_MAILS, DAY5_MAILS, REJECTION_MAILS } from '@/ui/screens/work/mailScript'
+import { DAY1_MAILS, DAY5_MAILS, OLD_MAILS } from '@/ui/screens/work/mailScript'
 import { WebMail } from '@/ui/screens/work/WebMail'
 import { WorkScreen } from '@/ui/screens/work/WorkScreen'
 
@@ -136,8 +136,8 @@ function BrowserWindow() {
       case 'mail':
         return (
           <WebMail
-            // 새 메일이 위로. 불합격 메일 53통은 처음부터 있다
-            mails={[...DAY1_MAILS.filter((m) => got.has(m.id)).reverse(), ...REJECTION_MAILS]}
+            // 새 메일이 위로. 불합격 메일 53통과 그 사이의 광고 메일은 처음부터 있다
+            mails={[...DAY1_MAILS.filter((m) => got.has(m.id)).reverse(), ...OLD_MAILS]}
             playerName={name}
             onOpen={(id) => press(laptopSignal.mail(id))}
             onAction={press}

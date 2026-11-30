@@ -36,7 +36,17 @@ const clock = (sec: number) => {
  * 휴대폰에서 영상을 보는 화면. 화면을 누르면 재생하고 멈추고, 아래 줄을 끌어 원하는 곳으로 간다.
  * 영상 파일이 아직 없으면 임시 화면이 같은 길이만큼 흐른다. 임시 화면의 사람은 일정한 간격으로 눈을 깜빡인다.
  */
-export function VideoPlayer({ src, duration, label, captions = [], onPlay, onEnded }: Props) {
+export function VideoPlayer({
+  src: given,
+  duration,
+  label,
+  captions = [],
+  onPlay,
+  onEnded,
+}: Props) {
+  // 영상을 못 읽으면(파일이 없거나 브라우저가 못 여는 형식) 임시 화면으로 넘어가 끝까지 볼 수 있게 한다
+  const [failed, setFailed] = useState(false)
+  const src = failed ? undefined : given
   const video = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [sec, setSec] = useState(0)
@@ -113,6 +123,10 @@ export function VideoPlayer({ src, duration, label, captions = [], onPlay, onEnd
               onLoadedMetadata={(e) => setLength(e.currentTarget.duration)}
               onTimeUpdate={(e) => moveTo(e.currentTarget.currentTime)}
               onPause={() => setPlaying(false)}
+              onError={() => {
+                setPlaying(false)
+                setFailed(true)
+              }}
               onEnded={() => {
                 setPlaying(false)
                 onEnded?.()

@@ -2,7 +2,7 @@ import { day1 } from '@/data/days/day1'
 import type { DayInfo, DayNumber, LedgerAccount, LedgerEntry } from '@/data/types'
 import type { Bank } from '@/engine/bank'
 import { dateOfDay, type Received, usePhoneStore } from '@/stores/phoneStore'
-import { INTERVIEW_LINES } from '@/ui/screens/laptop/videoScript'
+import { INTERVIEW_SEC, INTERVIEW_TALK_SRC } from '@/ui/screens/laptop/videoScript'
 import type { BankCard } from './BankApp'
 import type { BlablaPost } from './BlablaApp'
 import type { Contact } from './CallApp'
@@ -104,10 +104,15 @@ export const CARDS: BankCard[] = [
 ]
 
 /**
- * 사진 앱에 들어 있는 면접 녹화(1일차 장면 5, 약 30초). 영상 파일은 아직 없어서 임시 화면으로 재생된다.
+ * 사진 앱에 들어 있는 면접 녹화(1일차 장면 5). 노트북의 화상 면접과 같은 영상 파일을 재생한다.
  * 자막은 노트북의 화상 면접 화면과 같은 대사다.
  */
-export const RECORDING = { id: 'interview_recording', label: '김아영 · 모레온', duration: 30 }
+export const RECORDING = {
+  id: 'interview_recording',
+  label: '김아영 · 모레온',
+  src: INTERVIEW_TALK_SRC,
+  duration: INTERVIEW_SEC,
+}
 
 /** 가상 SNS 이름. 대본에는 "SNS"라고만 있어 임시로 지었다. 팀 확인이 필요하다 */
 export const SNS = '픽담'
@@ -301,14 +306,10 @@ export function sampleBank(received: readonly Received[], today: DayInfo): Bank 
   return { accounts, entries }
 }
 
-/** 사진 앱에 들어 있는 면접 녹화. 1일차에 찍힌 것이고, 자막의 {name}은 넘긴 이름으로 바뀐다 */
-export function interviewRecording(weekOne: Date, name: string): PhotoVideo {
+/** 사진 앱에 들어 있는 면접 녹화. 1일차에 찍힌 것이다. 자막은 없다 */
+export function interviewRecording(weekOne: Date): PhotoVideo {
   return {
     ...RECORDING,
     date: dateOfDay(weekOne, day1.info),
-    captions: INTERVIEW_LINES.map((line) => ({
-      ...line,
-      text: line.text.replaceAll('{name}', name),
-    })),
   }
 }
