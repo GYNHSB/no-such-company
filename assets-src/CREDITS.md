@@ -32,7 +32,9 @@
 
 ## 화장실 (`public/models/bathroom.glb`, `bathroom_lightmap.png`, 원본 `assets-src/bathroom/bathroom.blend`)
 
-- 기본 도형을 조합해 직접 만듦: 벽·바닥·천장, 문 안쪽, 변기, 세면대, 김 서린 거울, 샤워기와 유리 칸막이, 수건·휴지걸이·슬리퍼 같은 소품 (2026-11-30, Claude Code + Blender 5.3 스크립트 `assets-src/bathroom/build_bathroom.py`). 외부 모델을 쓰지 않았다.
+- 기본 도형을 조합해 직접 만듦: 벽·바닥·천장, 문틀과 문짝, 방 쪽 불 스위치, 변기, 세면대, 김 서린 거울, 샤워기, 수건·휴지걸이 같은 소품 (2026-11-30, Claude Code + Blender 5.3 스크립트 `assets-src/bathroom/build_bathroom.py`). 외부 모델을 쓰지 않았다.
+- 수건 모양(얇은 봉에 반 접어 건 흰 수건)은 사용자가 준 블로그 사진을 보고 참고만 했다. 사진은 게임과 레포에 넣지 않았다.
+- 문틀, 문짝, 방 쪽 스위치는 방과 화장실 양쪽에서 보여서 조명을 굽지 않고 색만 칠했다.
 - 타일 무늬는 `room.blend`의 `tex_tiles_ffffff`(벽, 타일 30cm), `tex_tiles_c9c7c2`(바닥, 타일 10cm)를 그대로 가져와 방과 톤을 맞췄다. 김 서린 거울 무늬(`tex_mirror_fog`)는 스크립트가 만든다.
 - 배치는 평면도 사진의 화장실을 위아래로 뒤집어 참고했다(사진 자체는 쓰지 않았다). 방 동쪽 벽의 `bathroom_door` 뒤, `room.glb`와 같은 좌표에 놓인다.
 - 조명은 천장등 하나로 Cycles에서 구웠다(두 번째 UV `Lightmap`). 구운 뒤 `post_lightmap.py`로 잔 얼룩을 부드럽게 하고, 밝기를 방의 구운 빛(가운데값 0.46)보다 조금 밝은 0.58에 맞췄다.

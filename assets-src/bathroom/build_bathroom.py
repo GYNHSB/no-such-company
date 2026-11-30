@@ -66,18 +66,24 @@ M = {
     'floor': material('tiles_c9c7c2', image=TILE_FLOOR),
     'ceiling': material('color_f8f6f0', 'f8f6f0'),
     'ceramic': material('color_f7f5ef', 'f7f5ef'),
+    'ceramic_in': material('color_c9c6be', 'c9c6be'),
     'chrome': material('color_cfd2d6', 'cfd2d6'),
     'metal': material('color_a7abb1', 'a7abb1'),
     'dark': material('color_55585e', '55585e'),
-    'door': material('color_e9e3d8', 'e9e3d8'),
     'frame': material('color_efebe1', 'efebe1'),
     'trim': material('color_e9e6df', 'e9e6df'),
-    'glass': material('glass_dff1ff', 'dff1ff', alpha=0.18),
     'water': material('water_c5d8dc', 'c5d8dc'),
-    'towel': material('color_8b959c', '8b959c'),
+    'towel': material('color_f1efea', 'f1efea'),
+    'tag': material('color_b8c3cf', 'b8c3cf'),
+    # 굽지 않는 물건(문짝, 방 쪽 스위치)은 구운 빛 없이 이 색 그대로 보인다. 방의 구운 밝기에 맞춰 어둡게 둔다
+    # 문짝은 화장실 쪽 면(밝다)과 방 쪽 면(어둡다)의 색을 따로 둔다
+    'leaf': material('color_a8a398', 'a8a398'),
+    'leaf_room': material('color_857f76', '857f76'),
+    'leaf_metal': material('color_7d8187', '7d8187'),
+    'frame_flat': material('color_9d988e', '9d988e'),
+    'switch': material('color_8e8c87', '8e8c87'),
     'bottle_a': material('color_6d7a6a', '6d7a6a'),
     'bottle_b': material('color_e9e5dc', 'e9e5dc'),
-    'slipper': material('color_6f7880', '6f7880'),
     'lamp': material('glow_fffaf0', emission='fffaf0'),
 }
 
@@ -209,6 +215,35 @@ def box_uv(o, per_meter):
             u, v = {0: (co.y, co.z), 1: (co.x, co.z), 2: (co.x, co.y)}[ax]
             uv.data[li].uv = (u * per_meter, v * per_meter)
 
+def bevel(o, width, segs=4):
+    """모서리를 둥글게 깎는다"""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=width, segments=segs, affect='EDGES', profile=0.5)
+    bm.to_mesh(o.data); bm.free()
+
+def cloth(name, profile, x0, x1, mat, thick=0.008, nx=24):
+    """profile: 위에서 본 단면이 아니라 옆(y-z)에서 본 천의 선. x0~x1로 늘이고, 아래로 갈수록 잔주름이 진다"""
+    bm = bmesh.new()
+    top = max(z for _, z, _ in profile)
+    rows = []
+    for i in range(nx + 1):
+        x = x0 + (x1 - x0) * i / nx
+        t = i / nx
+        row = []
+        for y, z, side in profile:
+            drop = (top - z) / 0.5  # 봉에서 내려온 정도(0~1)
+            wave = 0.005 * math.sin(t * math.pi * 5 + 0.7) * drop + 0.003 * math.sin(t * math.pi * 11) * drop
+            row.append(bm.verts.new(Vector((x, y + side * wave, z - 0.006 * drop * math.sin(t * math.pi)))))
+        rows.append(row)
+    for i in range(nx):
+        for j in range(len(profile) - 1):
+            bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
+    o = to_object(name, bm, [mat])
+    mod = o.modifiers.new('thick', 'SOLIDIFY'); mod.thickness = thick; mod.offset = 0
+    with bpy.context.temp_override(object=o, active_object=o):
+        bpy.ops.object.modifier_apply(modifier='thick')
+    return o
+
 def empty(name, loc):
     e = bpy.data.objects.new(name, None)
     e.location = loc; e.empty_display_size = 0.05
@@ -230,45 +265,77 @@ floor = quads('bath_floor', [([(X0, Y0, 0), (X1, Y0, 0), (X1, Y1, 0), (X0, Y1, 0
 box_uv(floor, 2.5)  # 방 현관과 같은 비율(타일 10cm)
 ceiling = quads('bath_ceiling', [([(X0, Y0, H), (X1, Y0, H), (X1, Y1, H), (X0, Y1, H)], (0, 0, -1))], M['ceiling'])
 
-# ---------- 문 안쪽 ----------
-door = join('bath_door', [
-    box('door_leaf', (X0, 0.665, 0.0), (X0 + 0.035, 1.415, 2.03), M['door']),
-    box('door_frame_l', (X0, DY0, 0), (X0 + 0.025, 0.665, DH + 0.01), M['frame']),
-    box('door_frame_r', (X0, 1.415, 0), (X0 + 0.025, DY1, DH + 0.01), M['frame']),
-    box('door_frame_t', (X0, DY0, 2.03), (X0 + 0.025, DY1, DH + 0.01), M['frame']),
-    cylinder('door_rose', (X0 + 0.04, 0.73, 1.0), 0.03, 0.01, M['metal'], axis='X'),
-    cylinder('door_lever', (X0 + 0.055, 0.78, 1.0), 0.01, 0.11, M['metal'], axis='Y'),
-    box('threshold', (X0, DY0, 0), (X0 + 0.15, DY1, 0.012), M['trim']),
-], (X0 + 0.02, 1.04, 1.0))
+# ---------- 문 ----------
+# 방 쪽 문틀(bathroom_door의 테두리) 안쪽이 지나다니는 구멍이다. 그 사이 벽 두께(x 2.0~2.1)를 문틀로 감싼다
+HY0, HY1 = 0.69, 1.39  # 지나다니는 구멍(방 쪽 문틀 안쪽)
+# 문틀과 문짝은 방과 화장실 양쪽에서 보이므로 조명을 굽지 않는다(구우면 방 쪽 면이 화장실 불빛만 받아 까매진다)
+# 방 쪽 문틀의 안쪽 면(어둡게 구워져 검은 줄로 보인다)을 1mm 앞에서 덮도록 x 1.952부터, 구멍 쪽으로 1mm 내민다
+door_frame = join('bath_door_frame', [
+    box('jamb_l', (1.952, DY0, 0), (X0 + 0.025, HY0 + 0.001, DH), M['frame_flat']),
+    box('jamb_r', (1.952, HY1 - 0.001, 0), (X0 + 0.025, DY1, DH), M['frame_flat']),
+    box('jamb_t', (1.952, DY0, 1.999), (X0 + 0.025, DY1, DH), M['frame_flat']),
+    box('threshold', (2.0, HY0, 0), (X0 + 0.15, HY1, 0.012), M['frame_flat']),
+], (X0, 1.04, 1.0))
+# 문짝: 지금 게임은 열지 않고, 누르면 화면이 어두워졌다가 방으로 옮겨진다.
+# 원점을 경첩(북쪽 끝, 화장실 쪽 면)에 둬서 나중에 열게 하려면 Z축으로 돌리면 된다(+90도가 화장실 안쪽으로 활짝)
+leaf_box = box('leaf', (2.062, HY0 + 0.003, 0.012), (X0, HY1 - 0.003, 1.997), M['leaf'])
+leaf_box.data.materials.append(M['leaf_room'])
+for p in leaf_box.data.polygons:
+    if p.normal.x < -0.5:
+        p.material_index = 1
+door_leaf = join('interact_bath_door', [
+    leaf_box,
+    cylinder('rose_in', (X0 + 0.005, 0.76, 1.0), 0.028, 0.01, M['leaf_metal'], axis='X'),
+    cylinder('lever_in', (X0 + 0.02, 0.81, 1.0), 0.009, 0.11, M['leaf_metal'], axis='Y'),
+    cylinder('rose_out', (2.057, 0.76, 1.0), 0.028, 0.01, M['leaf_metal'], axis='X'),
+    cylinder('lever_out', (2.042, 0.81, 1.0), 0.009, 0.11, M['leaf_metal'], axis='Y'),
+], (X0, HY1, 0.0))
+# 화장실 불 스위치: 방 쪽 벽, 문 옆(남쪽). 방 쪽이라 굽지 않는다
+light_switch = join('bath_light_switch', [
+    box('switch_plate', (1.988, 0.45, 1.14), (2.0, 0.53, 1.26), M['switch']),
+    box('switch_key', (1.982, 0.465, 1.17), (1.988, 0.515, 1.23), M['switch']),
+], (1.99, 0.49, 1.2))
+NO_BAKE = {'bath_door_frame', 'interact_bath_door', 'bath_light_switch'}
 
 # ---------- 변기 (문을 열면 정면, 동쪽 벽 북쪽) ----------
 TY = 1.05
 bowl = cylinder('bowl', (3.37, TY, 0.20), 0.15, 0.40, M['ceramic'], r2=0.19, segs=40, scale=(1.3, 1, 1))
 cut(bowl, sphere('bowl_cut', (3.37, TY, 0.42), 0.17, M['ceramic'], scale=(1.25, 1.0, 1.1)))
+# 아래쪽(변기, 시트, 뚜껑)을 누르면 앉고, 위쪽 물탱크와 물 내리는 단추를 누르면 물을 내린다
 toilet = join('interact_toilet', [
     bowl,
-    box('tank', (3.60, TY - 0.21, 0.38), (X1, TY + 0.21, 0.80), M['ceramic']),
-    box('tank_lid', (3.585, TY - 0.225, 0.80), (X1, TY + 0.225, 0.83), M['ceramic']),
-    cylinder('flush_button', (3.70, TY, 0.836), 0.024, 0.012, M['chrome']),
     torus('seat', (3.37, TY, 0.415), 0.165, 0.022, M['ceramic'], scale=(1.28, 1, 0.8)),
     # 올려 둔 뚜껑: 물탱크 앞에 비스듬히 기대 있다
     cylinder('lid', (3.565, TY, 0.62), 0.185, 0.02, M['ceramic'], axis='X', scale=(1, 1, 1.25),
              rot=Matrix.Rotation(math.radians(-8), 4, 'Y')),
 ], (3.45, TY, 0.40))
+toilet_tank = join('interact_toilet_flush', [
+    box('tank', (3.60, TY - 0.21, 0.38), (X1, TY + 0.21, 0.80), M['ceramic']),
+    box('tank_lid', (3.585, TY - 0.225, 0.80), (X1, TY + 0.225, 0.83), M['ceramic']),
+    cylinder('flush_button', (3.70, TY, 0.836), 0.024, 0.012, M['chrome']),
+], (3.70, TY, 0.60))
 toilet_water = cylinder('toilet_water', (3.36, TY, 0.29), 0.09, 0.004, M['water'], segs=32, scale=(1.2, 1, 1))
 
 # ---------- 세면대와 거울 (동쪽 벽 남쪽) ----------
 SY = 0.0
-basin = box('basin', (3.36, SY - 0.26, 0.70), (X1, SY + 0.26, 0.85), M['ceramic'])
-cut(basin, sphere('basin_cut', (3.56, SY, 0.85), 0.16, M['ceramic'], scale=(1.0, 1.3, 0.8)))
+# 모서리를 둥글린 도기 상판에 타원 모양 물받이를 깊게 판다(테두리 4~5cm만 남긴다)
+basin = box('basin', (3.34, SY - 0.27, 0.70), (X1, SY + 0.27, 0.86), M['ceramic'])
+bevel(basin, 0.025)
+cut(basin, sphere('basin_cut', (3.555, SY, 0.865), 0.16, M['ceramic'], scale=(1.0, 1.4, 0.9)))
+# 게임은 구운 빛만 보여서(그림자 계산 없음) 위에서 고르게 비추면 물받이가 평평해 보인다. 안쪽 면만 조금 어둡게 칠한다
+basin.data.materials.append(M['ceramic_in'])
+for p in basin.data.polygons:
+    c = basin.matrix_world @ p.center
+    if c.z < 0.855 and ((c.x - 3.555) / 0.16) ** 2 + (c.y / 0.224) ** 2 < 1.05:
+        p.material_index = 1
 washbasin = join('interact_washbasin', [
     basin,
-    cylinder('drain_plug', (3.56, SY, 0.725), 0.02, 0.004, M['chrome']),
+    cylinder('drain_plug', (3.555, SY, 0.722), 0.024, 0.004, M['metal']),
     cylinder('trap', (3.62, SY, 0.57), 0.02, 0.26, M['chrome']),
     cylinder('trap_wall', (3.71, SY, 0.45), 0.02, 0.18, M['chrome'], axis='X'),
-    cylinder('faucet_base', (3.72, SY, 0.90), 0.022, 0.10, M['chrome']),
-    cylinder('faucet_spout', (3.665, SY, 0.94), 0.012, 0.12, M['chrome'], axis='X'),
-    cylinder('faucet_lever', (3.74, SY, 0.965), 0.008, 0.07, M['chrome'], axis='X',
+    cylinder('faucet_base', (3.755, SY, 0.91), 0.022, 0.10, M['chrome']),
+    cylinder('faucet_spout', (3.69, SY, 0.945), 0.012, 0.14, M['chrome'], axis='X'),
+    cylinder('faucet_lever', (3.775, SY, 0.97), 0.008, 0.07, M['chrome'], axis='X',
              rot=Matrix.Rotation(math.radians(20), 4, 'Y')),
 ], (3.58, SY, 0.80))
 mirror_frame = box('mirror_frame', (X1 - 0.015, SY - 0.30, 1.02), (X1, SY + 0.30, 1.78), M['trim'])
@@ -285,7 +352,7 @@ shelf = join('bath_shelf', [
     box('toothbrush', (X1 - 0.075, SY + 0.155, 1.0), (X1 - 0.065, SY + 0.165, 1.16), M['bottle_a']),
 ], (X1 - 0.06, SY, 1.0))
 
-# ---------- 샤워 (남서쪽, 유리 칸막이 안) ----------
+# ---------- 샤워 (남서쪽, 칸막이 없음) ----------
 SX = 2.55
 shower = join('interact_shower', [
     box('mixer', (SX - 0.08, Y0, 0.97), (SX + 0.08, Y0 + 0.06, 1.05), M['chrome']),
@@ -295,26 +362,30 @@ shower = join('interact_shower', [
     cylinder('head', (SX, -0.30, 1.935), 0.10, 0.025, M['chrome'], segs=32),
     cylinder('hand_shower', (SX - 0.12, Y0 + 0.05, 1.25), 0.022, 0.22, M['chrome']),
 ], (SX, Y0 + 0.1, 1.4))
-glass = join('shower_glass', [
-    box('glass_panel', (X0, 0.295, 0.02), (2.88, 0.305, 1.95), M['glass']),
-], (2.49, 0.30, 1.0))
-glass_trim = join('shower_glass_trim', [
-    box('glass_top', (X0, 0.29, 1.95), (2.88, 0.31, 1.965), M['chrome']),
-    box('glass_wall', (X0, 0.288, 0.0), (X0 + 0.015, 0.312, 1.965), M['chrome']),
-], (2.49, 0.30, 1.0))
+# 수건: 얇은 크롬 봉에 흰 수건을 반 접어 건 모양(참고 사진처럼). 변기 옆 북쪽 벽, 아래에 휴지걸이
+TX, TZ, TW = 3.12, 1.56, 0.44
+BAR_Y = Y1 - 0.055
+R = 0.016  # 봉을 감싼 천의 반지름
+towel_profile = (
+    [(BAR_Y + R, TZ - 0.34 + 0.34 * k / 5, 1) for k in range(6)]
+    + [(BAR_Y + R * math.cos(math.pi * k / 8), TZ + R * math.sin(math.pi * k / 8), 0) for k in range(1, 8)]
+    + [(BAR_Y - R, TZ - 0.48 * k / 10, -1) for k in range(11)]
+)
+towel = cloth('towel', towel_profile, TX - TW / 2, TX + TW / 2, M['towel'])
 props = join('bath_props', [
+    towel,
+    # 앞자락 아래 오른쪽의 작은 상표
+    box('towel_tag', (TX + 0.12, BAR_Y - R - 0.012, TZ - 0.47), (TX + 0.16, BAR_Y - R - 0.006, TZ - 0.44), M['tag']),
     box('corner_shelf', (X0, Y0, 1.20), (X0 + 0.18, Y0 + 0.15, 1.22), M['ceramic']),
     cylinder('shampoo', (X0 + 0.06, Y0 + 0.05, 1.31), 0.03, 0.18, M['bottle_a']),
     cylinder('soap', (X0 + 0.13, Y0 + 0.07, 1.295), 0.028, 0.15, M['bottle_b']),
     box('floor_drain', (2.55, -0.20, 0.0), (2.67, -0.08, 0.003), M['dark']),
-    # 북쪽 벽: 수건걸이와 수건, 휴지걸이
-    cylinder('towel_bar', (2.575, Y1 - 0.06, 1.55), 0.01, 0.56, M['chrome'], axis='X'),
-    box('towel', (2.36, Y1 - 0.085, 1.06), (2.80, Y1 - 0.04, 1.57), M['towel']),
-    box('paper_holder', (3.28, Y1 - 0.13, 0.765), (3.42, Y1, 0.78), M['chrome']),
-    cylinder('paper_roll', (3.35, Y1 - 0.07, 0.70), 0.055, 0.10, M['ceramic'], axis='X'),
-    # 문 앞 욕실 슬리퍼 한 켤레
-    box('slipper_l', (2.30, 1.05, 0.0), (2.56, 1.15, 0.03), M['slipper']),
-    box('slipper_r', (2.30, 1.18, 0.0), (2.56, 1.28, 0.03), M['slipper']),
+    # 북쪽 벽: 수건걸이(봉과 양쪽 받침), 휴지걸이
+    cylinder('towel_bar', (TX, BAR_Y, TZ), 0.009, 0.58, M['chrome'], axis='X'),
+    box('towel_bracket_l', (TX - 0.30, BAR_Y - 0.012, TZ - 0.012), (TX - 0.28, Y1, TZ + 0.012), M['chrome']),
+    box('towel_bracket_r', (TX + 0.28, BAR_Y - 0.012, TZ - 0.012), (TX + 0.30, Y1, TZ + 0.012), M['chrome']),
+    box('paper_holder', (TX - 0.07, Y1 - 0.13, 0.765), (TX + 0.07, Y1, 0.78), M['chrome']),
+    cylinder('paper_roll', (TX, Y1 - 0.07, 0.70), 0.055, 0.10, M['ceramic'], axis='X'),
     # 천장 환풍구
     box('vent', (3.25, -0.30, H - 0.01), (3.45, -0.10, H), M['trim']),
 ], (2.9, 0.5, 1.0))
@@ -329,19 +400,19 @@ colliders = [
     box('col_bath_wall_south', (X0 - 0.1, Y0 - 0.1, 0), (X1 + 0.1, Y0, H), COL),
     box('col_bath_wall_north', (X0 - 0.1, Y1, 0), (X1 + 0.1, Y1 + 0.1, H), COL),
     box('col_bath_toilet', (3.15, TY - 0.21, 0), (X1, TY + 0.21, 0.80), COL),
-    box('col_bath_washbasin', (3.36, SY - 0.26, 0), (X1, SY + 0.26, 0.85), COL),
-    box('col_bath_glass', (X0, 0.29, 0), (2.88, 0.31, 1.97), COL),
+    box('col_bath_washbasin', (3.34, SY - 0.27, 0), (X1, SY + 0.27, 0.86), COL),
 ]
 
 # ---------- 표시점 ----------
 empty('marker_shower_head', (SX, -0.30, 1.92))
-empty('marker_tap', (3.605, SY, 0.928))
+empty('marker_tap', (3.625, SY, 0.933))
 empty('marker_toilet_water', (3.36, TY, 0.29))
 empty('spawn_bathroom', (2.45, 1.04, 0.0))
 empty('zone_bathroom', (2.95, 0.52, 1.0))
 
 # ---------- 조명 굽기 ----------
-bake_meshes = [o for o in scene.objects if o.type == 'MESH' and not o.name.startswith('col_')]
+bake_meshes = [o for o in scene.objects
+               if o.type == 'MESH' and not o.name.startswith('col_') and o.name not in NO_BAKE]
 for o in bake_meshes:
     me = o.data
     if 'UVMap' not in me.uv_layers:
@@ -446,4 +517,5 @@ lamp.hide_render = False
 shot('bath_door_view', (2.25, 1.15, 1.55), (3.6, 0.35, 0.9))
 shot('bath_sink_view', (2.6, 1.3, 1.6), (3.7, -0.1, 1.1))
 shot('bath_shower_view', (3.2, 1.2, 1.6), (2.4, -0.4, 1.0))
+shot('bath_towel_view', (2.95, 0.6, 1.35), (3.12, 1.6, 1.2), lens=24)
 print('DONE')

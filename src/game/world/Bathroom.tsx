@@ -1,5 +1,5 @@
 import { useGLTF, useTexture } from '@react-three/drei'
-import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
   Color,
@@ -14,12 +14,7 @@ import {
 import { flushSound, startWater } from '@/game/audio/bathroomSounds'
 import { nearness } from '@/game/audio/sound'
 import { useBathroomStore } from '@/stores/bathroomStore'
-import {
-  BATHROOM_LIGHTMAP_URL,
-  BATHROOM_PICKS,
-  BATHROOM_URL,
-  type BathroomPick,
-} from './bathroomParts'
+import { BATHROOM_LIGHTMAP_URL, BATHROOM_URL } from './bathroomParts'
 
 /** 천장등을 끄면 구운 빛에 곱하는 색(문틈으로 들어오는 방의 빛 정도) */
 const LIGHT_OFF = new Color(0.07, 0.08, 0.11)
@@ -53,25 +48,14 @@ const DROP_SEEDS = Array.from({ length: DROPS }, () => {
 })
 const dummy = new Object3D()
 
-/** object나 그 위 부모 중에서 누를 수 있는 물건의 이름 */
-function pickOf(object: Object3D | null): BathroomPick | null {
-  for (let o = object; o; o = o.parent) {
-    if ((BATHROOM_PICKS as readonly string[]).includes(o.name)) return o.name as BathroomPick
-  }
-  return null
-}
-
-interface BathroomProps {
-  /** 물건을 누르면 알린다. 물을 켜고 끄는 일은 이 컴포넌트가 스토어로 한다 */
-  onPick?: (name: BathroomPick) => void
-}
-
 /**
  * 방 동쪽 벽의 화장실 문 뒤에 붙는 화장실. room.glb와 같은 좌표라 그 자리에 그대로 놓인다.
- * 방처럼 구운 조명을 입혀 그리고, 변기 물 내리기·샤워기·세면대 물을 스토어(bathroomStore)를 따라 보여 준다.
- * 거울은 김이 서린 그림이라 아무것도 비치지 않는다. Canvas 안에 둔다.
+ * 방처럼 구운 조명을 입혀 그리고, 변기 물 내리기·샤워기·세면대 물·불을 스토어(bathroomStore)를 따라 보여 준다.
+ * 문은 열지 않는다. 문을 누르면 화면이 어두워졌다가 건너편으로 옮겨진다(BathroomTrip).
+ * 거울은 김이 서린 그림이라 아무것도 비치지 않는다. 물건 고르기는 InteractionRay에 원본 장면을 넘겨서 한다
+ * (extra에 useGLTF(BATHROOM_URL).scene, 고른 이름은 pickBathroom으로). Canvas 안에 둔다.
  */
-export function Bathroom({ onPick }: BathroomProps) {
+export function Bathroom() {
   const { scene } = useGLTF(BATHROOM_URL)
   const loaded = useTexture(BATHROOM_LIGHTMAP_URL)
   const light = useBathroomStore((s) => s.light)
@@ -102,7 +86,8 @@ export function Bathroom({ onPick }: BathroomProps) {
             depthWrite: !baked.transparent,
           })
       material.userData.lamp = emissive
-      material.userData.baseColor = material.color.clone()
+      // 조명을 굽지 않은 문짝과 방 쪽 스위치는 화장실 불을 꺼도 그대로 둔다
+      if (emissive || material.lightMap) material.userData.baseColor = material.color.clone()
       mesh.material = material
     })
     return copy
@@ -135,20 +120,9 @@ export function Bathroom({ onPick }: BathroomProps) {
     })
   }, [room, light])
 
-  const click = (e: ThreeEvent<MouseEvent>) => {
-    const name = pickOf(e.object)
-    if (!name) return
-    e.stopPropagation()
-    const store = useBathroomStore.getState()
-    if (name === 'interact_toilet') store.flush()
-    if (name === 'interact_shower') store.toggleShower()
-    if (name === 'interact_washbasin') store.toggleTap()
-    onPick?.(name)
-  }
-
   return (
     <>
-      <primitive object={room} onClick={click} />
+      <primitive object={room} />
       <ShowerWater head={marks.head} />
       <TapWater tap={marks.tap} />
       <ToiletWater room={room} />

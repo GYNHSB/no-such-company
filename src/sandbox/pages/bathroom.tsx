@@ -1,121 +1,188 @@
-import { OrbitControls } from '@react-three/drei'
-import { Canvas, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useState, type CSSProperties } from 'react'
-import { Vector3 } from 'three'
+import { KeyboardControls, useGLTF } from '@react-three/drei'
+import { Canvas } from '@react-three/fiber'
+import { Physics } from '@react-three/rapier'
+import { Suspense, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { keyboardMap, PHONE_KEY, PICK_KEY } from '@/game/input/controls'
+import { InteractionRay } from '@/game/interaction/InteractionRay'
+import { Player } from '@/game/player/Player'
 import { Bathroom } from '@/game/world/Bathroom'
-import type { BathroomPick } from '@/game/world/bathroomParts'
+import { BathroomColliders, BathroomTrip } from '@/game/world/BathroomTrip'
+import {
+  BATHROOM_NAMED,
+  BATHROOM_PICKS,
+  BATHROOM_URL,
+  pickBathroom,
+  type BathroomPick,
+} from '@/game/world/bathroomParts'
 import { Room } from '@/game/world/Room'
-import { useBathroomStore } from '@/stores/bathroomStore'
+import { RoomColliders } from '@/game/world/RoomColliders'
+import { FADE_MS, useBathroomStore } from '@/stores/bathroomStore'
+import { useGameStore } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
 import { Monologue } from '@/ui/screens/common/Monologue'
-
-/**
- * 시점. 좌표는 게임(three.js) 좌표다. Blender의 (x, y, z)는 여기서 (x, z, -y)가 된다.
- * look은 바라보는 곳. 그 바로 앞을 중심으로 돌려서 제자리에서 둘러보는 느낌을 낸다.
- */
-const VIEWS = {
-  door: { label: '문 앞', eye: [2.3, 1.5, -1.05], look: [3.5, 0.9, -0.5] },
-  sink: { label: '세면대', eye: [2.75, 1.5, -0.9], look: [3.75, 1.25, 0] },
-  shower: { label: '샤워', eye: [3.1, 1.6, -1.0], look: [2.5, 1.1, 0.35] },
-  // 위에서 볼 때는 눈을 과녁보다 조금 남쪽(+z)에 두어 북쪽(현관)이 화면 위로 오게 한다
-  top: { label: '위에서 (방과 함께)', eye: [1.2, 7, 0.5], look: [1.2, 0, 0.45] },
-} as const
-type ViewName = keyof typeof VIEWS
+import { PhoneView } from '@/ui/screens/phone/PhoneView'
 
 /** 거울을 살펴볼 때의 혼잣말 */
 const MIRROR_LINE = '김이 서려서 아무것도 안 보인다.'
 
-/** 시점을 바꾸면 카메라와 둘러보는 중심을 옮긴다 */
-function Rig({ view }: { view: ViewName }) {
-  const camera = useThree((s) => s.camera)
-  const controls = useThree((s) => s.controls) as { target: Vector3; update: () => void } | null
+/** 고를 물건을 가리킬 때 화면 아래에 보일 말 */
+function labelOf(id: BathroomPick, s: ReturnType<typeof useBathroomStore.getState>) {
+  const labels: Record<BathroomPick, string> = {
+    bathroom_door: '화장실 들어가기',
+    interact_bath_door: '방으로 나가기',
+    interact_toilet: '변기에 앉기',
+    interact_toilet_flush: '변기 물 내리기',
+    interact_shower: s.shower ? '샤워기 끄기' : '샤워기 켜기',
+    interact_washbasin: s.tap ? '세면대 물 끄기' : '세면대 물 켜기',
+    bath_light_switch: s.light ? '화장실 불 끄기' : '화장실 불 켜기',
+    mirror_fog: '거울 보기',
+  }
+  return labels[id]
+}
+
+function pick(id: string) {
+  if (!pickBathroom(id)) return
+  if (id === 'mirror_fog') useMonologueStore.getState().say(MIRROR_LINE)
+}
+
+/** 변기에 앉아 있을 때의 키. 휴대폰 키로 휴대폰을 보고, Esc로 휴대폰을 내려놓거나 일어난다 */
+function useSeatKeys() {
   useEffect(() => {
-    const { eye, look } = VIEWS[view]
-    camera.position.fromArray(eye)
-    const target =
-      view === 'top'
-        ? new Vector3().fromArray(look)
-        : new Vector3().fromArray(eye).lerp(new Vector3().fromArray(look), 0.25)
-    controls?.target.copy(target)
-    camera.lookAt(new Vector3().fromArray(look))
-    controls?.update()
-  }, [view, camera, controls])
-  return null
+    const press = (e: KeyboardEvent) => {
+      if (e.repeat || !useBathroomStore.getState().seated) return
+      const { view, openView, closeView } = useGameStore.getState()
+      if (view === 'phone') {
+        if (e.code === 'Escape') closeView()
+        return
+      }
+      if (e.code === PHONE_KEY.code) openView('phone')
+      else if (e.code === 'Escape') useBathroomStore.getState().sit(false)
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [])
+}
+
+/** 화장실 물건만 고르게 한다. 방의 물건(노트북, 침대 등)은 본편에서 확인한다. 앉아 있는 동안은 고르지 않는다 */
+function Picker({ enabled, onAim }: { enabled: boolean; onAim: (id: string | null) => void }) {
+  const { scene } = useGLTF(BATHROOM_URL)
+  const extra = useMemo(() => [scene], [scene])
+  return (
+    <InteractionRay
+      enabled={enabled}
+      named={BATHROOM_NAMED}
+      usable={BATHROOM_PICKS}
+      extra={extra}
+      onAim={onAim}
+      onPick={pick}
+    />
+  )
 }
 
 /**
- * 화장실 미리 보기. 본편(방)에는 아직 붙이지 않았다. 방 동쪽 벽의 화장실 문 뒤에 놓이는 자리 그대로 보여 준다.
- * 변기, 샤워기, 세면대를 누르거나 아래 단추로 물을 켜고 끈다. 드래그하면 둘러보고, 휠로 앞뒤로 움직인다.
+ * 화장실 드나들기. 현관에서 시작해 방을 걸어 다니다가 화장실 문을 누르면 화면이 어두워졌다가 화장실 안으로 옮겨진다.
+ * 안쪽 문을 누르면 방으로 나온다. 방 쪽 불 스위치, 변기, 샤워기, 세면대, 거울을 가까이 가서 클릭하거나 고르기 키(E)로 누른다.
+ * 변기 아래쪽을 누르면 앉고, 위쪽 물탱크를 누르면 물을 내린다. 앉은 채로 Q로 휴대폰을 보고, Esc로 일어난다.
+ * 본편(방)에는 아직 붙이지 않았다.
  */
 export default function BathroomPage() {
-  const [view, setView] = useState<ViewName>('door')
-  const shower = useBathroomStore((s) => s.shower)
-  const tap = useBathroomStore((s) => s.tap)
-  const light = useBathroomStore((s) => s.light)
+  const [aim, setAim] = useState<string | null>(null)
+  const state = useBathroomStore()
   const line = useMonologueStore((s) => s.queue[0] ?? null)
   const next = useMonologueStore((s) => s.next)
-  const bath = useBathroomStore.getState
-
-  const pick = (name: BathroomPick) => {
-    if (name === 'mirror_fog') useMonologueStore.getState().say(MIRROR_LINE)
-  }
+  const phone = useGameStore((s) => s.view === 'phone')
+  const openView = useGameStore((s) => s.openView)
+  useSeatKeys()
 
   return (
     <main style={{ position: 'fixed', inset: 0, background: '#0b0d12' }}>
-      <Canvas flat camera={{ fov: 70, near: 0.02 }}>
-        <Suspense fallback={null}>
-          {/* 위에서 볼 때만 방을 함께 그려 화장실이 붙는 자리를 확인한다 */}
-          {view === 'top' && <Room />}
-          <Bathroom onPick={pick} />
-        </Suspense>
-        <OrbitControls
-          makeDefault
-          enablePan={false}
-          rotateSpeed={-0.35}
-          minDistance={0.05}
-          maxDistance={view === 'top' ? 9 : 1.4}
-        />
-        <Rig view={view} />
+      {/* flat: 구운 조명 색이 톤 매핑으로 바뀌지 않게 한다(본편과 같다) */}
+      <Canvas flat camera={{ fov: 70, near: 0.05 }}>
+        <color attach="background" args={['#b9c2c9']} />
+        <KeyboardControls map={keyboardMap}>
+          <Suspense fallback={null}>
+            <Physics>
+              <Room />
+              <RoomColliders />
+              <Bathroom />
+              <BathroomColliders />
+              {/* 변기에 앉으면 걷지 않고 둘러보기만 한다. 휴대폰을 보는 동안은 둘러보지 않는다 */}
+              <Player active={!state.fading && !state.seated} rest={null} looking={!phone} />
+              <BathroomTrip />
+              <Picker enabled={!state.seated} onAim={setAim} />
+            </Physics>
+          </Suspense>
+        </KeyboardControls>
       </Canvas>
 
-      <Monologue line={line} onDone={next} />
+      {/* 드나들 때 화면을 잠깐 어둡게 가린다 */}
+      <div style={{ ...curtain, opacity: state.fading ? 1 : 0 }} />
+
+      {phone && (
+        <div style={phoneLayer}>
+          <PhoneView />
+        </div>
+      )}
+
+      <Monologue line={line} onDone={next} place={phone ? 'top' : 'bottom'} />
+
+      {state.seated && !phone && (
+        <div style={seatBar}>
+          <button type="button" style={button} onClick={() => openView('phone')}>
+            <kbd style={key}>{PHONE_KEY.label}</kbd> 휴대폰 보기
+          </button>
+          <button type="button" style={button} onClick={() => state.sit(false)}>
+            <kbd style={key}>Esc</kbd> 일어나기
+          </button>
+        </div>
+      )}
+
+      {aim && !state.seated && (
+        <p style={prompt}>
+          <kbd style={key}>{PICK_KEY.label}</kbd> {labelOf(aim as BathroomPick, state)}
+        </p>
+      )}
 
       <div style={bar}>
-        {(Object.keys(VIEWS) as ViewName[]).map((v) => (
-          <button key={v} type="button" style={v === view ? on : button} onClick={() => setView(v)}>
-            {VIEWS[v].label}
-          </button>
-        ))}
-        <span style={{ width: 12 }} />
-        <button type="button" style={button} onClick={() => bath().flush()}>
+        <button type="button" style={button} onClick={() => state.goInside(!state.inside)}>
+          {state.inside ? '방으로 나가기' : '화장실 들어가기'}
+        </button>
+        <button type="button" style={state.light ? on : button} onClick={state.toggleLight}>
+          불 {state.light ? '끄기' : '켜기'}
+        </button>
+        <button type="button" style={button} onClick={state.flush}>
           변기 물 내리기
         </button>
-        <button type="button" style={shower ? on : button} onClick={() => bath().toggleShower()}>
-          샤워기 {shower ? '끄기' : '켜기'}
+        <button type="button" style={state.shower ? on : button} onClick={state.toggleShower}>
+          샤워기 {state.shower ? '끄기' : '켜기'}
         </button>
-        <button type="button" style={tap ? on : button} onClick={() => bath().toggleTap()}>
-          세면대 물 {tap ? '끄기' : '켜기'}
-        </button>
-        <button type="button" style={light ? on : button} onClick={() => bath().toggleLight()}>
-          불 {light ? '끄기' : '켜기'}
-        </button>
-        <button type="button" style={button} onClick={() => pick('mirror_fog')}>
-          거울 보기
+        <button type="button" style={state.tap ? on : button} onClick={state.toggleTap}>
+          세면대 물 {state.tap ? '끄기' : '켜기'}
         </button>
       </div>
-      <p style={hint}>변기·샤워기·세면대·거울을 눌러도 돼요 · 드래그로 둘러보기 · 휠로 앞뒤</p>
+      <p style={hint}>
+        W·S 걷기 · A·D 돌기 · 커서 쪽으로 둘러보기 · 가까이 가서 클릭이나 {PICK_KEY.label}로 누르기
+        · 화장실 문은 처음 선 자리의 왼쪽 벽
+      </p>
     </main>
   )
 }
 
-// shortcut: 테스트 페이지 전용 단추라 토큰 대신 숫자로 둔다
+// shortcut: 테스트 페이지 전용 화면이라 토큰 대신 숫자로 둔다
+const curtain: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  background: '#000',
+  pointerEvents: 'none',
+  transition: `opacity ${FADE_MS}ms ease`,
+}
 const bar: CSSProperties = {
   position: 'absolute',
   top: 16,
-  left: 16,
   right: 16,
   display: 'flex',
   flexWrap: 'wrap',
+  justifyContent: 'flex-end',
   gap: 8,
 }
 const button: CSSProperties = {
@@ -128,11 +195,42 @@ const button: CSSProperties = {
   cursor: 'pointer',
 }
 const on: CSSProperties = { ...button, background: '#e8eaf0', color: '#0b0d12' }
+const phoneLayer: CSSProperties = { position: 'absolute', inset: 0 }
+const seatBar: CSSProperties = {
+  position: 'absolute',
+  left: '50%',
+  bottom: 56,
+  transform: 'translateX(-50%)',
+  display: 'flex',
+  gap: 8,
+}
 const hint: CSSProperties = {
   position: 'absolute',
   left: 16,
   bottom: 16,
   margin: 0,
-  color: 'rgb(232 234 240 / 0.7)',
+  color: 'rgb(232 234 240 / 0.8)',
   font: '12px system-ui, sans-serif',
+  textShadow: '0 1px 2px rgb(0 0 0 / 0.6)',
+}
+const prompt: CSSProperties = {
+  position: 'absolute',
+  left: '50%',
+  bottom: 56,
+  transform: 'translateX(-50%)',
+  margin: 0,
+  padding: '6px 12px',
+  borderRadius: 8,
+  background: 'rgb(11 13 18 / 0.7)',
+  color: '#e8eaf0',
+  font: '14px system-ui, sans-serif',
+}
+const key: CSSProperties = {
+  display: 'inline-block',
+  minWidth: 20,
+  padding: '0 6px',
+  marginRight: 4,
+  border: '1px solid rgb(255 255 255 / 0.3)',
+  borderRadius: 4,
+  textAlign: 'center',
 }
