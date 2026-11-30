@@ -1,7 +1,7 @@
 import { KeyboardControls, PerformanceMonitor, StatsGl } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Physics } from '@react-three/rapier'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { EXAMINE } from '@/data/examine'
 import { CABLES, PLUG_IDS, plugObject, PROP_NAMES } from '@/data/plugs'
 import { mailAtDoor } from '@/engine/mail'
@@ -153,6 +153,12 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
   /** 현관에 우편물이 놓여 있는지 */
   const mailWaiting = mailAtDoor(story.messages, mailTaken) !== null
   useViewKeys()
+  /** 방을 다 불러왔는지. 다 불러와 캐릭터가 시작 자리에 선 뒤에 조작 안내를 띄운다 */
+  const [loaded, setLoaded] = useState(false)
+  const handleLoaded = useCallback(() => {
+    setLoaded(true)
+    onLoad?.()
+  }, [onLoad])
   /** 방을 둘러보는 중인지(걷거나, 앉거나, 누워서) */
   const looking = view === 'room' || view === 'seat' || view === 'bed'
   // 집은 휴대폰과 오지 않은 우편물은 고를 수 없다. 앉아 있을 때는 책상 위의 것만 고르고, 앉아 있는 의자와 침대는 고르지 않는다
@@ -240,7 +246,7 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
               />
               <RoomSounds />
               <WebcamWatch />
-              {onLoad && <Loaded onLoad={onLoad} />}
+              <Loaded onLoad={handleLoaded} />
             </Physics>
           </Suspense>
         </KeyboardControls>
@@ -251,6 +257,7 @@ export default function GameCanvas({ onLoad }: GameCanvasProps) {
         phoneKeyLabel={PHONE_KEY.label}
         pickKeyLabel={PICK_KEY.label}
         crouchKeyLabel={CROUCH_KEY.label}
+        loading={!loaded}
       />
       {view === 'cables' && (
         <Suspense fallback={null}>

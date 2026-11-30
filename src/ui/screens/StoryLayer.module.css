@@ -48,8 +48,7 @@
 }
 
 .leave kbd,
-.aim kbd,
-.hint kbd {
+.aim kbd {
   padding: 2px 6px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--game-ink) 14%, transparent);
@@ -92,26 +91,24 @@
   top: max(calc(var(--cursor-y) - 52px), 8px);
 }
 
-/* 조작 안내. 처음 걷거나 돌기 전까지만 화면 아래 가운데에 보인다 */
-.hint {
+/* 방을 다 불러오고 캐릭터가 시작 자리에 설 때까지 덮어 두는 검은 바탕. 다 서면 천천히 걷힌다.
+   걷히는 시간은 StoryLayer.tsx의 COVER_FADE_MS와 같아야 한다 */
+.cover {
   position: absolute;
-  bottom: 24px;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  inset: 0;
+  display: grid;
+  place-content: center;
   margin: 0;
-  padding: 8px 14px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--game-bg) 78%, transparent);
+  background: var(--game-bg);
   color: var(--game-ink);
-  font-size: 13px;
-  white-space: nowrap;
-  translate: -50% 0;
+  pointer-events: auto;
 }
 
-.hint span {
-  margin-left: 8px;
-  padding-left: 14px;
-  border-left: 1px solid color-mix(in srgb, var(--game-ink) 20%, transparent);
+.cover[data-gone] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 600ms ease-out,
+    visibility 0s 600ms;
 }

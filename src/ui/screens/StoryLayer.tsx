@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EXAMINE } from '@/data/examine'
 import { useGameStore, type View } from '@/stores/gameStore'
 import { useMonologueStore } from '@/stores/monologueStore'
@@ -17,6 +17,7 @@ import { hintOf } from '@/engine/hint'
 import { awaitedObjects } from '@/engine/roomObjects'
 import { goalOf, useStoryStore } from '@/stores/storyStore'
 import { ChoiceMenu } from './common/ChoiceMenu'
+import { ControlsGuide } from './common/ControlsGuide'
 import { DateCard } from './common/DateCard'
 import { DayBadge } from './common/DayBadge'
 import { DayRecapCard } from './common/DayRecapCard'
@@ -82,7 +83,12 @@ const TOUCH = window.matchMedia('(pointer: coarse)').matches
 /** 진행이 이만큼(ms) 없으면 힌트를 알림으로 보낸다 */
 const HINT_AFTER_MS = 40_000
 
-/** 걷거나 도는 키(조작 안내에 적힌 키와 방향키). 한 번 누르면 조작 안내를 치운다 */
+/** 방을 다 불러온 뒤 이만큼(ms) 더 검은 바탕으로 덮어 둔다. 그사이 캐릭터가 바닥에 내려서서 시점이 자리를 잡는다 */
+const ARRIVE_MS = 800
+/** 검은 바탕이 걷히는 데 걸리는 시간(ms). StoryLayer.module.css의 .cover transition과 같아야 한다. 다 걷히면 조작 안내를 띄운다 */
+const COVER_FADE_MS = 600
+
+/** 걷거나 도는 키(조작 안내에 적힌 키와 방향키). 조작 안내가 떠 있을 때 누르면 안내를 닫는다 */
 const MOVE_CODES = [
   'KeyW',
   'KeyA',
@@ -122,9 +128,16 @@ interface StoryLayerProps {
   pickKeyLabel?: string
   /** 쭈그려 앉는 키의 이름("C"). 바닥의 전선을 가리킬 때 알려 준다 */
   crouchKeyLabel?: string
+  /** 방을 아직 불러오는 중인지. 다 불러오고 캐릭터가 시작 자리에 선 뒤에 조작 안내를 띄운다 */
+  loading?: boolean
 }
 
-export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }: StoryLayerProps) {
+export function StoryLayer({
+  phoneKeyLabel,
+  pickKeyLabel,
+  crouchKeyLabel = 'C',
+  loading = false,
+}: StoryLayerProps) {
   const story = useStoryStore((s) => s.story)
   // 원격 초기화가 진행되는 동안(시작됐고, 멈추지도 다 지워지지도 않았다)에만 남은 시간을 띄운다
   const wipeEndsAt = useStoryStore((s) =>
@@ -139,13 +152,21 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }
   const goal = useStoryStore(goalOf)
   // 지금 기다리는 사건의 힌트. 진행이 한동안 없을 때 안내 알림으로 보낸다
   const hint = useStoryStore((s) => hintOf(s.story, s.script))
+  /**
+   * 조작 안내가 열려 있는지. 본편에 들어오면(새 게임이든 이어하기든) 열린 채로 시작해, 캐릭터가 시작 자리에 선 뒤에 보인다.
+   * 열려 있는 동안은 혼잣말과 안내 알림이 기다린다. 혼잣말이 끝나야 다음 장면이 오므로 이야기도 함께 기다린다(#174).
+   * 터치 기기에서는 키 안내가 쓸모없어 열지 않는다
+   */
+  const [guideOpen, setGuideOpen] = useState(!TOUCH)
   /** 어디까지 진행됐는지. 사건이 실행되거나 날이 바뀌면 달라진다 */
   const progress = `${story.day}:${story.fired.length}`
   const [stuckAt, setStuckAt] = useState<string | null>(null)
+  // 조작 안내가 열려 있는 동안은 막힌 것으로 치지 않는다. 닫힌 뒤부터 다시 잰다
   useEffect(() => {
+    if (guideOpen) return
     const id = setTimeout(() => setStuckAt(progress), HINT_AFTER_MS)
     return () => clearTimeout(id)
-  }, [progress])
+  }, [progress, guideOpen])
   const view = useGameStore((s) => s.view)
   // 선택지는 노트북 앞에 앉아 있을 때만 뜬다(대본의 진행 규칙). 다른 곳에 있으면 안내와 힌트가 노트북으로 부른다
   const choice = view === 'laptop' ? story.choice : null
@@ -212,16 +233,23 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }
     }
   }, [])
 
-  /** 플레이어가 한 번이라도 걷거나 돌았는지. 그 뒤에는 조작 안내를 보이지 않는다 */
-  const [moved, setMoved] = useState(false)
+  // 조작 안내가 열린 채로 다른 것을 보면 닫는다. 돌아와도 다시 열리지 않는다(그리는 중에 바로 고친다)
+  if (guideOpen && view !== 'room') setGuideOpen(false)
+  /**
+   * 본편에 들어온 뒤 방이 보이기까지의 차례. covered: 방을 불러오는 동안 검은 바탕이 덮고 있다 →
+   * revealing: 캐릭터가 시작 자리에 서서 검은 바탕이 걷히는 중 → arrived: 방이 다 보인다(이때 조작 안내가 뜬다)
+   */
+  const [stage, setStage] = useState<'covered' | 'revealing' | 'arrived'>('covered')
   useEffect(() => {
-    if (moved) return
-    const press = (e: KeyboardEvent) => {
-      if (MOVE_CODES.includes(e.code)) setMoved(true)
+    if (loading) return
+    const reveal = setTimeout(() => setStage('revealing'), ARRIVE_MS)
+    const arrive = setTimeout(() => setStage('arrived'), ARRIVE_MS + COVER_FADE_MS)
+    return () => {
+      clearTimeout(reveal)
+      clearTimeout(arrive)
     }
-    window.addEventListener('keydown', press)
-    return () => window.removeEventListener('keydown', press)
-  }, [moved])
+  }, [loading])
+  const arrived = stage === 'arrived'
 
   // 저장해 둔 진행을 이어서 시작했으면(시작 화면의 "이어하기") 그대로 두고, 아니면 1일차부터 연다
   useEffect(() => {
@@ -242,11 +270,37 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }
   const holdForRecap = between && recapClosed !== story.day
   const recap = holdForRecap ? dayRecapOf(story, days) : null
 
+  /** 조작 안내를 띄울 수 없는 때. 날짜 카드, 하루 정리, 엔딩이 화면을 덮고 있다 */
+  const guideBlocked = story.dateCard !== null || holdForRecap || Boolean(story.ending)
+  /** 조작 안내가 지금 보이는지. 열려 있어도 캐릭터가 서기 전이나 날짜 카드 같은 것이 덮고 있으면 기다린다 */
+  const guideShown = guideOpen && arrived && view === 'room' && !guideBlocked
+  const guideRef = useRef({ open: guideOpen, shown: guideShown, ready: arrived && !guideBlocked })
+  // 화면에 그리기 전에 맞춘다. 안내가 보이자마자 누른 Esc도 보이는 안내를 닫아야 한다
+  useLayoutEffect(() => {
+    guideRef.current = { open: guideOpen, shown: guideShown, ready: arrived && !guideBlocked }
+  })
+  // 조작 안내는 걷거나 돌 때와 Esc를 누를 때 닫히고, 방에서 Esc를 누르면 다시 열린다.
+  // 다른 것을 보다가 Esc로 닫은 그 순간에 안내가 열리지 않게, 보던 것이 닫히기 전에(capture) 듣는다
+  useEffect(() => {
+    if (TOUCH) return
+    const press = (e: KeyboardEvent) => {
+      if (e.repeat) return
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea')) return
+      const { open, shown, ready } = guideRef.current
+      if (e.code === 'Escape') {
+        if (shown) setGuideOpen(false)
+        else if (!open && ready && useGameStore.getState().view === 'room') setGuideOpen(true)
+      } else if (shown && MOVE_CODES.includes(e.code)) setGuideOpen(false)
+    }
+    window.addEventListener('keydown', press, true)
+    return () => window.removeEventListener('keydown', press, true)
+  }, [])
+
   // 하루를 여는 날짜 카드가 끝나기 전에는 왼쪽 위 날짜를 감춘다(카드의 날짜가 그 자리로 날아와 내려앉는다)
   const opening = story.dateCard !== null && story.fired.length === 0
 
   return (
-    <div ref={layer} className={styles.layer} data-talking={talking || undefined}>
+    <div ref={layer} className={styles.layer} data-talking={(talking && !guideOpen) || undefined}>
       {view === 'phone' && (
         <div className={styles.interactive}>
           <PhoneView />
@@ -263,14 +317,8 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }
           {aimLabel}
         </p>
       )}
-      {view === 'room' && !TOUCH && !moved && !story.choice && (
-        <p className={styles.hint}>
-          <kbd>W</kbd>
-          <kbd>S</kbd> 걷기
-          <kbd>A</kbd>
-          <kbd>D</kbd> 돌기
-          <span>마우스를 움직이면 그쪽을 봐요</span>
-        </p>
+      {guideShown && (
+        <ControlsGuide pickKeyLabel={pickKeyLabel} onClose={() => setGuideOpen(false)} />
       )}
       <div className={styles.hud}>
         {around && (
@@ -308,14 +356,24 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }
       {wipeEndsAt !== undefined && (
         <WipeCountdown endsAt={wipeEndsAt} durationMs={WIPE_SEC * 1000} />
       )}
-      {/* 진행이 한동안 없으면 안내 자리에 힌트가 새 알림으로 온다. 진행되면 다시 대본의 안내로 돌아간다 */}
-      <GuideBanner text={stuck && hint ? hint : shownGoal} />
-      <Monologue line={line} onDone={next} place={view === 'phone' ? 'top' : 'bottom'} />
+      {/* 진행이 한동안 없으면 안내 자리에 힌트가 새 알림으로 온다. 진행되면 다시 대본의 안내로 돌아간다.
+          조작 안내가 열려 있는 동안은 안내 알림과 혼잣말이 기다렸다가, 닫으면 그때 시작한다 */}
+      <GuideBanner text={guideOpen ? null : stuck && hint ? hint : shownGoal} />
+      <Monologue
+        line={guideOpen ? null : line}
+        onDone={next}
+        place={view === 'phone' ? 'top' : 'bottom'}
+      />
       {choice && (
         <div className={styles.interactive}>
           <ChoiceMenu prompt={choice.prompt} choices={choice.choices} onChoose={pick} />
         </div>
       )}
+      {/* 방을 다 불러오고 캐릭터가 설 때까지 방 위의 것을 모두 덮는다. 날짜 카드만 그 위에 뜬다.
+          날짜 카드가 떠 있는 동안은 글이 카드와 겹치지 않게 감춘다 */}
+      <p className={styles.cover} data-gone={stage !== 'covered' || undefined} role="status">
+        {stage === 'covered' && !story.dateCard && '불러오는 중…'}
+      </p>
       {story.dateCard && !holdForRecap && (
         <DateCard key={story.dateCard} text={story.dateCard} onDone={dateCardDone} />
       )}

@@ -1,0 +1,99 @@
+/* 조작 안내. 화면 전체를 옅게 가라앉히고 가운데에 카드를 띄운다.
+   shortcut: 게임 화면용 간격·글자 크기 토큰이 아직 없어 크기와 여백만 숫자로 둔다(StoryLayer와 같다) */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--game-bg) 40%, transparent);
+  pointer-events: auto;
+  animation: fade-in 240ms ease-out both;
+}
+
+.card {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: min(100%, 500px);
+  padding: 28px 32px 24px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 10%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--game-bg) 88%, transparent);
+  color: var(--game-ink);
+  font-family: var(--font-ui);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  color: color-mix(in srgb, var(--game-ink) 80%, transparent);
+  font-size: 14px;
+  line-height: 1.6;
+  list-style: none;
+}
+
+.list kbd,
+.close kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 28%, transparent);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.foot {
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 48%, transparent);
+  font-size: 12px;
+}
+
+.close {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 16%, transparent);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--game-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: color-mix(in srgb, var(--game-ink) 8%, transparent);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--game-ink);
+  outline-offset: 2px;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop {
+    animation: none;
+  }
+}
