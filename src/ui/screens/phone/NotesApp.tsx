@@ -62,35 +62,38 @@ export function NotesApp({ time, cards, sentences, status, onSubmit, onHome }: P
             검색
           </div>
           <p className={styles.section}>오늘</p>
+          {/* 메모는 내용이 생긴 뒤에 보인다. 이야기보다 게임 장치가 먼저 보이지 않게 한다(#221) */}
           <ul className={styles.list}>
-            <li>
-              <button type="button" className={styles.row} onClick={() => setPage('sentences')}>
-                <span className={styles.rowTitle}>맞춰 볼 문장</span>
-                <span className={styles.rowMeta}>
-                  <span>{time}</span>
-                  <span className={styles.preview}>
-                    {sentences.length === 0
-                      ? '아직 없음'
-                      : `${solvedCount} / ${sentences.length} 맞춤`}
+            {sentences.length > 0 && (
+              <li>
+                <button type="button" className={styles.row} onClick={() => setPage('sentences')}>
+                  <span className={styles.rowTitle}>맞춰 볼 문장</span>
+                  <span className={styles.rowMeta}>
+                    <span>{time}</span>
+                    <span className={styles.preview}>
+                      {`${solvedCount} / ${sentences.length} 맞춤`}
+                    </span>
                   </span>
-                </span>
-              </button>
-            </li>
-            <li>
-              <button type="button" className={styles.row} onClick={() => setPage('evidence')}>
-                <span className={styles.rowTitle}>모은 증거</span>
-                <span className={styles.rowMeta}>
-                  <span>{time}</span>
-                  <span className={styles.preview}>
-                    {cards.length === 0 ? '아직 없음' : cards.map((c) => c.title).join(', ')}
+                </button>
+              </li>
+            )}
+            {cards.length > 0 && (
+              <li>
+                <button type="button" className={styles.row} onClick={() => setPage('evidence')}>
+                  <span className={styles.rowTitle}>모은 증거</span>
+                  <span className={styles.rowMeta}>
+                    <span>{time}</span>
+                    <span className={styles.preview}>{cards.map((c) => c.title).join(', ')}</span>
                   </span>
-                </span>
-              </button>
-            </li>
+                </button>
+              </li>
+            )}
           </ul>
           <footer className={styles.toolbar}>
             <span />
-            <span className={styles.count}>메모 2개</span>
+            <span className={styles.count}>
+              메모 {Number(sentences.length > 0) + Number(cards.length > 0)}개
+            </span>
             <ComposeIcon />
           </footer>
         </div>
