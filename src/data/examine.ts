@@ -34,6 +34,11 @@ export const EXAMINE: ExamineTable = {
       5: ['입맛이 없다.'],
     },
   },
+  // 화장실 거울(bathroom.glb). 김이 서려 살펴보기만 한다
+  mirror_fog: {
+    name: '거울',
+    lines: ['김이 서려서 아무것도 안 보인다.'],
+  },
   window: {
     name: '창문',
     lines: ['창문. 맞은편 건물의 벽이 보인다.', '볕은 오후에 한 시간쯤 든다.'],

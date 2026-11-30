@@ -5,8 +5,8 @@ import { SUSPICION } from '@/data/rules'
 /** 지금 보여줄 화면. 게임은 URL 라우팅 대신 이 상태로 화면을 전환한다. */
 export type Screen = 'title' | 'world'
 
-/** 방 안에서 무엇을 보고 있는지. room: 방을 걸어 다님, seat: 의자에 앉아 둘러봄, laptop: 의자에 앉아 노트북을 봄, phone: 휴대폰을 손에 쥠, bed: 침대에 누움, mail: 현관의 우편물을 집어 듦, cables: 멀티탭 앞에 쭈그려 앉아 전선을 정리함(미니게임) */
-export type View = 'room' | 'seat' | 'laptop' | 'phone' | 'bed' | 'mail' | 'cables'
+/** 방 안에서 무엇을 보고 있는지. room: 방을 걸어 다님, seat: 의자에 앉아 둘러봄, laptop: 의자에 앉아 노트북을 봄, phone: 휴대폰을 손에 쥠, bed: 침대에 누움, mail: 현관의 우편물을 집어 듦, cables: 멀티탭 앞에 쭈그려 앉아 전선을 정리함(미니게임), mosquito: 밤에 창문을 열었다가 들어온 모기를 잡음(미니게임) */
+export type View = 'room' | 'seat' | 'laptop' | 'phone' | 'bed' | 'mail' | 'cables' | 'mosquito'
 
 /**
  * 노트북에 떠 있는 화면(src/ui/screens/laptop). off: 열린 창이 없는 바탕화면.

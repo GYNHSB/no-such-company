@@ -7,6 +7,16 @@
   pointer-events: none;
 }
 
+/* 화장실을 드나들 때 화면을 가리는 어둠. 시간은 bathroomStore의 FADE_MS를 style로 준다 */
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: var(--game-bg);
+  pointer-events: none;
+  transition-property: opacity;
+  transition-timing-function: ease;
+}
+
 .interactive {
   position: absolute;
   inset: 0;
