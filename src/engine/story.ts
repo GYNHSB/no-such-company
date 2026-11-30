@@ -1,5 +1,6 @@
 import { BLANK_MAX_WRONG_IN_A_ROW, SUSPICION } from '@/data/rules'
 import type {
+  BlankSentence,
   Choice,
   Condition,
   DayNumber,
@@ -57,6 +58,11 @@ export interface StoryState {
   maxSuspicion: number
   /** 게임이 끝났으면 그 엔딩. 끝난 뒤에는 어떤 사건도 일어나지 않는다 */
   ending: EndingId | null
+}
+
+/** 빈칸 문장이 메모장에 보이는지. 그날이 됐고 정답 증거를 모두 얻은 뒤에야 보인다(답 없이 먼저 보이면 틀려서 잠기기 쉽다) */
+export function sentenceOpen(state: StoryState, sentence: BlankSentence): boolean {
+  return sentence.day <= state.day && sentence.answers.every((id) => state.evidence.includes(id))
 }
 
 /** 빈칸 문장 하나의 판정 결과. solved: 맞음, wrong: 틀림, locked: 연달아 틀려 오늘은 더 못 맞춤. 없으면 아직 맞춰 보지 않았다 */

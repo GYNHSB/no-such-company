@@ -20,6 +20,7 @@ import {
   newStory,
   pendingLater,
   runLater,
+  sentenceOpen,
   sentenceResult,
   signal,
   startDay,
@@ -75,12 +76,12 @@ export function nextDayOf(state: Pick<StoryStore, 'days' | 'script'>): DayScript
 }
 
 /**
- * 그날까지 열린 빈칸 문장 가운데 오늘 더 맞춰 볼 수 있는 것이 남았는지.
+ * 메모장에 보이는 빈칸 문장 가운데 오늘 더 맞춰 볼 수 있는 것이 남았는지.
  * 맞춘 문장과, 연달아 틀려 오늘은 잠긴 문장은 남은 것으로 치지 않는다
  */
 function sentencesLeft({ script, story }: Pick<StoryStore, 'script' | 'story'>): boolean {
   return script.sentences.some((sentence) => {
-    if (sentence.day > story.day) return false
+    if (!sentenceOpen(story, sentence)) return false
     const result = sentenceResult(story, sentence.id)
     return result !== 'solved' && result !== 'locked'
   })

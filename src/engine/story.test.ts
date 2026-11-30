@@ -9,6 +9,7 @@ import {
   newStory,
   pendingLater,
   runLater,
+  sentenceOpen,
   sentenceResult,
   signal,
   startDay,
@@ -202,6 +203,13 @@ describe('빈칸 문장 판정', () => {
     ],
   }
   const holding = { ...newStory(4), evidence: ['my_sns', 'blabla_posts'] }
+
+  it('문장은 그날이 되고 정답 증거를 모두 얻어야 메모장에 보인다', () => {
+    const [today, tomorrow] = script.sentences
+    expect(sentenceOpen(newStory(4), today)).toBe(false)
+    expect(sentenceOpen(holding, today)).toBe(true)
+    expect(sentenceOpen(holding, tomorrow)).toBe(false)
+  })
 
   it('정답 카드를 놓으면 맞춘 문장이 되고 sentenceSolved 사건이 일어난다', () => {
     const { state } = submitSentence(holding, script, 's_sns', ['my_sns'])

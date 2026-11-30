@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { phoneSignalsOf, type PhoneEvent } from '@/engine/phoneSignal'
 import { unlockedIn } from '@/engine/phoneUnlock'
-import { sentenceResult } from '@/engine/story'
+import { sentenceOpen, sentenceResult } from '@/engine/story'
 import { useGameStore } from '@/stores/gameStore'
 import { dateOfDay, usePhoneStore } from '@/stores/phoneStore'
 import { useStoryStore } from '@/stores/storyStore'
@@ -49,8 +49,8 @@ export function PhoneView() {
     if (usePhoneStore.getState().calls.length === 0) seedCalls(dateOfDay(weekOne, info), info.day)
   }, [weekOne, info])
 
-  /** 오늘까지 열린 빈칸 문장 */
-  const sentences = script.sentences.filter((sentence) => sentence.day <= story.day)
+  /** 메모장에 보이는 빈칸 문장 */
+  const sentences = script.sentences.filter((sentence) => sentenceOpen(story, sentence))
   const notify = (event: PhoneEvent) => {
     for (const objectId of phoneSignalsOf(event)) send({ type: 'interact', objectId })
   }
