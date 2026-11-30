@@ -128,7 +128,12 @@ function toDay5(picks: Picks, solve = true): Run {
       laptopSignal.search('세움파트너스'),
     )
   if (solve) run.solve('s2_line', 'line_opened_mail')
-  run.day(3).press('interact_laptop').pick(picks.answer).pick(picks.sign)
+  run
+    .day(3)
+    .press('interact_laptop')
+    .pick(picks.answer)
+    .press(laptopSignal.task('m_d3_work'))
+    .pick(picks.sign)
   run.press(phoneSignal.seeAccount('opened-1'))
   run.day(4).press('interact_laptop').pick(picks.voice)
   run.press(

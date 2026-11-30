@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { laptopSignal } from '@/engine/laptopSignal'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { choose, newStory, runLater, signal, startDay, type Step } from '@/engine/story'
 import { SUSPICION } from '../rules'
@@ -32,6 +33,12 @@ describe('3일차', () => {
     expect(step.state.fired).not.toContain('d3_resolve')
 
     step = pick(step, 'd3_answer_nothing')
+    // 업무 자료를 눌러 보기 전에는 자료에 대한 혼잣말도 증거도 나오지 않는다
+    expect(step.state.goal).toBe(
+      '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.',
+    )
+    expect(step.state.evidence).not.toContain('my_name_in_notice')
+    step = press(step, laptopSignal.task('m_d3_work'))
     expect(step.state.evidence).toContain('my_name_in_notice')
     expect(step.state.choice?.prompt).toBe('전자 서명을 등록할까')
 
@@ -53,6 +60,7 @@ describe('3일차', () => {
 
   it('전자 서명 요청에 응하면 넘김 기록이 남는다', () => {
     let step = pick(press(start(), 'interact_laptop'), 'd3_answer_work')
+    step = press(step, laptopSignal.task('m_d3_work'))
     step = pick(step, 'd3_sign_yes')
     expect(step.state.flags[GIVEN.signature]).toBe(true)
     expect(gaveAll(step.state.flags)).toBe(false)
@@ -60,6 +68,7 @@ describe('3일차', () => {
 
   it('가장 의심스러운 답을 고르면 경계심이 크게 오른다', () => {
     let step = pick(press(start(), 'interact_laptop'), 'd3_answer_ask')
+    step = press(step, laptopSignal.task('m_d3_work'))
     step = pick(step, 'd3_sign_ask')
     expect(step.state.suspicion).toBe(
       SUSPICION.start +

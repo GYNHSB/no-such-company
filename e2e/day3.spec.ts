@@ -80,6 +80,9 @@ test('3일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
 
   // 장면 2~3: 결심, 업무 자리가 지나가고 전자 서명 요청이 온다
   await guide(page, '이제부터 조사는 휴대폰으로, 웹캠이 보지 않는 곳에서 하세요.')
+  // 업무 자료를 눌러 봐야 자료에 대한 혼잣말이 나오고 서명 요청으로 넘어간다(#238)
+  await guide(page, '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.')
+  await press(page.locator('#btn_work_task_m_d3_work_1'))
   await page.getByRole('button', { name: /급한 업무부터/ }).click({ timeout: 60_000 })
 
   // 장면 4: 휴대폰으로 확인

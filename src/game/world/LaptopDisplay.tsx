@@ -228,6 +228,7 @@ function AppWindow({ screen }: { screen: AppScreen }) {
           contractSigned={story.flags.signedContract === true}
           videoSent={story.flags.sentFaceVideo === true}
           onPress={press}
+          onTask={(id) => press(laptopSignal.task(id))}
         />
       )
     case 'inauguration':
