@@ -24,6 +24,8 @@ interface Props {
   backdrop?: 'solid' | 'blur'
   /** 손 이미지를 아래로 내리는 정도(이미지 높이에 대한 비율, 0~1). 이미지 아래쪽의 잘린 소매를 화면 밖으로 내보낸다 */
   sink?: number
+  /** 손 이미지를 창 높이에 맞춘 크기보다 몇 배 크게 그릴지. 창 폭을 넘지는 않는다 */
+  zoom?: number
   /**
    * 뒤 배경을 클릭했을 때. 휴대폰을 내려놓는 데 쓴다.
    * 손이나 휴대폰 테두리를 누른 것과, 화면 안에서 누르기 시작해 밖에서 뗀 것(끌기)은 알리지 않는다.
@@ -79,6 +81,7 @@ export function PhoneCloseup({
   shaking,
   backdrop = 'solid',
   sink = 0,
+  zoom = 1,
   onOutside,
   children,
 }: Props) {
@@ -134,6 +137,7 @@ export function PhoneCloseup({
         style={{
           aspectRatio: `${width} / ${height}`,
           ['--ar' as string]: width / height,
+          ['--zoom' as string]: zoom,
           // 숨 쉬는 움직임(transform)과 겹치지 않게 translate로 내린다
           translate: `0 ${sink * 100}%`,
         }}
