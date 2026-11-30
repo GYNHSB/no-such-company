@@ -203,6 +203,12 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }
   }
   const next = useMonologueStore((s) => s.next)
   const playerName = useGameStore((s) => s.playerName)
+  // 선택지는 모두 팀장이 메신저로 보낸 말에 답하는 것이라, 방금 받은 메신저 메시지를 질문창으로 함께 띄운다
+  const asked = choice ? story.messages.findLast((m) => m.channel === 'messenger') : undefined
+  const choiceQuote = asked && {
+    from: asked.from,
+    text: asked.body.replaceAll('{name}', playerName),
+  }
   const info = useStoryStore((s) => s.script.info)
   const days = useStoryStore((s) => s.days)
   // 고를 수 있는 물건의 안내는 커서 옆에 띄운다. 커서가 움직일 때마다 다시 그리지 않도록 자리만 CSS 변수로 넘긴다.
@@ -335,7 +341,12 @@ export function StoryLayer({ phoneKeyLabel, pickKeyLabel, crouchKeyLabel = 'C' }
       <Monologue line={line} onDone={next} place={view === 'phone' ? 'top' : 'bottom'} />
       {choice && (
         <div className={styles.interactive}>
-          <ChoiceMenu prompt={choice.prompt} choices={choice.choices} onChoose={pick} />
+          <ChoiceMenu
+            prompt={choice.prompt}
+            choices={choice.choices}
+            onChoose={pick}
+            quote={choiceQuote}
+          />
         </div>
       )}
       {story.dateCard && !holdForRecap && (

@@ -22,6 +22,7 @@ const fromLead = (id: string, time: string, body: string): Message => ({
 const E = {
   wake: 'd3_wake',
   remark: 'd3_remark',
+  remarkRead: 'd3_remark_read',
   resolve: 'd3_resolve',
   work: 'd3_work',
   workDone: 'd3_work_done',
@@ -82,6 +83,19 @@ export const day3: DayScript = {
             "{name} 씨, 어젯밤에 '세움파트너스' 검색하셨던데, 무슨 일 있어요?",
           ),
         },
+        { type: 'goal', text: '팀장에게서 메시지가 왔습니다. 메신저에서 확인하세요.' },
+      ],
+    },
+    {
+      // 팀장 DM을 눌러 메시지를 읽은 뒤에 혼잣말과 답하기 선택지가 나온다(#237)
+      id: E.remarkRead,
+      trigger: {
+        type: 'interact',
+        objectId: laptopSignal.workItem('dm_kim'),
+        after: E.remark,
+      },
+      hint: "노트북 메신저 왼쪽 목록에서 '김아영 팀장'을 눌러 메시지를 읽어 보세요.",
+      effects: [
         { type: 'evidence', cardId: 'leader_remark' },
         { type: 'evidence', cardId: 'webcam_light' },
         {
@@ -146,7 +160,7 @@ export const day3: DayScript = {
     // 장면 2. 결심
     {
       id: E.resolve,
-      trigger: { type: 'interact', objectId: ANSWER.map(choiceSignal), after: E.remark },
+      trigger: { type: 'interact', objectId: ANSWER.map(choiceSignal), after: E.remarkRead },
       hint: '노트북 앞에 앉아 선택지 가운데 하나를 골라 팀장에게 답해 보세요.',
       effects: [
         {

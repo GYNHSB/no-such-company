@@ -74,8 +74,10 @@ test('3일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await sleepToNextDay(page)
   await guide(page, '출근 시간입니다. 노트북을 켜세요.')
 
-  // 장면 1: 팀장의 한마디와 답
+  // 장면 1: 팀장의 한마디와 답. 팀장 DM을 눌러 읽어야 답하기가 나온다(#237)
   await look(page, 'laptop')
+  await guide(page, '팀장에게서 메시지가 왔습니다. 메신저에서 확인하세요.')
+  await press(page.locator('#btn_work_open_dm_kim'))
   await page.getByRole('button', { name: /아무것도 아니에요/ }).click()
 
   // 장면 2~3: 결심, 업무 자리가 지나가고 전자 서명 요청이 온다

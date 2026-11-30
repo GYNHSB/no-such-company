@@ -5,8 +5,10 @@
   position: absolute;
   inset: 0;
   display: grid;
-  align-items: end;
+  align-content: end;
   justify-items: center;
+  /* 질문창과 선택지 사이 */
+  row-gap: 12px;
   /* 혼잣말 칸(아래에서 96px)과 같은 사건에서 함께 뜰 수 있어서 그 위에 둔다 */
   padding: 0 24px 176px;
   background: color-mix(in srgb, var(--game-bg) 40%, transparent);
@@ -95,6 +97,32 @@
   color: color-mix(in srgb, var(--game-ink) 72%, transparent);
   font: inherit;
   font-size: 12px;
+}
+
+/* 무엇에 대한 답인지 보여 주는 질문창. 선택지와 같은 폭, 같은 어두운 바탕에 말한 사람과 말을 둔다 */
+.quote {
+  box-sizing: border-box;
+  width: min(640px, 100%);
+  padding: 14px 20px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 10%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--game-bg) 88%, transparent);
+  color: var(--game-ink);
+  font-family: var(--font-ui);
+  word-break: keep-all;
+  animation: rise 280ms ease-out both;
+}
+
+.from {
+  margin: 0 0 6px;
+  color: color-mix(in srgb, var(--game-ink) 56%, transparent);
+  font-size: 13px;
+}
+
+.said {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 @keyframes fade {
