@@ -6,18 +6,23 @@ interface Props {
   endsAt: number
   /** 처음부터 끝까지 걸리는 시간(ms) */
   durationMs: number
+  /**
+   * 게임이 멈춰 있는지(설정 창, #218). 멈춘 동안은 남은 시간을 그대로 두고, 다시 움직이면 뒤로 밀린 endsAt으로 다시 센다
+   */
+  paused?: boolean
 }
 
 /**
  * 원격 초기화가 진행되는 동안 화면 위 가운데에 늘 떠 있는 남은 시간. 방을 걷든 휴대폰을 보든 보인다.
  * 시간은 엔진의 타이머와 같은 시각으로 세고, 끝났는지는 엔진이 정한다(여기서는 보여 주기만 한다)
  */
-export function WipeCountdown({ endsAt, durationMs }: Props) {
+export function WipeCountdown({ endsAt, durationMs, paused = false }: Props) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
+    if (paused) return
     const timer = setInterval(() => setNow(Date.now()), 100)
     return () => clearInterval(timer)
-  }, [])
+  }, [paused])
 
   const left = Math.max(0, endsAt - now)
   return (

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSettingsStore } from '@/stores/settingsStore'
 import styles from './VideoPlayer.module.css'
 
 /** 임시 화면의 사람이 눈을 깜빡이는 간격(초). 대본: "하나, 둘, 셋, 넷, 다섯. 깜빡." */
@@ -48,6 +49,8 @@ export function VideoPlayer({
   const [failed, setFailed] = useState(false)
   const src = failed ? undefined : given
   const video = useRef<HTMLVideoElement>(null)
+  // 설정 창에서 소리를 끄면 영상 소리도 끈다(#218)
+  const muted = useSettingsStore((s) => s.muted)
   const [playing, setPlaying] = useState(false)
   const [sec, setSec] = useState(0)
   const [length, setLength] = useState(duration)
@@ -120,6 +123,7 @@ export function VideoPlayer({
               className={styles.video}
               src={src}
               playsInline
+              muted={muted}
               onLoadedMetadata={(e) => setLength(e.currentTarget.duration)}
               onTimeUpdate={(e) => moveTo(e.currentTarget.currentTime)}
               onPause={() => setPlaying(false)}

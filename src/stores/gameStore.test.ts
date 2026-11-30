@@ -37,6 +37,27 @@ describe('gameStore', () => {
     expect(useGameStore.getState()).toMatchObject({ view: 'room', lying: false })
   })
 
+  it('노트북을 보다가 꺼낸 휴대폰을 내려놓으면 노트북으로 돌아오고, 노트북을 닫으면 앉은 자리로 간다', () => {
+    useGameStore.setState({ seated: false, lying: false, phoneFromLaptop: false })
+    useGameStore.getState().openView('seat')
+    useGameStore.getState().openView('laptop')
+    useGameStore.getState().openView('phone')
+    expect(useGameStore.getState()).toMatchObject({ view: 'phone', phoneFromLaptop: true })
+    useGameStore.getState().closeView()
+    expect(useGameStore.getState()).toMatchObject({ view: 'laptop', phoneFromLaptop: false })
+    useGameStore.getState().closeView()
+    expect(useGameStore.getState()).toMatchObject({ view: 'seat', seated: true })
+  })
+
+  it('방에서 꺼낸 휴대폰은 내려놓아도 노트북으로 가지 않는다', () => {
+    useGameStore.setState({ seated: false, lying: false, phoneFromLaptop: false })
+    useGameStore.getState().openView('laptop')
+    useGameStore.getState().closeView()
+    useGameStore.getState().openView('phone')
+    useGameStore.getState().closeView()
+    expect(useGameStore.getState()).toMatchObject({ view: 'room', phoneFromLaptop: false })
+  })
+
   it('우편물을 집어 들어도 방으로 돌아오고, 펼쳐 본 우편물은 한 번만 적힌다', () => {
     useGameStore.setState({ mailTaken: [] })
     useGameStore.getState().openView('mail')

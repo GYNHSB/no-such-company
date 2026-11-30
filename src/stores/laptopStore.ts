@@ -50,11 +50,23 @@ export function navigateTab({ tabs }: Tabs, site: BrowserSite): Tabs {
 }
 
 interface LaptopState extends Tabs {
+  /**
+   * 1일차에 입사 서류를 보낼 때 함께 쓴 메시지(#233). 메신저가 보낸 서류 위에 보여 준다.
+   * shortcut: 저장하지 않아서 이어하기를 하면 사라지고 서류만 보인다. 날이 바뀌어도 남아야 하면 saveGame에 넣는다
+   */
+  docsNote: string
+  setDocsNote: (note: string) => void
   /** 탭을 앞으로 가져온다. 없으면 연다 */
   open: (tab: BrowserTab) => void
   close: (tab: BrowserTab) => void
   /** 새 탭의 즐겨찾기로 사이트를 연다 */
   navigate: (site: BrowserSite) => void
+  /**
+   * 받은편지함에서 열어 본 메일의 id. 오늘 온 메일 가운데 여기 없는 것이 안 읽은 메일이다(#224).
+   * shortcut: 저장하지 않아서 1일차 도중에 이어하면 열어 본 메일도 다시 안 읽음으로 보인다. 날이 지나면 모두 읽은 메일로 보여서 1일차에만 해당한다
+   */
+  readMails: string[]
+  readMail: (id: string) => void
   /** 새 게임을 시작할 때 부른다. 열린 탭을 모두 닫는다 */
   reset: () => void
 }
@@ -66,10 +78,17 @@ interface LaptopState extends Tabs {
 export const useLaptopStore = create<LaptopState>()((set) => ({
   tabs: [],
   active: null,
+  docsNote: '',
+  setDocsNote: (docsNote) => set({ docsNote }),
   open: (tab) => set((state) => openTab(state, tab)),
   close: (tab) => set((state) => closeTab(state, tab)),
   navigate: (site) => set((state) => navigateTab(state, site)),
-  reset: () => set({ tabs: [], active: null }),
+  readMails: [],
+  readMail: (id) =>
+    set((state) =>
+      state.readMails.includes(id) ? state : { readMails: [...state.readMails, id] },
+    ),
+  reset: () => set({ docsNote: '', tabs: [], active: null, readMails: [] }),
 }))
 
 /**

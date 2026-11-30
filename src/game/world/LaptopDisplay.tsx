@@ -94,6 +94,7 @@ function Screen({ screen }: { screen: LaptopScreen }) {
 function BrowserWindow() {
   const tabs = useLaptopStore((s) => s.tabs)
   const active = useLaptopStore((s) => s.active)
+  const readMails = useLaptopStore((s) => s.readMails)
   const name = useGameStore((s) => s.playerName)
   const story = useStoryStore((s) => s.story)
   const send = useStoryStore((s) => s.send)
@@ -138,9 +139,18 @@ function BrowserWindow() {
         return (
           <WebMail
             // 새 메일이 위로. 불합격 메일 53통과 그 사이의 광고 메일은 처음부터 있다
-            mails={[...DAY1_MAILS.filter((m) => got.has(m.id)).reverse(), ...OLD_MAILS]}
+            // 오늘 온 메일 가운데 열어 보지 않은 것은 안 읽음으로 보인다(#224). 쌓여 있던 메일은 모두 읽은 메일이다
+            mails={[
+              ...DAY1_MAILS.filter((m) => got.has(m.id))
+                .reverse()
+                .map((m) => ({ ...m, unread: story.day === 1 && !readMails.includes(m.id) })),
+              ...OLD_MAILS,
+            ]}
             playerName={name}
-            onOpen={(id) => press(laptopSignal.mail(id))}
+            onOpen={(id) => {
+              useLaptopStore.getState().readMail(id)
+              press(laptopSignal.mail(id))
+            }}
             onAction={press}
             onClose={() => close('mail')}
           />

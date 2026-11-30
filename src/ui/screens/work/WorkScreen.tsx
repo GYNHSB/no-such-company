@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { DayInfo, Message } from '@/data/types'
 import { laptopSignal } from '@/engine/laptopSignal'
+import { useLaptopStore } from '@/stores/laptopStore'
 import { CHANNELS } from './channelScript'
 import { ONBOARDING_FILES, ONBOARDING_FOLDER } from './onboardingFiles'
 import { PROOFREAD_LABEL, PROOFREADS, fixTypo } from './proofread'
@@ -86,12 +87,22 @@ export function WorkScreen({
   const [proofreadDone, setProofreadDone] = useState<string[]>([])
   const [proofreading, setProofreading] = useState<{ id: string; sentence: string } | null>(null)
 
+  /** 입사 서류와 함께 쓴 메시지(#233) */
+  const docsNote = useLaptopStore((s) => s.docsNote)
   const lastId = messages.at(-1)?.id
   const shown = messages.flatMap((m) => {
     const body = proofreadDone.includes(m.id) ? fixTypo(m.body, PROOFREADS[m.id]) : m.body
     const after =
       m.id === 'm_docs' && docsSent
-        ? [DOCS_SENT]
+        ? [
+            docsNote
+              ? {
+                  ...DOCS_SENT,
+                  body: `${docsNote}
+${DOCS_SENT.body}`,
+                }
+              : DOCS_SENT,
+          ]
         : m.id === 'm_contract' && contractSigned
           ? [CONTRACT_SENT]
           : m.id === 'm_face' && videoSent
@@ -120,7 +131,10 @@ export function WorkScreen({
       folder={ONBOARDING_FOLDER}
       required={ONBOARDING_FILES.map((f) => f.id)}
       placeholder="김아영 팀장에게 메시지 보내기"
-      onSend={() => onPress('btn_work_send')}
+      onSend={(_, text) => {
+        useLaptopStore.getState().setDocsNote(text)
+        onPress('btn_work_send')
+      }}
     />
   ) : undefined
 

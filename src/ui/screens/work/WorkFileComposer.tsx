@@ -24,7 +24,8 @@ interface Props {
   required?: readonly string[]
   placeholder?: string
   /** 보내기(`btn_work_send`)를 눌렀을 때. 첨부한 파일 id를 넘긴다 */
-  onSend?: (fileIds: string[]) => void
+  /** 보내기를 눌렀을 때. 첨부한 파일 id와 함께 쓴 메시지(없으면 빈 글)를 넘긴다 */
+  onSend?: (fileIds: string[], text: string) => void
 }
 
 // 끌어다 놓을 때 게임 속 파일임을 알리는 표시. 이 표시가 없는 것(플레이어의 진짜 파일)은 받지 않는다
@@ -38,6 +39,8 @@ export function WorkFileComposer({ files, folder, required, placeholder, onSend 
   const [selected, setSelected] = useState<string[]>([])
   const [attached, setAttached] = useState<string[]>([])
   const [dragOver, setDragOver] = useState(false)
+  /** 파일과 함께 보낼 메시지(#233) */
+  const [text, setText] = useState('')
 
   const attach = (ids: readonly string[]) => {
     setAttached((cur) => [...cur, ...ids.filter((id) => !cur.includes(id))])
@@ -188,9 +191,19 @@ export function WorkFileComposer({ files, folder, required, placeholder, onSend 
             ))}
         </ul>
       )}
-      <p className={styles.placeholder}>
-        {dragOver ? '여기에 놓으면 첨부돼요' : (placeholder ?? '메시지 보내기')}
-      </p>
+      {dragOver ? (
+        <p className={styles.placeholder}>여기에 놓으면 첨부돼요</p>
+      ) : (
+        <textarea
+          id="input_work_message"
+          className={styles.text}
+          rows={2}
+          value={text}
+          placeholder={placeholder ?? '메시지 보내기'}
+          aria-label="함께 보낼 메시지"
+          onChange={(e) => setText(e.target.value)}
+        />
+      )}
       <div className={styles.toolbar}>
         <button
           type="button"
@@ -209,8 +222,9 @@ export function WorkFileComposer({ files, folder, required, placeholder, onSend 
           id="btn_work_send"
           disabled={!canSend}
           onClick={() => {
-            onSend?.(attached)
+            onSend?.(attached, text.trim())
             setAttached([])
+            setText('')
             closeFinder()
           }}
         >

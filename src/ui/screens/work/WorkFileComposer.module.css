@@ -48,6 +48,24 @@
   font-size: var(--work-text-meta);
 }
 
+/* 파일과 함께 보낼 메시지 칸 */
+.text {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--work-ink);
+  font: inherit;
+  font-size: var(--work-text-body);
+  resize: none;
+  outline: none;
+}
+.text::placeholder {
+  color: var(--work-muted);
+}
+
 .placeholder {
   margin: 0;
   font-size: var(--work-text-body);

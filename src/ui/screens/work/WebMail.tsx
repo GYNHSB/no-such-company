@@ -95,6 +95,18 @@ export function WebMail({ mails, playerName, onOpen, onAction, onClose }: Props)
                 </button>
               </div>
               <div className={styles.reader}>
+                {/* 메일을 열어 둔 동안 새 메일이 오면 알아챌 수 있게 본문 위에 띄운다(#224) */}
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    id="btn_mail_new"
+                    className={styles.newMail}
+                    onClick={() => go(INBOX)}
+                  >
+                    <span className={styles.dot} aria-hidden="true" />
+                    읽지 않은 메일 {unreadCount}통이 있습니다 · 받은편지함 보기
+                  </button>
+                )}
                 <h2 className={styles.subject}>{fill(open.subject)}</h2>
                 <div className={styles.sender}>
                   <span className={styles.avatar} aria-hidden="true">
@@ -144,7 +156,10 @@ export function WebMail({ mails, playerName, onOpen, onAction, onClose }: Props)
                       <span className={styles.star}>
                         <Icon name="star" />
                       </span>
-                      <span className={styles.from}>{mail.from}</span>
+                      <span className={styles.from}>
+                        {mail.unread && <span className={styles.dot} aria-hidden="true" />}
+                        {mail.from}
+                      </span>
                       <span className={styles.summary}>
                         {fill(mail.subject)}
                         <span className={styles.snippet}> - {fill(mail.body)}</span>

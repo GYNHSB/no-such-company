@@ -1,0 +1,53 @@
+/* 설정 창. 바탕과 카드, 제목, 키 목록, 단추 모양은 조작 안내(ControlsGuide.module.css)를 그대로 쓰고,
+   여기에는 칸 나누기와 소리 단추, 안내 문구만 둔다.
+   shortcut: 게임 화면용 간격·글자 크기 토큰이 아직 없어 크기와 여백만 숫자로 둔다(ControlsGuide와 같다) */
+.group {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--game-ink) 10%, transparent);
+}
+
+.heading {
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 56%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.toggle {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--game-ink) 16%, transparent);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--game-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: color-mix(in srgb, var(--game-ink) 8%, transparent);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--game-ink);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0;
+  color: color-mix(in srgb, var(--game-ink) 56%, transparent);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
