@@ -3,6 +3,7 @@ import type { DayInfo, Message } from '@/data/types'
 // shortcut: 대화 영역의 틀(이름 바, 목록)은 kit WorkChannel의 스타일을 빌려 쓴다. WorkChannel에 날짜 구분선과 첨부 자리가 생기면 WorkChannel로 바꾼다.
 import channel from '@/ui/kit/work/WorkChannel.module.css'
 import { WorkMessage } from '@/ui/kit/work/WorkMessage'
+import { dayLabel } from '@/ui/screens/common/dayLabel'
 import { Icon } from '@/ui/screens/laptop/icons'
 import { splitTasks, type MessageTask } from './messageTasks'
 import styles from './WorkMessenger.module.css'
@@ -49,9 +50,7 @@ export function WorkMessenger({ name, days, playerName, composer, onOpenTask, is
         {days.map(({ info, messages }) =>
           messages.length === 0 ? null : (
             <Fragment key={info.day}>
-              <div className={styles.day}>
-                {info.day}일차 · 입사 {info.week}주 차
-              </div>
+              <div className={styles.day}>{dayLabel(info)}</div>
               {messages.map((message) => {
                 const { text, tasks } = splitTasks(fill(message.body))
                 return (

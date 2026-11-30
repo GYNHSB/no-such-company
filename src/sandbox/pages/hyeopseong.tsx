@@ -74,13 +74,13 @@ function useDetailControls() {
   return { showStats: 성능 }
 }
 
-/** 대본 v1-2의 날짜 표기 5개와 시간이 건너뛸 때의 문구 */
+/** 날짜 표기 5개와 시간이 건너뛸 때의 문구 */
 const DATE_SAMPLES = [
-  dayLabel({ day: 1, week: 1 }),
-  dayLabel({ day: 2, week: 3 }),
-  dayLabel({ day: 3, week: 4 }),
-  dayLabel({ day: 4, week: 6 }),
-  dayLabel({ day: 5, week: 8 }),
+  dayLabel({ day: 1 }),
+  dayLabel({ day: 2 }),
+  dayLabel({ day: 3 }),
+  dayLabel({ day: 4 }),
+  dayLabel({ day: 5 }),
   '그날 오후',
 ]
 
