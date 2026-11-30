@@ -3,28 +3,26 @@ import { VideoCall } from './VideoCall'
 import styles from './VideoInterview.module.css'
 import {
   fillName,
-  INTERVIEW_LINES,
+  INTERVIEW_GLITCH_END,
   INTERVIEW_SEC,
   INTERVIEW_STOPS,
-  lineAt,
   stopAt,
   type AnswerStop,
-  type TimedLine,
 } from './videoScript'
 
 interface Props {
-  /** 플레이어가 입력한 이름. 자막과 대답의 {name}을 바꾼다 */
+  /** 플레이어가 입력한 이름. 대답의 {name}을 바꾼다 */
   playerName: string
   /** 면접관 영상. 없거나 재생하지 못하면 정지 화면과 타이머로 진행한다 */
   videoSrc?: string
   /** 대답을 기다리는 동안 돌리는, 면접관이 듣는 모습 */
   listenSrc?: string
-  /** 자막. 기본값은 영상에 나오는 면접관 대사 */
-  lines?: readonly TimedLine[]
   /** 플레이어가 대답을 골라야 넘어가는 자리 */
   stops?: readonly AnswerStop[]
   /** 면접 길이(초). 영상이 없을 때 여기서 끝난다 */
   durationSec?: number
+  /** 영상의 글리치가 지나간 직후 한 번 부른다 */
+  onGlitch?: () => void
   /** 면접이 끝났을 때 한 번 부른다. 다음 장면으로 넘긴다 */
   onEnd: () => void
 }
@@ -34,14 +32,15 @@ interface Props {
  * 면접관의 말이 끝나는 자리마다 영상을 멈추고, 플레이어가 대답을 골라야 다음으로 넘어간다.
  * 기다리는 동안에는 면접관이 듣는 모습을 보여 준다: 정면을 보는 멈춘 화면과 고개를 끄덕이는 움직임을 불규칙하게 섞는다.
  * 대답하면 화면이 잠깐 끊겼다가(검은 실루엣 화면) 다음 말로 이어진다.
+ * 면접관의 말은 영상의 소리로만 들린다. 대사창(자막)은 띄우지 않는다.
  */
 export function VideoInterview({
   playerName,
   videoSrc,
   listenSrc,
-  lines = INTERVIEW_LINES,
   stops = INTERVIEW_STOPS,
   durationSec = INTERVIEW_SEC,
+  onGlitch,
   onEnd,
 }: Props) {
   const [sec, setSec] = useState(0)
@@ -65,6 +64,15 @@ export function VideoInterview({
   useEffect(() => {
     if (ended) onEndRef.current()
   }, [ended])
+
+  const onGlitchRef = useRef(onGlitch)
+  useEffect(() => {
+    onGlitchRef.current = onGlitch
+  })
+  const glitched = sec >= INTERVIEW_GLITCH_END
+  useEffect(() => {
+    if (glitched) onGlitchRef.current?.()
+  }, [glitched])
 
   // 영상의 시각을 프레임마다 읽는다. timeupdate는 0.25초에 한 번이라 멈출 자리를 지나쳐 플레이어 칸이 잠깐 보인다
   useEffect(() => {
@@ -137,14 +145,11 @@ export function VideoInterview({
     return () => clearTimeout(timer)
   }, [dropping])
 
-  const line = waiting ? undefined : lineAt(lines, sec)
-
   return (
     <VideoCall
       title="보안 화상면접 · 모레온 1차 면접"
       remoteName="모레온 인사팀"
       recording
-      caption={line && fillName(line.text, playerName)}
       remote={
         playing ? (
           <>

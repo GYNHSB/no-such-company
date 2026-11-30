@@ -16,20 +16,31 @@ test('노트북 화면을 대본 순서대로 넘기며 버튼을 누른다', as
 
   await page.goto('/?sandbox=inae')
 
-  // 1일차: 취업 사이트. 지원 현황에서 시작해 서류 탈락이 줄줄이 보인다
-  await expect(id('btn_jobsite_tab_status')).toHaveAttribute('aria-current', 'page', {
+  // 1일차: 취업 사이트. 채용 공고에서 시작하고, 지원 현황에는 불합격이 줄줄이 보인다
+  await expect(id('btn_jobsite_tab_jobs')).toHaveAttribute('aria-current', 'page', {
     timeout: 20_000,
   })
+  await press(id('btn_jobsite_tab_status'))
   await press(id('btn_jobsite_more'))
-  await expect(page.getByText('서류 탈락', { exact: true })).toHaveCount(53)
+  await expect(page.getByRole('cell').getByText('불합격', { exact: true })).toHaveCount(53)
 
   await press(id('btn_jobsite_tab_jobs'))
   await press(id('btn_jobsite_bookmark_p1'))
   await expect(id('btn_jobsite_bookmark_p1')).toHaveAttribute('aria-pressed', 'true')
   await press(id('btn_jobsite_sort_due'))
-  await expect(page.locator('[id^="btn_jobsite_apply_"]').first()).toHaveId('btn_jobsite_apply_p6')
+  await expect(page.locator('[id^="btn_jobsite_card_"]').first()).toHaveId('btn_jobsite_card_p6')
+  // 태그 칩으로 거르면 그 태그가 있는 공고만 남는다
+  await press(id('btn_jobsite_tag_1'))
+  await expect(id('btn_jobsite_card_p6')).toBeVisible()
+  await expect(id('btn_jobsite_card_p2')).toHaveCount(0)
+  await press(id('btn_jobsite_tag_all'))
+  // 카드를 누르면 상세로 가고, 거기서 지원한다. 목록에서 한 북마크가 상세에도 그대로다
+  await press(id('btn_jobsite_card_p1'))
+  await expect(id('btn_jobsite_bookmark_p1').first()).toHaveAttribute('aria-pressed', 'true')
+  await press(id('btn_jobsite_detail_more'))
   await press(id('btn_jobsite_apply_p1'))
   await expect(id('btn_jobsite_apply_p1')).toHaveText('지원 완료')
+  await press(id('btn_jobsite_back'))
 
   await press(id('btn_jobsite_tab_portfolio'))
   await expect(page.getByRole('heading', { name: '내 포트폴리오' })).toBeVisible()

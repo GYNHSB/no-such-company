@@ -50,7 +50,7 @@ AI 에이전트가 이 레포에서 작업할 때 먼저 읽는 설명서예요.
 
 - 협업 규칙의 원본은 [git.md](git.md)예요. 브랜치 이름, PR 제목, 병합 방식은 여기를 따라요.
 - `main`에 직접 push하지 않아요. 이슈 1개에 PR 1개로 작업해요.
-- 커밋하기 전에 `pnpm format`, push하기 전에 `pnpm check`(타입 검사, 린트, 포맷 검사, 단위 테스트)를 통과시켜요. E2E는 `pnpm e2e`로 따로 돌려요. `.md` 파일도 포맷 검사 대상이에요.
+- 커밋하기 전에 `pnpm format`, push하기 전에 `pnpm check`(타입 검사, 린트, 포맷 검사, 단위 테스트)를 통과시켜요. E2E는 `pnpm e2e`로 따로 돌려요. 1일차부터 엔딩까지 한 판을 이어 도는 E2E(`e2e/fullRun.spec.ts`, 5분쯤)는 거기에 들어 있지 않고 `pnpm e2e:full`로 돌려요. `.md` 파일도 포맷 검사 대상이에요.
 - PR 본문은 템플릿(`.github/pull_request_template.md`)에 맞춰 쓰고, 의사결정 로그를 꼭 채워요.
 - 사람에게 보여 주는 글(문서, PR, 커밋 메시지)은 한국어로 써요.
 - 충돌이 나면 남의 변경을 지우지 말고 멈춰서 담당자에게 물어요.
@@ -79,11 +79,12 @@ AI 에이전트가 이 레포에서 작업할 때 먼저 읽는 설명서예요.
 - 플레이어가 한 일은 `storyStore`의 `send({ type: 'interact', objectId })`로 엔진에 알려요. `objectId`는 3D 물건 이름(`interact_*`), 화면 버튼 id(`btn_*`), 또는 휴대폰에서 한 일의 이름(`phone_*`)이에요.
 - 방에서 고른 물건은 모두 `storyStore`의 `inspect(물건 이름)`으로 엔진에 가요(`interact_mail`, `interact_router_plug`, `bed`처럼 `room.glb`의 이름 그대로). 노트북과 휴대폰만 보는 것이 바뀔 때 알려요. 고를 수 있는 물건은 보는 것을 바꾸는 것, 불을 켜고 끄는 것, 대본이 지금 기다리는 것(`src/engine/roomObjects.ts`의 `awaitedObjects`), 그날 살펴볼 말이 있는 것이에요. 그래서 대본이 `interact` 트리거에 물건 이름을 적으면 그때부터 그 물건을 고를 수 있어요.
 - 줄거리와 상관없이 물건을 살펴볼 때 나오는 혼잣말은 `src/data/examine.ts`의 표에 적어요. 물건마다 화면에 보일 이름과 말을 적고, `byDay`로 날마다 다르게 할 수 있어요. 볼 때마다 다음 말로 넘어가요. 고른 일로 대본의 사건이 일어났으면 사건이 먼저고 이 말은 나오지 않아요.
+- 멀티탭의 전선은 줄로 계산해요(`src/minigames/cables/rope.ts`, 화면 코드 없음). 플러그 여섯 개의 선과 벽 콘센트로 가는 선, 모두 일곱 가닥이에요. 줄의 모양(`cables`), 플러그가 꽂힌 구멍(`plugSockets`), 뽑은 플러그(`unplugged`), 옮긴 멀티탭(`stripSpot`), 찍찍이로 묶은 곳(`cableTies`)은 `gameStore`에 있고, 방(`src/game/world/Props.tsx`)과 전선 정리 미니게임(`src/minigames/cables/CableGame.tsx`)이 `layout.ts`의 `buildRopes`로 같은 모양을 그려요. 미니게임은 쭈그려 앉아(C) 의자를 뺀 뒤 전선 뭉치를 고르면 열리고(`view`가 `'cables'`), 그동안 방의 캔버스는 멈춰요. 미니게임에서 플러그를 뽑아도 방에서와 같은 신호(`interact_plug_*`)가 엔진에 가요. 무대(`cables.glb`)는 방의 멀티탭 둘레를 Blender로 가져와 조명을 구운 것이라, 방 모델이 바뀌면 다시 만들어야 해요(`assets-src/CREDITS.md`). 테스트 페이지는 `?sandbox=cables`예요.
 - 우편물은 대본의 `message` 효과(`channel: 'post'`)로 와요. 도착하면 현관에 우편물이 보이고, 집어 들면 `interact_mail`, 속 서류를 펼치면 `mail_read:메시지id`(`src/engine/mail.ts`의 `mailSignal.read`)가 엔진에 가요. 겉봉은 `src/data/mail.ts`에 메시지 id로 짝지어 적어요. 펼쳐 본 우편물은 현관에서 사라져요(`gameStore`의 `mailTaken`).
 - 휴대폰에서 한 일의 이름은 `src/engine/phoneSignal.ts`의 `phoneSignal`로 만들어요(예: `phoneSignal.read('d2-bank-open-1')`은 `phone_read:d2-bank-open-1`). 대본에서 휴대폰으로 얻는 증거는 이 이름을 `interact` 트리거에 써요. 테스트 페이지(`?sandbox=gangyi`)에서 휴대폰을 눌러 보면 오른쪽 패널에 이름이 보여요.
 - 빈칸 문장은 `storyStore`의 `submit(sentenceId, cardIds)`로 넘기고 엔진이 판정해요. 결과는 `sentenceResult(story, sentenceId)`로 읽어요.
 - 노트북 브라우저의 사이트(취업 사이트 `jobsite`, 메일함 `mail`, 검색 `search`)는 탭으로 떠요. 대본의 `laptop` 효과가 사이트를 띄우면 탭이 열려 앞으로 오고, 한 사건이 여럿을 띄우면 차례로 열려요. 열린 탭은 `src/stores/laptopStore.ts`에 있고(플레이어가 조작하는 화면 상태), 대본이 띄운 기록은 엔진의 `story.laptopLog`에 있어요. 새 탭의 즐겨찾기는 그 기록에서 나와서, 대본이 한 번이라도 띄운 사이트가 남아요. 열린 창이 없으면(`off`) 바탕화면이 보이고 인터넷 아이콘으로 브라우저를 열어요.
-- 노트북에서 한 일의 신호는 `src/engine/laptopSignal.ts`로 만들어요. 플레이어가 사이트의 탭을 앞으로 가져오면(탭을 누르거나, 다른 탭을 닫아 드러나거나, 즐겨찾기로 열어서) `laptop_tab:사이트`, 노트북에서 눈을 떼면(Esc, 화면 밖 클릭) `laptop_leave`, 탭을 닫으면 `btn_사이트_close`가 엔진에 가요.
+- 노트북에서 한 일의 신호는 `src/engine/laptopSignal.ts`로 만들어요. 플레이어가 사이트의 탭을 앞으로 가져오면(탭을 누르거나, 다른 탭을 닫아 드러나거나, 즐겨찾기로 열어서) `laptop_tab:사이트`, 노트북에서 눈을 떼면(Esc, 화면 밖 클릭) `laptop_leave`, 탭을 닫으면 `btn_사이트_close`가 엔진에 가요. 받은편지함에서 메일을 열면 `laptop_mail:메일id`, 사이트 메뉴에서 페이지를 누르면 `laptop_page:사이트/페이지`가 가요. 화면의 내용에 대한 혼잣말은 메시지가 도착할 때가 아니라 플레이어가 그것을 열어 본 때의 신호에 걸어요.
 - 사건을 여러 신호 가운데 하나로 일으키려면 `interact` 트리거의 `objectId`를 배열로 적어요(예: `objectId: ['btn_mail_close', laptopSignal.leave()]`). 특정 버튼을 눌러야만 진행되게 하지 말고, 플레이어가 자연스럽게 할 만한 행동을 함께 적어요.
 - 플레이어가 무언가를 해야 일어나는 사건(`interact` 트리거)에는 `hint`를 적어요. 진행이 40초 동안 없으면(사건이 하나도 실행되지 않으면) 지금 기다리는 사건의 힌트가 화면 오른쪽 위 안내 자리에 새 알림으로 와요(`src/engine/hint.ts`의 `hintOf`). 진행되면 다시 대본의 안내로 돌아가요. 힌트에는 무엇을 하면 되는지를 플레이어가 보는 말로 적어요(버튼 id나 사건 이름을 쓰지 않아요).
 - 하루는 대본의 마지막 사건에 `{ type: 'dayEnd' }` 효과를 넣어 끝내요. 그 뒤 플레이어가 침대에 누우면 다음 날의 날짜 카드가 뜨고 그날이 시작돼요. 진행할 날의 대본은 `src/stores/storyStore.ts`의 `DAYS`에 차례대로 더해요. 경계심, 증거, 맞춘 문장, 받은 메시지, 은행 장부는 날이 넘어가도 이어지고, 앞날의 증거 카드와 빈칸 문장도 메모 앱에 남아요.

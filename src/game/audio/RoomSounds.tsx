@@ -11,6 +11,7 @@ import {
 import { inWebcamView } from '@/game/world/zones'
 import { useGameStore } from '@/stores/gameStore'
 import { pulse } from '@/stores/pulse'
+import { useStoryStore } from '@/stores/storyStore'
 import { audio, buzz, heartbeat, mailDrop, nearness, noiseBuffer, switchClick, tick } from './sound'
 
 /** 계속 나는 소리의 크기(가까이 갔을 때) */
@@ -122,8 +123,20 @@ export function RoomSounds() {
         if (state.deskLamp !== prev.deskLamp) {
           switchClick(nearness(distance(here, DESK_LAMP.bulb), 1))
         }
+        // 멀티탭에서 플러그를 뽑거나 꽂는 소리. 바로 앞에서 하는 일이라 거리로 줄이지 않는다
+        if (state.unplugged !== prev.unplugged) switchClick(1)
       }),
     [camera],
+  )
+
+  // 공유기 플러그를 뽑는 소리(5일차 대본이 뽑는다)
+  useEffect(
+    () =>
+      useStoryStore.subscribe((state, prev) => {
+        const pulled = (fired: readonly string[]) => fired.includes('d5_wipe_stopped')
+        if (pulled(state.story.fired) && !pulled(prev.story.fired)) switchClick(1)
+      }),
+    [],
   )
 
   const heart = useRef({ level: 0, next: 0 })

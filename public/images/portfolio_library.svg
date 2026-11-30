@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif">
+  <rect width="800" height="600" fill="#dfe6e2"/>
+  <rect y="470" width="800" height="130" fill="#c9d2cd"/>
+  <!-- 세로 안내판 -->
+  <g transform="translate(90 70)">
+    <rect width="230" height="430" rx="6" fill="#1f4d43"/>
+    <text x="26" y="60" font-size="22" font-weight="800" fill="#f4f1e8">새봄구립도서관</text>
+    <rect x="26" y="78" width="178" height="2" fill="#4c8576"/>
+    <g font-size="24" font-weight="700" fill="#f4f1e8">
+      <text x="26" y="136">3F</text><text x="80" y="136">열람실</text>
+      <text x="26" y="196">2F</text><text x="80" y="196">종합 자료실</text>
+      <text x="26" y="256">1F</text><text x="80" y="256">어린이 자료실</text>
+      <text x="26" y="316">B1</text><text x="80" y="316">강당 · 휴게실</text>
+    </g>
+    <g fill="none" stroke="#f2c14e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 386h70M88 366l22 20-22 20"/>
+    </g>
+    <text x="126" y="394" font-size="20" font-weight="700" fill="#f2c14e">대출 · 반납</text>
+  </g>
+  <!-- 픽토그램 표지판 -->
+  <g transform="translate(380 70)">
+    <g>
+      <rect width="150" height="150" rx="14" fill="#f4f1e8"/>
+      <g transform="translate(75 78)" fill="#1f4d43">
+        <path d="M-44 -26c14-8 30-8 44 0v56c-14-8-30-8-44 0zM0 -26c14-8 30-8 44 0v56c-14-8-30-8-44 0z"/>
+      </g>
+    </g>
+    <g transform="translate(180 0)">
+      <rect width="150" height="150" rx="14" fill="#f2c14e"/>
+      <g transform="translate(75 75)" fill="#1f4d43">
+        <circle cy="-30" r="15"/>
+        <path d="M-24 -8h48l-8 54h-32z"/>
+      </g>
+    </g>
+    <g transform="translate(0 180)">
+      <rect width="150" height="150" rx="14" fill="#1f4d43"/>
+      <g fill="none" stroke="#f4f1e8" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="translate(75 75)">
+        <path d="M-36 0h72M12 -26l26 26-26 26"/>
+      </g>
+    </g>
+    <g transform="translate(180 180)">
+      <rect width="150" height="150" rx="14" fill="#f4f1e8"/>
+      <g transform="translate(75 75)" fill="none" stroke="#1f4d43" stroke-width="9" stroke-linecap="round">
+        <circle r="40"/>
+        <path d="M0 -22v24l16 12"/>
+      </g>
+    </g>
+    <rect y="360" width="330" height="70" rx="10" fill="#f4f1e8"/>
+    <text x="24" y="405" font-size="22" font-weight="800" fill="#1f4d43">조용히 · 천천히 · 함께</text>
+  </g>
+  <text x="90" y="548" font-size="16" fill="#5f7068">구립 도서관 안내 표지판 · 사인 시스템</text>
+</svg>

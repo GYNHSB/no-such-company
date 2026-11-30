@@ -4,7 +4,8 @@ import { useEffect, useRef } from 'react'
 import { Vector3, type Group, type Quaternion } from 'three'
 import { footstep } from '@/game/audio/sound'
 import { PlayerInput } from '@/game/input/PlayerInput'
-import { BED_EYE, EYE, LAPTOP_SCREEN, SEAT_EYE, START } from '@/game/world/anchors'
+import { CROUCH_KEY } from '@/game/input/controls'
+import { BED_EYE, CROUCH_DROP, EYE, LAPTOP_SCREEN, SEAT_EYE, START } from '@/game/world/anchors'
 import { surfaceAt } from '@/game/world/zones'
 import { useGameStore } from '@/stores/gameStore'
 import { CursorLook } from './CursorLook'
@@ -77,6 +78,8 @@ export function Player({ active, rest, looking }: PlayerProps) {
   const bob = useRef(createBob())
   const offset = useRef<BobOffset>({ y: 0, side: 0, forward: 0, step: 0 })
   const tracking = useRef(false)
+  /** 쭈그려 앉아 지금 내려가 있는 높이(m) */
+  const crouch = useRef(0)
 
   // 시작할 때 현관 안쪽에 서서 방 안쪽을 본다
   useEffect(() => {
@@ -142,7 +145,21 @@ export function Player({ active, rest, looking }: PlayerProps) {
       .addScaledVector(right, out.side * MOTION)
       .addScaledVector(forward, out.forward * MOTION)
     camera.position.y += out.y * MOTION
+    // 쭈그려 앉으면 눈이 내려간다. 한 번에 튀지 않게 조금씩 따라간다
+    const drop = useGameStore.getState().crouched ? CROUCH_DROP : 0
+    crouch.current += (drop - crouch.current) * Math.min(1, dt * 10)
+    camera.position.y -= crouch.current
   })
+
+  // 걸어 다니는 동안 쭈그려 앉는 키로 앉고 일어선다
+  useEffect(() => {
+    if (!active) return
+    const key = (e: KeyboardEvent) => {
+      if (e.code === CROUCH_KEY.code && !e.repeat) useGameStore.getState().toggleCrouch()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [active])
 
   return (
     <>

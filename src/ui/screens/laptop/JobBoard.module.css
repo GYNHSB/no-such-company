@@ -1,0 +1,671 @@
+/* 취업 사이트의 채용 공고 목록과 공고 상세. 색은 모두 토큰(--web-*)에서 온다.
+   shortcut: 웹 화면용 간격 토큰이 아직 없어 크기와 여백만 숫자로 둔다(JobSiteStatus.module.css와 같다). */
+
+/* ── 고르는 칸과 정렬 ── */
+.filterHead {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 18px;
+}
+.dropdown {
+  position: relative;
+}
+.select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--web-ink);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--web-line);
+  border-radius: 999px;
+  background: var(--web-surface);
+}
+.options {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 3;
+  min-width: 160px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--web-line);
+  border-radius: var(--web-radius);
+  background: var(--web-surface);
+  box-shadow: var(--web-shadow);
+  list-style: none;
+}
+.option {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--web-ink);
+  font: inherit;
+  font-size: var(--web-text-body);
+  text-align: left;
+  cursor: pointer;
+}
+.option:hover,
+.option:focus-visible {
+  background: var(--web-bg);
+}
+.picked {
+  color: var(--web-accent);
+  font-weight: 600;
+}
+.sort {
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+}
+.sortButton {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--web-muted);
+  font: inherit;
+  font-size: var(--web-text-body);
+  cursor: pointer;
+}
+.sortOn {
+  color: var(--web-ink);
+  font-weight: 700;
+}
+
+/* ── 태그 칩: 옆으로 넘긴다 ── */
+.chipBar {
+  position: relative;
+  margin-bottom: 28px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--web-line);
+}
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 56px 0 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  padding: 8px 14px;
+  border: 1px solid var(--web-line);
+  border-radius: 999px;
+  background: var(--web-surface);
+  color: var(--web-ink);
+  font: inherit;
+  font-size: var(--web-text-meta);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chipOn {
+  border-color: var(--web-accent);
+  background: var(--web-accent-soft);
+  color: var(--web-accent);
+  font-weight: 600;
+}
+.chipRule {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: var(--web-line);
+}
+/* 오른쪽 끝: 바탕색으로 사라지는 띠 위에 둥근 단추 */
+.chipNext {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--web-line);
+  border-radius: 999px;
+  background: var(--web-surface);
+  color: var(--web-ink);
+  cursor: pointer;
+}
+.chipBar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 34px;
+  width: 48px;
+  height: 34px;
+  background: linear-gradient(to right, transparent, var(--web-bg));
+  pointer-events: none;
+}
+
+/* ── 카드 ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 32px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: var(--web-radius);
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumbName {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--web-thumb-ink);
+}
+/* 사진 위쪽을 어둡게 깔고 그 위에 합격보상금을 적는다 */
+.reward {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 10px 44px 22px 12px;
+  background: linear-gradient(to bottom, var(--web-scrim), transparent);
+  color: var(--web-surface);
+  font-size: var(--web-text-meta);
+  font-weight: 700;
+}
+/* 제목을 누르면 상세로 간다. 누르는 자리는 카드 전체로 넓힌다 */
+.cardLink {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--web-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cardLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cardLink:hover .cardRole,
+.cardLink:focus-visible .cardRole {
+  text-decoration: underline;
+}
+.cardRole {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.cardCompany {
+  font-size: var(--web-text-meta);
+  color: var(--web-ink);
+}
+.cardMeta {
+  display: block;
+  font-size: var(--web-text-meta);
+  color: var(--web-muted);
+}
+.badge {
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--web-accent-soft);
+  color: var(--web-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* 북마크는 카드를 덮은 누르는 자리보다 위에 둔다 */
+.mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--web-surface);
+  cursor: pointer;
+}
+.mark:hover,
+.mark:focus-visible {
+  background: var(--web-hover-dark);
+}
+.marked svg {
+  fill: var(--web-surface);
+}
+
+/* 불러오는 동안의 뼈대 */
+.bone {
+  background: var(--web-line);
+  animation: pulse 1.1s ease-in-out infinite alternate;
+}
+.bar {
+  width: 100%;
+  height: 14px;
+  border-radius: 4px;
+}
+.short {
+  width: 60%;
+}
+.shorter {
+  width: 40%;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}
+.end {
+  height: 1px;
+}
+.empty {
+  padding: 60px 0;
+  color: var(--web-muted);
+  text-align: center;
+}
+
+/* ── 공고 상세: 왼쪽 본문, 오른쪽에 따라다니는 지원하기 ── */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.carousel {
+  position: relative;
+  margin-bottom: 24px;
+}
+.strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  border-radius: var(--web-radius);
+  scrollbar-width: none;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+.slide {
+  flex: none;
+  width: 440px;
+  height: 330px;
+  border-radius: var(--web-radius);
+  object-fit: cover;
+}
+.slideNext {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--web-surface);
+  color: var(--web-ink);
+  box-shadow: var(--web-shadow);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.metaLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--web-text-meta);
+  color: var(--web-muted);
+}
+.actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* 본문 줄의 북마크는 사진 위가 아니라서 제자리에 어두운 색으로 둔다 */
+.actions .mark {
+  position: static;
+  color: var(--web-muted);
+}
+.actions .marked svg {
+  fill: var(--web-accent);
+  stroke: var(--web-accent);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--web-muted);
+}
+button.icon {
+  cursor: pointer;
+}
+button.icon:hover,
+button.icon:focus-visible {
+  background: var(--web-line);
+}
+.copied {
+  margin-right: 6px;
+  color: var(--web-accent);
+  font-weight: 600;
+}
+.heading {
+  margin: 6px 0 14px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.rewardLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 12px 14px;
+  border-radius: var(--web-radius);
+  background: var(--web-surface);
+  font-size: var(--web-text-body);
+}
+.rewardLine strong {
+  color: var(--web-accent);
+}
+.info {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--web-muted);
+  border-radius: 999px;
+  color: var(--web-muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: help;
+}
+.section {
+  padding: 28px 0;
+  border-top: 1px solid var(--web-line);
+}
+.section:first-of-type {
+  border-top: 0;
+}
+.sectionTitle {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.body {
+  position: relative;
+  font-size: var(--web-text-body);
+  line-height: 1.7;
+}
+.body p {
+  margin: 0 0 12px;
+}
+.body h3 {
+  margin: 20px 0 6px;
+  font-size: var(--web-text-body);
+  font-weight: 700;
+}
+.body ul {
+  margin: 0;
+  padding-left: 18px;
+}
+/* 접힌 본문: 아래가 바탕색으로 사라진다 */
+.folded {
+  max-height: 190px;
+  overflow: hidden;
+}
+.folded::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 80px;
+  background: linear-gradient(to bottom, transparent, var(--web-bg));
+}
+.unfold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 0;
+  border: 1px solid var(--web-line);
+  border-radius: var(--web-radius);
+  background: var(--web-surface);
+  color: var(--web-accent);
+  font: inherit;
+  font-size: var(--web-text-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.tagList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tag {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--web-surface);
+  border: 1px solid var(--web-line);
+  font-size: var(--web-text-meta);
+}
+.plain {
+  margin: 0;
+  font-size: var(--web-text-body);
+}
+.map {
+  position: relative;
+  height: 180px;
+  margin-bottom: 10px;
+  border-radius: var(--web-radius);
+  background:
+    linear-gradient(var(--web-surface) 2px, transparent 2px) 0 0 / 100% 44px,
+    linear-gradient(90deg, var(--web-surface) 2px, transparent 2px) 0 0 / 72px 100%,
+    var(--web-line);
+}
+.pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--web-surface);
+  border-radius: 999px;
+  background: var(--web-accent);
+  box-shadow: var(--web-shadow);
+  transform: translate(-50%, -50%);
+}
+.company {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--web-line);
+  border-radius: var(--web-radius);
+  background: var(--web-surface);
+  font-size: var(--web-text-body);
+}
+
+.side {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.apply,
+.applied {
+  padding: 14px 0;
+  border-radius: 4px;
+  font: inherit;
+  font-size: var(--web-text-body);
+  font-weight: 700;
+}
+.apply {
+  border: 1px solid var(--web-accent);
+  background: var(--web-accent);
+  color: var(--web-surface);
+  cursor: pointer;
+}
+.apply:hover,
+.apply:focus-visible {
+  filter: brightness(1.1);
+}
+.applied {
+  border: 1px solid var(--web-line);
+  background: var(--web-bg);
+  color: var(--web-muted);
+}
+.chance {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 16px;
+  border: 1px solid var(--web-line);
+  border-radius: var(--web-radius);
+  background: var(--web-surface);
+  font-size: var(--web-text-body);
+  text-align: center;
+}
+.blurred {
+  display: flex;
+  flex-direction: column;
+  filter: blur(6px);
+  user-select: none;
+}
+.blurred strong {
+  font-size: 34px;
+}
+.lock {
+  position: absolute;
+  top: 34px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--web-surface);
+  box-shadow: var(--web-shadow);
+}
+.chanceButton {
+  width: 100%;
+  padding: 10px 0;
+  border: 1px solid var(--web-accent);
+  border-radius: 4px;
+  background: var(--web-surface);
+  color: var(--web-accent);
+  font: inherit;
+  font-size: var(--web-text-meta);
+  font-weight: 600;
+  cursor: pointer;
+}
+.chanceNote {
+  margin: 0;
+  color: var(--web-muted);
+  font-size: var(--web-text-meta);
+}
+
+/* ── 아래에 붙어 있는 띠 ── */
+.banner {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--web-accent);
+  color: var(--web-surface);
+}
+.bannerInner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 1060px;
+  height: 56px;
+  margin: 0 auto;
+  font-size: var(--web-text-body);
+}
+.bannerInner strong {
+  margin-right: auto;
+  font-weight: 600;
+}
+.bannerButton {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--web-surface);
+  color: var(--web-accent);
+  font: inherit;
+  font-size: var(--web-text-meta);
+  font-weight: 700;
+  cursor: pointer;
+}
+.bannerClose {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--web-surface);
+  cursor: pointer;
+}
