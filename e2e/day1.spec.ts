@@ -120,6 +120,6 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await press(page.locator('#btn_work_video_send'))
 
   // 장면 9: 첫 업무
-  await expect(page.getByText('1일차가 끝났습니다.')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('침대에 누워 하루를 마치세요.')).toBeVisible({ timeout: 20_000 })
   expect(errors).toEqual([])
 })

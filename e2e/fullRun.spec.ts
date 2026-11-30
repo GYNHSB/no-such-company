@@ -145,7 +145,7 @@ test(
     await press(page.locator('#btn_work_video_start'))
     await expect(page.locator('#btn_work_video_send')).toBeEnabled({ timeout: 30_000 })
     await press(page.locator('#btn_work_video_send'))
-    await guide(page, '1일차가 끝났습니다.')
+    await guide(page, '침대에 누워 하루를 마치세요.')
 
     // ── 2일차: 모르는 회선, 모르는 계좌, 밤의 검색 ──
     await sleep(page, 2)
@@ -182,7 +182,7 @@ test(
     await look(page, 'phone')
     // 2일차에 열어 둔 은행 앱이 그대로 떠 있다(잠금 화면의 알림이 아니다). 새로 생긴 계좌를 눌러 본다
     await press(page.getByRole('button', { name: /거래 내역 보기/ }).nth(1))
-    await guide(page, '3일차가 끝났습니다.')
+    await guide(page, '침대에 누워 하루를 마치세요.')
 
     // ── 4일차: 음성 녹음 요청(미룸), 면접 녹화와 SNS와 블라블라, 항의 문자, 영상 요청(미룸) ──
     await sleep(page, 4)

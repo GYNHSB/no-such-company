@@ -48,9 +48,9 @@ const VIEW_OBJECT: Partial<Record<string, string>> = {
   phone: 'interact_phone',
 }
 
-/** 다음 날이 있을 때, 하루가 끝난 뒤 화면 위 안내에 덧붙이는 말 */
+/** 다음 날이 있을 때, 하루가 끝난 뒤 화면 위에 보이는 안내 */
 const SLEEP_HINT = '침대에 누워 하루를 마치세요.'
-/** 하루가 끝났을 때 맞출 빈칸 문장이 남았으면 침대 안내 앞에 덧붙이는 말. 앞날의 문장도 남을 수 있어 "오늘"이라고 하지 않는다 */
+/** 하루가 끝났을 때 맞출 빈칸 문장이 남았으면 침대 안내 앞에 붙이는 말. 앞날의 문장도 남을 수 있어 "오늘"이라고 하지 않는다 */
 const SENTENCE_HINT = '메모장에서 남은 빈칸 문장을 맞춰 보세요.'
 
 /**
@@ -87,13 +87,14 @@ function sentencesLeft({ script, story }: Pick<StoryStore, 'script' | 'story'>):
 }
 
 /**
- * 화면 위에 보일 안내. 하루가 끝났고 다음 날이 있으면 침대에 누우라는 말을 덧붙이고,
- * 맞출 빈칸 문장이 남았으면 그 앞에 메모장에서 맞춰 보라는 말을 덧붙인다
+ * 화면 위에 보일 안내. 하루가 끝났고 다음 날이 있으면 대본의 안내 대신 침대에 누우라는 말을 보이고,
+ * 맞출 빈칸 문장이 남았으면 그 앞에 메모장에서 맞춰 보라는 말을 붙인다.
+ * 하루가 끝났다는 것은 침대 안내로 알 수 있어서, 대본이 하루 끝에 적는 "N일차가 끝났습니다."는 보이지 않는다
  */
 export function goalOf(state: Pick<StoryStore, 'days' | 'script' | 'story'>): string | null {
   const { goal, dayOver } = state.story
   if (!dayOver || !nextDayOf(state)) return goal
-  return [goal, sentencesLeft(state) && SENTENCE_HINT, SLEEP_HINT].filter(Boolean).join(' ')
+  return sentencesLeft(state) ? `${SENTENCE_HINT} ${SLEEP_HINT}` : SLEEP_HINT
 }
 
 interface StoryStore {
