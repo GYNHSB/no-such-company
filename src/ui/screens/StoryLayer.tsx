@@ -482,6 +482,12 @@ export function StoryLayer({
         <PauseMenu
           pickKeyLabel={pickKeyLabel}
           onResume={() => useGameStore.getState().setPaused(false)}
+          // 몸이 끼었으면 게임을 이어 가며 시작 자리로 돌려보낸다(#289). 몸을 옮기는 것은 Player가 한다
+          onBackToStart={() => {
+            const game = useGameStore.getState()
+            game.setPaused(false)
+            game.returnToStart()
+          }}
           onQuit={quitToTitle}
         />
       )}

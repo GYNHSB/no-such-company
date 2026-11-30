@@ -21,7 +21,7 @@ import { useStoryLog } from '@/stores/storyLog'
 import { nextDayOf, useStoryStore } from '@/stores/storyStore'
 import { DataTree } from './DataTree'
 import { balanceRange, meaning } from './describe'
-import { skipToDay } from './devActions'
+import { dropBelowFloor, skipToDay, trapPlayer } from './devActions'
 import { ScriptTimeline } from './ScriptTimeline'
 import styles from './StoryInspector.module.css'
 
@@ -245,7 +245,7 @@ export default function StoryInspector() {
         <>
           <Section
             title="시험해 보기"
-            about="진행을 건너뛰거나 값을 넣어 봐요. 건너뛰면 앞날은 엔진이 끝까지 저절로 진행한 것으로 치고(선택지는 둘째 것, 빈칸 문장은 맞추지 않음), 그 날의 날짜 카드부터 시작해요."
+            about="진행을 건너뛰거나 값을 넣어 봐요. 건너뛰면 앞날은 엔진이 끝까지 저절로 진행한 것으로 치고(선택지는 둘째 것, 빈칸 문장은 맞추지 않음), 그 날의 날짜 카드부터 시작해요. 몸 가두기는 지금 자리에 보이지 않는 벽을 세워 끼인 것처럼 만들고, 방에서 Esc로 연 설정 창의 '시작 자리로 돌아가기'로 풀려요. 바닥 아래로 떨어뜨리면 저절로 시작 자리로 돌아와야 해요."
           >
             <div className={styles.days} role="group" aria-label="그 날의 처음으로 건너뛰기">
               {days.map((day, index) => (
@@ -258,6 +258,15 @@ export default function StoryInspector() {
                   {day.info.day}일차로
                 </button>
               ))}
+            </div>
+            {/* 끼였을 때 빠져나오는 길(#289)을 시험한다 */}
+            <div className={styles.days} role="group" aria-label="끼임 재현하기">
+              <button type="button" onClick={() => void trapPlayer()}>
+                몸 가두기(끼임)
+              </button>
+              <button type="button" onClick={() => void dropBelowFloor()}>
+                바닥 아래로 떨어뜨리기
+              </button>
             </div>
           </Section>
 
