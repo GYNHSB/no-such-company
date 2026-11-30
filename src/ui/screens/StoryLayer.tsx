@@ -15,6 +15,7 @@ import {
 } from '@/data/plugs'
 import { GIVEN, RECORD } from '@/data/days/given'
 import { hintOf } from '@/engine/hint'
+import { phoneSignal } from '@/engine/phoneSignal'
 import { awaitedObjects } from '@/engine/roomObjects'
 import { goalOf, useStoryStore } from '@/stores/storyStore'
 import { ChoiceMenu } from './common/ChoiceMenu'
@@ -177,6 +178,15 @@ export function StoryLayer({
     return () => clearTimeout(id)
   }, [progress, guideOpen])
   const view = useGameStore((s) => s.view)
+  // 휴대폰을 내려놓으면 엔진에 알린다(phoneSignal.close). 대본이 "휴대폰을 내려놓으면" 넘어가는 장면에 쓴다(#241)
+  useEffect(
+    () =>
+      useGameStore.subscribe((state, prev) => {
+        if (prev.view === 'phone' && state.view !== 'phone')
+          useStoryStore.getState().send({ type: 'interact', objectId: phoneSignal.close() })
+      }),
+    [],
+  )
   // 선택지는 노트북 앞에 앉아 있을 때만 뜬다(대본의 진행 규칙). 다른 곳에 있으면 안내와 힌트가 노트북으로 부른다
   const choice = view === 'laptop' ? story.choice : null
   /** 같은 진행에서 정해진 시간이 지났는지. 날짜 카드나 선택지가 보일 때는 막힌 것이 아니다 */

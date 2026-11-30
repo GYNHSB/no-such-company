@@ -222,7 +222,7 @@ export const day3: DayScript = {
     // 요청 1. 전자 서명 등록. 응하면 넘김 기록(서명)이 남는다
     {
       id: E.signRequest,
-      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 5 },
+      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 8 },
       note: '두 번째 사인. 근로 계약서의 서명과 달리, 어떤 서류에든 찍을 수 있는 서명을 통째로 넘기는 것이다',
       effects: [
         {

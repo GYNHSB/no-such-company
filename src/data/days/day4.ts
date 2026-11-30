@@ -1,6 +1,7 @@
 // 4일차 추리. 대본 v1-3(docs/261126_대본_v1-2.md)의 4일차 장면 1~6을 옮겼다. 모양은 day1.ts와 같다.
 // 증거 카드와 빈칸 문장의 id는 메모장 견본(notebookSample.ts)과 같다.
 // 면접 녹화, SNS 게시물, 블라블라 글, 항의 문자의 id는 휴대폰 견본(phoneContent.ts)과 같다.
+import { laptopSignal } from '@/engine/laptopSignal'
 import { phoneSignal } from '@/engine/phoneSignal'
 import { choiceSignal } from '@/engine/story'
 import { SUSPICION } from '../rules'
@@ -123,20 +124,25 @@ export const day4: DayScript = {
           type: 'monologue',
           lines: ['믿고 맡길 수 있어서 좋단다.', '저 다정한 말투가 이제는 무섭다.'],
         },
+        {
+          type: 'goal',
+          text: '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.',
+        },
       ],
     },
     {
       id: E.workDone,
-      // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 메시지를 읽을 시간만 준 뒤 업무를 마친 것으로 친다.
+      // shortcut: 업무 자리가 비어 있어서(대본 v1-3) 업무 자료 카드를 눌러 본 것으로 업무를 마친 것으로 친다(#241).
       // 업무 게임이 들어오면 그 게임이 끝났다는 신호로 바꾼다. 그 게임이 고객 이름 황보미진을 보여 줘야 한다.
-      trigger: { type: 'afterEvent', eventId: E.morning, delaySec: 8 },
+      trigger: { type: 'interact', objectId: laptopSignal.task('m_d4_morning'), after: E.morning },
+      hint: '노트북의 메신저에서 팀장이 보낸 고객 명단을 눌러 보세요.',
       effects: [{ type: 'suspicion', delta: SUSPICION.delta.taskDone }],
     },
 
     // 요청 2. 음성 녹음. 응하면 넘김 기록(목소리)이 남는다
     {
       id: E.voiceRequest,
-      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 5 },
+      trigger: { type: 'afterEvent', eventId: E.workDone, delaySec: 8 },
       effects: [
         {
           type: 'message',
@@ -281,7 +287,7 @@ export const day4: DayScript = {
     // 장면 5. 항의 문자
     {
       id: E.complaints,
-      trigger: { type: 'afterEvent', eventId: E.blabla, delaySec: 4 },
+      trigger: { type: 'afterEvent', eventId: E.blabla, delaySec: 6 },
       effects: [
         {
           type: 'message',
@@ -298,7 +304,7 @@ export const day4: DayScript = {
     // 나머지 두 통은 3초 간격으로 따로 온다. 올 때마다 휴대폰이 울린다
     {
       id: E.complaints2,
-      trigger: { type: 'afterEvent', eventId: E.complaints, delaySec: 3 },
+      trigger: { type: 'afterEvent', eventId: E.complaints, delaySec: 5 },
       effects: [
         {
           type: 'message',
@@ -313,7 +319,7 @@ export const day4: DayScript = {
     },
     {
       id: E.complaints3,
-      trigger: { type: 'afterEvent', eventId: E.complaints2, delaySec: 3 },
+      trigger: { type: 'afterEvent', eventId: E.complaints2, delaySec: 5 },
       effects: [
         {
           type: 'message',
@@ -356,7 +362,7 @@ export const day4: DayScript = {
     {
       id: E.videoRequest,
       // 선택지는 노트북 앞에 앉아 있을 때만 보인다(StoryLayer). 휴대폰을 보던 중이면 안내를 보고 노트북으로 간다
-      trigger: { type: 'afterEvent', eventId: E.complaintsRead, delaySec: 6 },
+      trigger: { type: 'afterEvent', eventId: E.complaintsRead, delaySec: 8 },
       effects: [
         {
           type: 'message',
