@@ -2,7 +2,7 @@ import { day1 } from '@/data/days/day1'
 import type { DayInfo, DayNumber, LedgerAccount, LedgerEntry } from '@/data/types'
 import type { Bank } from '@/engine/bank'
 import { dateOfDay, type Received, usePhoneStore } from '@/stores/phoneStore'
-import { INTERVIEW_LINES, INTERVIEW_SEC, INTERVIEW_TALK_SRC } from '@/ui/screens/laptop/videoScript'
+import { INTERVIEW_SEC, INTERVIEW_TALK_SRC } from '@/ui/screens/laptop/videoScript'
 import type { BankCard } from './BankApp'
 import type { BlablaPost } from './BlablaApp'
 import type { Contact } from './CallApp'
@@ -306,14 +306,10 @@ export function sampleBank(received: readonly Received[], today: DayInfo): Bank 
   return { accounts, entries }
 }
 
-/** 사진 앱에 들어 있는 면접 녹화. 1일차에 찍힌 것이고, 자막의 {name}은 넘긴 이름으로 바뀐다 */
-export function interviewRecording(weekOne: Date, name: string): PhotoVideo {
+/** 사진 앱에 들어 있는 면접 녹화. 1일차에 찍힌 것이다. 자막은 없다 */
+export function interviewRecording(weekOne: Date): PhotoVideo {
   return {
     ...RECORDING,
     date: dateOfDay(weekOne, day1.info),
-    captions: INTERVIEW_LINES.map((line) => ({
-      ...line,
-      text: line.text.replaceAll('{name}', name),
-    })),
   }
 }
