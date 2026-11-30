@@ -8,7 +8,7 @@ const LINE_MS = 2200
 
 /** 결과 카드에 적을 기록. 엔진이 모아서 넘긴다. */
 export interface EndingRecord {
-  /** 근무 기간 표기("5일차 · 입사 8주 차") */
+  /** 근무 기간 표기("5일차") */
   period: string
   /** 모은 증거 수 / 전체 */
   evidence: [number, number]

@@ -430,6 +430,10 @@ export const day4: DayScript = {
       trigger: { type: 'interact', objectId: VIDEO.map(choiceSignal), after: E.videoRequest },
       hint: '팀장이 메신저를 보냈어요. 노트북 앞에 앉아 선택지 가운데 하나를 골라 답해 보세요.',
       effects: [
+        // 그날의 마지막 업무를 마치면 밤이 된다(#228)
+        { type: 'dateCard', text: '그날 밤' },
+        { type: 'night', on: true },
+        { type: 'monologue', lines: ['내일은 끝내야 한다. 눈이라도 붙이자.'] },
         // 빈칸 문장은 하루를 끝내는 조건이 아니다. 맞추지 못해도 침대에 누우면 다음 날로 간다.
         // 하루가 끝난 뒤 화면 위 안내는 storyStore의 goalOf가 정한다(침대 안내, 맞출 문장이 남았으면 그 안내도).
         // 그래서 아래 문구는 화면에 보이지 않고 엔진 보기 패널에만 보인다

@@ -127,7 +127,7 @@ describe('여러 날 진행', () => {
   it('하루가 끝난 뒤 침대에 누우면 다음 날의 날짜 카드가 뜨고, 카드가 끝나면 그날이 시작된다', () => {
     press('btn_last')
     useGameStore.getState().openView('bed')
-    expect(store().story.dateCard).toBe('2일차 · 입사 3주 차')
+    expect(store().story.dateCard).toBe('2일차')
     expect(store().story.day).toBe(1)
 
     store().dateCardDone()

@@ -9,6 +9,7 @@ import {
   Color,
   CylinderGeometry,
   DoubleSide,
+  ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
   Matrix4,
@@ -16,6 +17,8 @@ import {
   type MeshStandardMaterial,
   Quaternion,
   Raycaster,
+  Shape,
+  SphereGeometry,
   TubeGeometry,
   Vector2,
   Vector3,
@@ -32,6 +35,7 @@ import { PROPS_URL, ROOM_URL } from './assets'
 import { relight, roomTint } from './roomLight'
 import {
   CABLE_RADIUS,
+  LAPTOP_PORT,
   CABLE_REACH,
   deskRise,
   heldPath,
@@ -170,25 +174,144 @@ function wallOutlet() {
   return outlet
 }
 
+/** 충전기 단자의 크기(m, 너비 x 높이 x 길이)와 손잡이 색 */
+const PHONE_TIP = {
+  grip: [0.0085, 0.0042, 0.013],
+  metal: [0.0062, 0.0021, 0.007],
+  color: '#e6e4dd',
+}
+// 노트북 단자는 굵은 선에 맞춰 손잡이가 크고 검다
+const LAPTOP_TIP = {
+  grip: [0.0105, 0.0068, 0.02],
+  metal: [0.0084, 0.0026, 0.007],
+  color: '#232326',
+}
+
 /**
- * 휴대폰 충전기 선 끝의 단자: 손잡이(하얀 몸통)와 꽂는 쇠 부분.
- * 휴대폰이 책상에 있을 때는 쇠 부분이 휴대폰 속에 들어가 손잡이만 보이고, 휴대폰을 집으면 단자가 통째로 보인다.
+ * 충전기 선 끝의 단자: 손잡이와 꽂는 쇠 부분.
+ * 기기에 꽂혀 있으면 쇠 부분이 기기 속에 들어가 손잡이만 보이고, 휴대폰을 집으면 단자가 통째로 보인다.
  * 선의 마지막 두 점을 받아 선이 가던 방향으로 눕힌다
  */
-function chargerTip(before: Vec3, end: Vec3) {
+function chargerTip(before: Vec3, end: Vec3, size = PHONE_TIP) {
   const dx = end[0] - before[0]
   const dz = end[2] - before[2]
   const d = Math.hypot(dx, dz) || 1
   const tip = new Group()
-  // 손잡이는 선의 끝을 덮고, 쇠 부분은 그 앞으로 나온다(긴 쪽이 z)
-  const grip = new Mesh(new BoxGeometry(0.0085, 0.0042, 0.013), lit('#e6e4dd'))
-  grip.position.z = -0.0045
-  const metal = new Mesh(new BoxGeometry(0.0062, 0.0021, 0.007), lit('#a9abb0'))
-  metal.position.z = 0.0055
+  // 손잡이는 선의 끝을 덮고 끝에서 2mm 앞까지 오며, 쇠 부분은 그 앞으로 나온다(긴 쪽이 z)
+  const grip = new Mesh(new BoxGeometry(...(size.grip as Vec3)), lit(size.color))
+  grip.position.z = 0.002 - size.grip[2] / 2
+  const metal = new Mesh(new BoxGeometry(...(size.metal as Vec3)), lit('#a9abb0'))
+  metal.position.z = 0.002 + size.metal[2] / 2
   tip.add(grip, metal)
   tip.position.set(end[0], end[1], end[2])
   tip.rotation.y = Math.atan2(dx / d, dz / d)
   return tip
+}
+
+/**
+ * 노트북 왼쪽 옆면의 포트 두 개. 뒤쪽 것(LAPTOP_PORT)에 충전기가 꽂혀 있고, 앞쪽 것은 비어 있다.
+ * 옆면보다 0.5mm 밖에 붙인 어두운 판이다
+ */
+function laptopPorts() {
+  const ports = new Group()
+  const [x, y, z] = LAPTOP_PORT
+  for (const dz of [0, 0.018]) {
+    const port = new Mesh(new BoxGeometry(0.001, 0.0034, 0.0095), lit('#0c0c0e'))
+    port.position.set(x - 0.0005, y, z + dz)
+    ports.add(port)
+  }
+  return ports
+}
+
+/**
+ * 발바닥 모양(위에서 본 모습). 길이 29cm, 가장 넓은 곳 11.5cm, 앞코가 +y다. side는 오른발 1, 왼발 -1이고 엄지 쪽이 조금 더 나온다.
+ * inset만큼 안쪽으로 줄인 모양을 주면 밑창 위의 깔창이 된다
+ */
+function footShape(side: number, inset = 0) {
+  const k = 1 - inset
+  // 아래 점들은 길이 27cm 발 모양이다. 넉넉한 실내 슬리퍼가 되게 가로로 1.25배, 세로로 1.07배 늘린다
+  const p = (x: number, y: number): [number, number] => [x * side * k * 1.25, y * k * 1.07]
+  const shape = new Shape()
+  shape.moveTo(...p(0, -0.135))
+  shape.quadraticCurveTo(...p(0.04, -0.135), ...p(0.038, -0.095))
+  shape.bezierCurveTo(...p(0.036, -0.04), ...p(0.034, -0.005), ...p(0.046, 0.045))
+  shape.bezierCurveTo(...p(0.056, 0.09), ...p(0.044, 0.135), ...p(0.006, 0.135))
+  shape.bezierCurveTo(...p(-0.034, 0.135), ...p(-0.046, 0.092), ...p(-0.042, 0.045))
+  shape.bezierCurveTo(...p(-0.034, -0.005), ...p(-0.036, -0.04), ...p(-0.038, -0.095))
+  shape.quadraticCurveTo(...p(-0.04, -0.135), ...p(0, -0.135))
+  return shape
+}
+
+/** 위로 두껍게 세운 발바닥 판. bottom은 판 바닥의 높이 */
+function footPlate(side: number, inset: number, thick: number, bottom: number, color: string) {
+  const bevel = 0.0025
+  const geometry = new ExtrudeGeometry(footShape(side, inset), {
+    depth: thick - bevel * 2,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 10,
+  })
+  // 모양의 y(앞코)가 -z로, 두께가 위(+y)로 가게 눕힌다
+  geometry.rotateX(-Math.PI / 2)
+  geometry.translate(0, bottom + bevel, 0)
+  return new Mesh(geometry, lit(color))
+}
+
+/** 갑피의 크기(m): 너비의 반, 깔창 위 높이, 발 가운데에서 앞코까지 */
+const UPPER = { rx: 0.049, ry: 0.046, rz: 0.14 }
+
+/**
+ * 발등과 앞코를 덮는 갑피. 발 가운데(z 0)에서 시작해 앞코(-z)까지 막혀 있다.
+ * 타원 공의 위쪽 반에서 앞쪽 반만 쓴 껍데기이고, 열린 쪽(발 넣는 곳)에 두께가 보이게 테를 두른다
+ */
+function slipperUpper(color: string) {
+  const { rx, ry, rz } = UPPER
+  const shell = new SphereGeometry(1, 28, 10, Math.PI, Math.PI, 0, Math.PI / 2)
+  shell.scale(rx, ry, rz)
+  const material = lit(color)
+  // 발 넣는 곳으로 껍데기 안쪽이 보인다
+  material.side = DoubleSide
+  const t = 0.004
+  const ring = new Shape()
+  ring.absellipse(0, 0, rx + 0.001, ry + 0.001, 0, Math.PI, false)
+  ring.lineTo(-(rx - t), 0)
+  ring.absellipse(0, 0, rx - t, ry - t, Math.PI, 0, true)
+  ring.closePath()
+  const rim = new ExtrudeGeometry(ring, { depth: 0.005, bevelEnabled: false, curveSegments: 20 })
+  rim.translate(0, 0, -0.0025)
+  const upper = new Group()
+  upper.add(new Mesh(shell, material), new Mesh(rim, lit(color)))
+  return upper
+}
+
+/**
+ * 현관 바닥의 슬리퍼 한 켤레. room.glb의 entry에 있던 흰 상자 두 개(Room.tsx가 감춘다) 대신 그 자리에 놓는다.
+ * 앞코가 현관문(-z)을 본다. 밑창, 깔창, 앞이 막힌 갑피 세 부분이다
+ */
+function slippers() {
+  const pair = new Group()
+  const TILE_TOP = 0.008
+  for (const [side, x, z, turn] of [
+    [1, 1.188, -2.085, -0.07],
+    [-1, 1.052, -2.075, 0.05],
+  ]) {
+    const foot = new Group()
+    const upper = slipperUpper('#1d1d20')
+    // 깔창 윗면에 얹혀 발 가운데부터 앞코까지 덮는다
+    upper.position.set(0, TILE_TOP + 0.027, 0)
+    // 검은 슬리퍼. 밑창, 깔창, 갑피의 밝기를 조금씩 달리해 모양이 뭉개지지 않게 한다
+    foot.add(
+      footPlate(side, 0, 0.014, TILE_TOP, '#141416'),
+      footPlate(side, 0.035, 0.016, TILE_TOP + 0.012, '#2b2b2f'),
+      upper,
+    )
+    foot.position.set(x, 0, z)
+    foot.rotation.y = turn
+    pair.add(foot)
+  }
+  return pair
 }
 
 /** 물체가 지금 놓인 자리의 빛을 다시 적는다 */
@@ -276,9 +399,17 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
   const strip = useMemo(() => copyOf(nodes.prop_strip), [nodes])
   const outlet = useMemo(() => wallOutlet(), [])
   const tip = useMemo(() => {
-    const rise = deskRise('phone')
-    return chargerTip(rise[rise.length - 2], rise[rise.length - 1])
+    const tips = new Group()
+    const phone = deskRise('phone')
+    const laptop = deskRise('laptop')
+    tips.add(
+      chargerTip(phone[phone.length - 2], phone[phone.length - 1]),
+      chargerTip(laptop[laptop.length - 2], laptop[laptop.length - 1], LAPTOP_TIP),
+      laptopPorts(),
+    )
+    return tips
   }, [])
+  const shoes = useMemo(() => slippers(), [])
   const plugs = useMemo(
     () =>
       PLUG_IDS.map((id) =>
@@ -318,13 +449,13 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
 
   // 놓인 자리가 바뀌면 그 자리의 빛을 다시 적는다. 자리(position)가 물체에 들어간 뒤에 해야 해서 effect로 한다
   useEffect(() => {
-    for (const object of [strip, outlet, tip, ...plugs, ...movable]) relightObject(object)
-  }, [strip, outlet, tip, plugs, movable, poses, spots, carrying, stripAt])
+    for (const object of [strip, outlet, tip, shoes, ...plugs, ...movable]) relightObject(object)
+  }, [strip, outlet, tip, shoes, plugs, movable, poses, spots, carrying, stripAt])
   useEffect(() => {
     const tint = roomTint(night, ceilingLight)
-    for (const object of [strip, outlet, tip, ...plugs, ...movable]) tintObject(object, tint)
+    for (const object of [strip, outlet, tip, shoes, ...plugs, ...movable]) tintObject(object, tint)
     for (const material of [black, white]) material.color.copy(material.userData.day).multiply(tint)
-  }, [strip, outlet, tip, plugs, movable, night, ceilingLight])
+  }, [strip, outlet, tip, shoes, plugs, movable, night, ceilingLight])
 
   const heldCable = useRef<Mesh>(null)
   /** 든 물건의 빛을 마지막으로 적은 자리와 방향 */
@@ -445,6 +576,7 @@ export function Props({ routerPulled, active, night, ceilingLight }: PropsProps)
       <primitive object={strip} position={stripAt.at} rotation-y={Math.PI + stripAt.turn} />
       <primitive object={outlet} />
       <primitive object={tip} />
+      <primitive object={shoes} />
       <group position={stripAt.at} rotation-y={stripAt.turn}>
         <mesh position={[0, 0.002, -0.02]} rotation-x={-Math.PI / 2} material={stripShade}>
           <planeGeometry args={[0.16, 0.84]} />
