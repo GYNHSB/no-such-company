@@ -67,6 +67,9 @@ export function BathroomTrip() {
   const { world } = useRapier()
   const camera = useThree((s) => s.camera)
 
+  // 방에 처음 들어설 때(새 게임, 이어하기)는 언제나 방에 서 있다. 지난 판의 화장실 안·변기에 앉은 상태를 지운다
+  useEffect(() => useBathroomStore.setState({ inside: false, seated: false, fading: false }), [])
+
   useEffect(
     () =>
       useBathroomStore.subscribe((state, prev) => {

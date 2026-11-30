@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useBathroomStore } from '@/stores/bathroomStore'
 import { useGameStore } from '@/stores/gameStore'
 import { PHONE_KEY } from './controls'
 
@@ -16,6 +17,9 @@ export function useViewKeys() {
       const around = view === 'room' || view === 'seat'
       if (around && hasPhone && e.code === PHONE_KEY.code) openView('phone')
       else if (view !== 'room' && e.code === 'Escape') closeView()
+      // 화장실 변기에 앉아 방(화장실)을 보고 있으면 Esc로 일어난다
+      else if (e.code === 'Escape' && useBathroomStore.getState().seated)
+        useBathroomStore.getState().sit(false)
     }
     // 노트북 화면은 3D 화면 위에 따로 얹혀 있어서, 3D 화면이 클릭을 받았다면 노트북 화면 밖을 누른 것이다.
     // 노트북을 여는 그 클릭으로 바로 닫히지 않게, 누르기 시작할 때 이미 노트북을 보고 있었는지 적어 둔다.
