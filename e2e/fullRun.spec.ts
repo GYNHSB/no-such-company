@@ -100,6 +100,9 @@ test(
     await page.getByLabel('이름을 입력해 주세요.').fill('한결')
     await page.getByRole('button', { name: '시작하기' }).click()
     await skipTalk(page)
+    // 조작 안내가 떠 있는 동안은 안내 알림이 오지 않는다. 닫아야 온다
+    await expect(page.getByRole('dialog', { name: '조작 안내' })).toBeVisible({ timeout: 60_000 })
+    await page.keyboard.press('Escape')
 
     // ── 1일차: 합격, 면접, 업무 프로그램 설치, 입사 서류 ──
     await guide(page, '책상 위 노트북을 확인하세요.')
@@ -145,7 +148,7 @@ test(
     await press(page.locator('#btn_work_video_start'))
     await expect(page.locator('#btn_work_video_send')).toBeEnabled({ timeout: 30_000 })
     await press(page.locator('#btn_work_video_send'))
-    await guide(page, '1일차가 끝났습니다.')
+    await guide(page, '침대에 누워 하루를 마치세요.')
 
     // ── 2일차: 모르는 회선, 모르는 계좌, 밤의 검색 ──
     await sleep(page, 2)
@@ -165,7 +168,7 @@ test(
     await look(page, 'laptop')
     await page.locator('#input_search_query').fill('세움파트너스')
     await press(page.locator('#btn_search_submit'))
-    await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+    await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
     await solve(page, 's2_line', 'line_opened_mail')
 
     // ── 3일차: 팀장의 한마디, 전자 서명 요청(미룸), 계좌 세 개 ──
@@ -173,6 +176,8 @@ test(
     await fired(page, 'd3_wake')
     await guide(page, '출근 시간입니다. 노트북을 켜세요.')
     await look(page, 'laptop')
+    // 팀장 DM을 눌러 읽어야 답하기가 나온다(#237)
+    await press(page.locator('#btn_work_open_dm_kim'))
     await page.getByRole('button', { name: /아무것도 아니에요/ }).click({ timeout: 60_000 })
     await guide(page, '이제부터 조사는 휴대폰으로, 웹캠이 보지 않는 곳에서 하세요.')
     await guide(page, '팀장이 오늘 업무를 보냈습니다. 메신저에서 업무 자료를 눌러 확인하세요.')
@@ -182,7 +187,7 @@ test(
     await look(page, 'phone')
     // 내려놓았던 휴대폰은 잠금 화면에서 시작한다(#249). 잠금 화면의 알림을 눌러 새로 생긴 계좌를 본다
     await press(page.getByText('명의 계좌 3개', { exact: false }).first())
-    await guide(page, '3일차가 끝났습니다.')
+    await guide(page, '침대에 누워 하루를 마치세요.')
 
     // ── 4일차: 음성 녹음 요청(미룸), 면접 녹화와 SNS와 블라블라, 항의 문자, 영상 요청(미룸) ──
     await sleep(page, 4)
@@ -202,7 +207,7 @@ test(
     await look(page, 'room')
     await look(page, 'laptop')
     await page.getByRole('button', { name: /웹캠이 고장 난 것 같아요/ }).click({ timeout: 60_000 })
-    await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+    await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
     await solve(page, 's4_praise', 'my_sns_post')
     await solve(page, 's4_others', 'blabla_posts')
 

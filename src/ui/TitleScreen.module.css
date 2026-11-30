@@ -172,29 +172,6 @@
   line-height: 1.6;
 }
 
-.controls {
-  display: grid;
-  gap: 0.4cqw;
-  margin: 0;
-  padding: 0;
-  color: color-mix(in srgb, var(--game-ink) 40%, transparent);
-  font-size: 0.68cqw;
-  list-style: none;
-}
-
-.controls kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.1cqw;
-  height: 1.1cqw;
-  padding: 0 0.2cqw;
-  border: 1px solid color-mix(in srgb, var(--game-ink) 28%, transparent);
-  border-radius: 4px;
-  color: color-mix(in srgb, var(--game-ink) 64%, transparent);
-  font: inherit;
-  font-size: 0.6cqw;
-}
-
 /* 영상이 나오는 동안 오른쪽 아래의 작은 안내 */
 .skip {
   position: absolute;

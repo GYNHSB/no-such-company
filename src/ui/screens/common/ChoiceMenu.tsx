@@ -12,13 +12,15 @@ interface Props {
   choices: Pick<Choice, 'id' | 'label'>[]
   /** 고른 선택지의 id를 엔진에 알린다. 경계심과 기록은 엔진이 바꾸고, 이 화면은 부모가 닫는다. */
   onChoose: (id: string) => void
+  /** 무엇에 대한 답인지. 선택지 위에 질문창으로 따로 띄운다(예: 팀장이 메신저로 보낸 말) */
+  quote?: { from: string; text: string }
 }
 
 /**
  * 화면 아래쪽에 뜨는 선택지. 누르거나 숫자 키(1, 2, 3)로 고른다.
  * 고르면 그 줄이 잠깐 밝아진 뒤 onChoose를 부르고, 그동안 다른 줄은 누를 수 없다.
  */
-export function ChoiceMenu({ prompt, choices, onChoose }: Props) {
+export function ChoiceMenu({ prompt, choices, onChoose, quote }: Props) {
   const [chosen, setChosen] = useState<string | null>(null)
 
   // 한 번만 고를 수 있다. 고른 줄을 잠깐 보여 준 뒤 알린다.
@@ -43,6 +45,12 @@ export function ChoiceMenu({ prompt, choices, onChoose }: Props) {
 
   return (
     <div className={styles.scrim}>
+      {quote && (
+        <section className={styles.quote} aria-label={`${quote.from}의 질문`}>
+          <p className={styles.from}>{quote.from}</p>
+          <p className={styles.said}>{quote.text}</p>
+        </section>
+      )}
       <section className={styles.menu} aria-label={prompt}>
         <h2 className={styles.prompt}>{prompt}</h2>
         <ol className={styles.list}>

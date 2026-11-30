@@ -22,11 +22,17 @@ const press = (step: Step, objectId: string) =>
   flush(signal(step.state, day3, { type: 'interact', objectId }), day3)
 const pick = (step: Step, choiceId: string) => flush(choose(step.state, day3, choiceId), day3)
 const start = () => flush(startDay(newStory(), day3), day3)
+/** 노트북을 켜서 팀장 메시지가 온 때 */
+const read = () => press(start(), 'interact_laptop')
 
 describe('3일차', () => {
   it('팀장의 한마디, 결심, 업무, 서명 요청, 휴대폰 확인을 거쳐 하루가 끝난다', () => {
     let step = press(start(), 'interact_laptop')
     expect(step.state.webcamOn).toBe(true)
+    // 팀장 DM을 눌러 읽기 전에는 혼잣말도 답하기도 나오지 않는다(#237)
+    expect(step.state.choice).toBeNull()
+    expect(step.state.evidence).toEqual([])
+    step = press(step, laptopSignal.workItem('dm_kim'))
     expect(step.state.evidence).toEqual(['leader_remark', 'webcam_light'])
     expect(step.state.choice?.prompt).toBe('팀장에게 뭐라고 답할까')
     // 답하기 전에는 다음으로 넘어가지 않는다
@@ -59,7 +65,7 @@ describe('3일차', () => {
   })
 
   it('전자 서명 요청에 응하면 넘김 기록이 남는다', () => {
-    let step = pick(press(start(), 'interact_laptop'), 'd3_answer_work')
+    let step = pick(press(read(), laptopSignal.workItem('dm_kim')), 'd3_answer_work')
     step = press(step, laptopSignal.task('m_d3_work'))
     step = pick(step, 'd3_sign_yes')
     expect(step.state.flags[GIVEN.signature]).toBe(true)
@@ -67,7 +73,7 @@ describe('3일차', () => {
   })
 
   it('가장 의심스러운 답을 고르면 경계심이 크게 오른다', () => {
-    let step = pick(press(start(), 'interact_laptop'), 'd3_answer_ask')
+    let step = pick(press(read(), laptopSignal.workItem('dm_kim')), 'd3_answer_ask')
     step = press(step, laptopSignal.task('m_d3_work'))
     step = pick(step, 'd3_sign_ask')
     expect(step.state.suspicion).toBe(

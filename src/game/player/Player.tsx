@@ -14,8 +14,11 @@ import { createBob, stepBob, type BobOffset } from './headBob'
 
 /** 걷는 속도(m/초) */
 const SPEED = 1.8
-/** 몸(캡슐)의 반지름과 원통 부분 높이의 절반(m). 벽과 가구에 반지름만큼 가까워지면 멈춘다. */
-const RADIUS = 0.22
+/**
+ * 몸(캡슐)의 반지름과 원통 부분 높이의 절반(m). 벽과 가구에 반지름만큼 가까워지면 멈춘다.
+ * 침대 발치와 책상 사이(0.5m)를 지나갈 수 있게 0.18로 둔다(#271). 바꾸면 BathroomTrip의 BODY_Y도 바꾼다
+ */
+const RADIUS = 0.18
 const HALF_HEIGHT = 0.4
 /** ecctrl은 몸을 바닥에서 이만큼 띄워 둔다(m). 문턱 같은 낮은 턱에 걸리지 않게 한다. */
 const FLOAT = 0.2

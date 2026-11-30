@@ -186,15 +186,7 @@ export function TitleScreen() {
                 </>
               )}
             </form>
-            <ul className={styles.controls} aria-label="조작 안내">
-              <li>마우스를 움직이면 그쪽을 둘러봐요.</li>
-              <li>
-                <kbd>W</kbd> <kbd>S</kbd>로 걷고 <kbd>A</kbd> <kbd>D</kbd>로 몸을 돌려요.
-              </li>
-              <li>
-                물건 가까이에서 커서를 올리고 클릭하거나 <kbd>E</kbd>를 누르면 살펴볼 수 있어요.
-              </li>
-            </ul>
+            {/* 조작 안내는 본편에 들어가면 띄운다(src/ui/screens/common/ControlsGuide.tsx) */}
           </div>
         )}
       </div>

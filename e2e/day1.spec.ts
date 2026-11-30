@@ -47,7 +47,9 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await page.getByLabel('이름을 입력해 주세요.').fill('한결')
   await page.getByRole('button', { name: '시작하기' }).click()
 
-  // 장면 1: 날짜 카드 뒤 혼잣말과 안내
+  // 장면 1: 날짜 카드 뒤 조작 안내. 닫아야 혼잣말과 안내 알림이 시작된다
+  await expect(page.getByRole('dialog', { name: '조작 안내' })).toBeVisible({ timeout: 60_000 })
+  await page.keyboard.press('Escape')
   await say(page, '나는 한결.')
   // 스페이스: 한 번은 줄을 끝까지, 한 번 더는 다음 줄로
   await page.keyboard.press('Space')
@@ -120,6 +122,6 @@ test('1일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await press(page.locator('#btn_work_video_send'))
 
   // 장면 9: 첫 업무
-  await expect(page.getByText('1일차가 끝났습니다.')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('침대에 누워 하루를 마치세요.')).toBeVisible({ timeout: 20_000 })
   expect(errors).toEqual([])
 })

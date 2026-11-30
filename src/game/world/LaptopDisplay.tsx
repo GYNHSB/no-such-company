@@ -1,6 +1,7 @@
 import { Html } from '@react-three/drei'
 import { LAPTOP_SCREEN, type Vec3 } from '@/game/world/anchors'
 import { laptopSearchSignals, laptopSignal } from '@/engine/laptopSignal'
+import { awaitedObjects } from '@/engine/roomObjects'
 import { WIPE_SEC } from '@/data/days/day5'
 import { RECORD } from '@/data/days/given'
 import { useGameStore, type LaptopScreen } from '@/stores/gameStore'
@@ -183,6 +184,7 @@ function BrowserWindow() {
 function AppWindow({ screen }: { screen: AppScreen }) {
   const name = useGameStore((s) => s.playerName)
   const story = useStoryStore((s) => s.story)
+  const script = useStoryStore((s) => s.script)
   const info = useStoryStore((s) => s.script.info)
   /** 엔진이 노트북을 다 지우기로 한 시각. 타이머가 걸리기 전에는 없다 */
   const wipeEndsAt = useStoryStore((s) => s.due.d5_wiped)
@@ -229,6 +231,10 @@ function AppWindow({ screen }: { screen: AppScreen }) {
           videoSent={story.flags.sentFaceVideo === true}
           onPress={press}
           onTask={(id) => press(laptopSignal.task(id))}
+          // 대본이 열어 보기를 기다리는 사이드바 항목에 안 읽음 표시를 붙인다
+          waiting={awaitedObjects(story, script)
+            .filter((id) => id.startsWith(laptopSignal.workItem('')))
+            .map((id) => id.slice(laptopSignal.workItem('').length))}
         />
       )
     case 'inauguration':

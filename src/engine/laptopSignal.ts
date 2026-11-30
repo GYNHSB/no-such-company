@@ -15,6 +15,8 @@ export const laptopSignal = {
   page: (site: string, page: string) => `laptop_page:${site}/${page}`,
   /** 플레이어가 모레온 워크의 메신저에서 그 메시지에 붙은 업무 자료 카드를 눌렀다. 자료를 보고 나서 나올 혼잣말에 쓴다 */
   task: (messageId: string) => `laptop_task:${messageId}`,
+  /** 플레이어가 모레온 워크의 사이드바에서 그 항목(채널, 팀장 DM, 메일함. workNav.ts의 id)을 열었다(예: workItem('dm_kim')) */
+  workItem: (itemId: string) => `laptop_work:${itemId}`,
   /** 플레이어가 노트북에서 눈을 뗐다(Esc를 누르거나 화면 밖을 눌러 노트북 보기를 닫았다) */
   leave: () => 'laptop_leave',
   /** 플레이어가 노트북의 검색 사이트에서 그 말로 검색했다. 앞뒤 빈칸은 떼고 사이의 빈칸은 하나로 줄여서 견준다 */

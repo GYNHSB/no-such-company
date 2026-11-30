@@ -68,7 +68,10 @@ describe('4일차', () => {
     const s = play('d4_voice_yes', 'd4_video_yes').state
     expect(s.flags[GIVEN.voice]).toBe(true)
     expect(s.flags[GIVEN.video]).toBe(true)
-    expect(s.said.at(-1)).toBe('이 얼굴이 또 어디에 쓰일지 알면서.')
+    expect(s.said).toContain('이 얼굴이 또 어디에 쓰일지 알면서.')
+    // 마지막 업무(영상 요청에 답하기)를 마치면 밤이 되고, 잘 마음이 드는 말로 끝난다(#228)
+    expect(s.said.at(-1)).toBe('내일은 끝내야 한다. 눈이라도 붙이자.')
+    expect(s.night).toBe(true)
     expect(s.dayOver).toBe(true)
   })
 

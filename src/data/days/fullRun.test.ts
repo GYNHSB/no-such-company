@@ -130,7 +130,7 @@ function toDay5(picks: Picks, solve = true): Run {
   if (solve) run.solve('s2_line', 'line_opened_mail')
   run
     .day(3)
-    .press('interact_laptop')
+    .press('interact_laptop', laptopSignal.workItem('dm_kim'))
     .pick(picks.answer)
     .press(laptopSignal.task('m_d3_work'))
     .pick(picks.sign)
