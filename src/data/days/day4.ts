@@ -28,7 +28,8 @@ const sms = (id: string, from: string, time: string, body: string): Message => (
 
 /** 휴대폰 견본의 이름 */
 const RECORDING = 'interview_recording'
-const SNS_POST = 'sns_handwriting'
+/** 내 SNS의 포트폴리오 글(phoneContent.ts의 SNS_POSTS). 대본 v1-2의 2년 전 손글씨 글을 바꿨다(#247) */
+const SNS_POST = 'sns_portfolio'
 const BLABLA_POSTS = ['blabla_daon', 'blabla_hanbit']
 /** 면접 때 들은 칭찬. 블라블라에서 이 말을 검색한다 */
 const PRAISE = '남들이 안 보는 걸 보시더라고요'
@@ -68,7 +69,7 @@ export const day4: DayScript = {
     {
       id: 'my_sns_post',
       title: '내 SNS 게시물',
-      detail: '2년 전에 올린 손글씨 메뉴판 사진(3/7).',
+      detail: '포트폴리오 3페이지가 제일 잘 됐다고 쓴 내 SNS 게시물.',
     },
     {
       id: 'blabla_posts',
@@ -243,20 +244,21 @@ export const day4: DayScript = {
     // 장면 3. 내 SNS
     {
       id: E.sns,
-      // 게시물은 세 번째 사진(3/7)부터 보인다. 어느 사진을 보든 게시물을 본 것으로 친다
+      // 포트폴리오 글은 세 번째 장(3/5)부터 보인다. 어느 장을 보든 게시물을 본 것으로 친다.
+      // 면접관의 칭찬은 누구에게나 하는 말이고, "세 번째 장"만 내가 SNS에 쓴 "3페이지" 자랑에서 가져왔다
       trigger: {
         type: 'interact',
-        objectId: [0, 1, 2, 3, 4, 5, 6].map((index) => phoneSignal.seePhoto(SNS_POST, index)),
+        objectId: [0, 1, 2, 3, 4].map((index) => phoneSignal.seePhoto(SNS_POST, index)),
         after: E.blink,
       },
-      hint: '휴대폰 SNS 앱에서 내가 2년 전에 올린 게시물을 찾아보세요.',
+      hint: '휴대폰 SNS 앱에서 내가 포트폴리오를 올린 게시물을 찾아보세요.',
       effects: [
         { type: 'evidence', cardId: 'my_sns_post' },
         {
           type: 'monologue',
           lines: [
-            '포트폴리오 세 번째 장에는 이런 게 없다.',
-            '이건 2년 전에 내 SNS에 올린 사진이다.',
+            '3페이지가 제일 잘 됐다고, 내가 SNS에 썼었다.',
+            '면접관이 말한 세 번째 장은 여기서 나온 거다.',
             '내 포트폴리오를 본 게 아니었다.',
             '나를 뒤진 거다.',
           ],

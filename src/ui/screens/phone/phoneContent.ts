@@ -2,6 +2,7 @@ import { day1 } from '@/data/days/day1'
 import type { DayInfo, DayNumber, LedgerAccount, LedgerEntry } from '@/data/types'
 import type { Bank } from '@/engine/bank'
 import { dateOfDay, type Received, usePhoneStore } from '@/stores/phoneStore'
+import { SAMPLE_PORTFOLIO } from '@/ui/screens/laptop/jobSiteSample'
 import { INTERVIEW_SEC, INTERVIEW_TALK_SRC } from '@/ui/screens/laptop/videoScript'
 import type { BankCard } from './BankApp'
 import type { BlablaPost } from './BlablaApp'
@@ -114,23 +115,78 @@ export const RECORDING = {
   duration: INTERVIEW_SEC,
 }
 
-/** 가상 SNS 이름. 대본에는 "SNS"라고만 있어 임시로 지었다. 팀 확인이 필요하다 */
-export const SNS = '픽담'
+/** 가상 SNS 이름. 대본에는 "SNS"라고만 있어 임시로 지었다(처음 이름은 픽담). 팀 확인이 필요하다 */
+export const SNS = '온스타'
+
+/** 일상 글의 사진(public/images/sns_daily_0N.webp). 출처는 assets-src/CREDITS.md */
+const daily = (n: number) => `${import.meta.env.BASE_URL}images/sns_daily_0${n}.webp`
 
 /**
- * 내 SNS 게시물(4일차 장면 3). 글은 대본 그대로다.
- * 사진 일곱 장은 아직 없어 임시 그림이 나오고, 대본대로 세 번째 사진(3/7)부터 보인다.
- * 좋아요, 팔로워, 팔로잉 수는 대본에 없어 임의로 넣었다.
+ * 내 SNS 게시물. 새 글이 위다. 글과 좋아요, 팔로워, 팔로잉 수는 대본에 없어 임의로 넣었다(#247).
+ * 일상 글 사이 네 번째에 포트폴리오 글이 있다. 4일차 장면 3에서 플레이어가 이 글을 보고,
+ * 면접관이 말한 "세 번째 장"이 내가 SNS에 쓴 "3페이지" 자랑에서 나왔다는 것을 알아챈다(day4.ts의 SNS_POST).
+ * 포트폴리오 사진은 취업 사이트의 내 포트폴리오와 같은 다섯 장이고, 세 번째 장부터 보인다.
  */
 export const SNS_POSTS: SnsPost[] = [
   {
-    id: 'sns_handwriting',
-    ago: '2년 전',
-    photos: Array.from({ length: 7 }, () => undefined),
-    photoLabel: '손글씨 메뉴판·안내문',
+    id: 'sns_sunset',
+    ago: '3일 전',
+    photos: [daily(7)],
+    photoLabel: '노을',
+    lines: ['오늘 하늘 무슨 일이야'],
+    likes: 18,
+  },
+  {
+    id: 'sns_latte',
+    ago: '1주 전',
+    photos: [daily(2)],
+    photoLabel: '라테',
+    lines: ['자소서 쓰다가 카페로 피신'],
+    likes: 9,
+  },
+  {
+    id: 'sns_cake',
+    ago: '2주 전',
+    photos: [daily(4)],
+    photoLabel: '커피와 케이크',
+    lines: ['합격하면 먹으려던 케이크인데 그냥 먹었다'],
+    likes: 14,
+  },
+  {
+    id: 'sns_portfolio',
+    ago: '3주 전',
+    // 사진 칸이 정사각형이라 취업 사이트 그림을 정사각형 쪽으로 다시 그린 것(*_square.svg)을 쓴다
+    photos: SAMPLE_PORTFOLIO.map(
+      (page) => `${import.meta.env.BASE_URL}images/${page.image?.replace('.svg', '_square.svg')}`,
+    ),
+    photoLabel: '포트폴리오',
     startAt: 2,
-    lines: ['동네 가게들의 손글씨 메뉴판·안내문', '삐뚤빼뚤한 글씨인데 이상하게 제일 잘 읽힌다.'],
-    likes: 4,
+    lines: ['내가 봐도 포트폴리오 3페이지는 정말 잘 구성한 것 같아..!!'],
+    likes: 12,
+  },
+  {
+    id: 'sns_cat',
+    ago: '1달 전',
+    photos: [daily(6)],
+    photoLabel: '골목 고양이',
+    lines: ['동네 골목 터줏대감'],
+    likes: 21,
+  },
+  {
+    id: 'sns_namsan',
+    ago: '5주 전',
+    photos: [daily(3)],
+    photoLabel: '남산 단풍',
+    lines: ['단풍 보러 남산'],
+    likes: 11,
+  },
+  {
+    id: 'sns_street',
+    ago: '2달 전',
+    photos: [daily(1), daily(5)],
+    photoLabel: '동네 거리와 꽃',
+    lines: ['이 동네 좋다'],
+    likes: 7,
   },
 ]
 

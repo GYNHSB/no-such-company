@@ -85,10 +85,26 @@ function Post({
     onSeeRef.current = onSeePhoto
   })
 
+  // 사진이 화면에 반 넘게 들어온 뒤부터 알린다. 위의 글에 가려 아래로 넘겨야 보이는 글은 넘겨 본 때에 알린다
+  const photoRef = useRef<HTMLDivElement>(null)
+  const [onScreen, setOnScreen] = useState(false)
+  useEffect(() => {
+    const photo = photoRef.current
+    if (!photo || onScreen) return
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setOnScreen(true)
+      },
+      { threshold: 0.5 },
+    )
+    watch.observe(photo)
+    return () => watch.disconnect()
+  }, [onScreen])
+
   // 지금 보이는 사진을 알린다
   useEffect(() => {
-    onSeeRef.current?.(post.id, index)
-  }, [post.id, index])
+    if (onScreen) onSeeRef.current?.(post.id, index)
+  }, [onScreen, post.id, index])
 
   const src = post.photos[index]
   const label = `${post.photoLabel} 사진 ${index + 1}/${total}`
@@ -101,7 +117,7 @@ function Post({
         <span className={styles.ago}>{post.ago}</span>
       </header>
 
-      <div className={styles.photo}>
+      <div ref={photoRef} className={styles.photo}>
         {src ? (
           <img className={styles.image} src={src} alt={label} />
         ) : (

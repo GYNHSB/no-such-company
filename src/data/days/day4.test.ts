@@ -23,7 +23,7 @@ function play(voice: string, video: string): Step {
   let step = work(start())
   step = pick(step, voice)
   step = press(step, phoneSignal.endVideo('interview_recording'))
-  step = press(step, phoneSignal.seePhoto('sns_handwriting', 2))
+  step = press(step, phoneSignal.seePhoto('sns_portfolio', 2))
   step = press(step, phoneSignal.readPost('blabla_hanbit'))
   step = press(step, phoneSignal.read('d4-sms-victim-1'))
   return pick(step, video)
@@ -84,7 +84,7 @@ describe('4일차', () => {
   it('블라블라에서 그 칭찬을 검색하기만 해도 게시글 증거를 얻는다', () => {
     let step = pick(work(start()), 'd4_voice_later')
     step = press(step, phoneSignal.endVideo('interview_recording'))
-    step = press(step, phoneSignal.seePhoto('sns_handwriting', 2))
+    step = press(step, phoneSignal.seePhoto('sns_portfolio', 2))
     step = press(step, phoneSignal.search('blabla', '남들이 안 보는 걸  보시더라고요 '))
     expect(step.state.evidence).toContain('blabla_posts')
   })
@@ -92,7 +92,7 @@ describe('4일차', () => {
   it('다른 말로 검색해도 그 글이 결과에 뜨면 게시글 증거를 얻는다', () => {
     let step = pick(work(start()), 'd4_voice_later')
     step = press(step, phoneSignal.endVideo('interview_recording'))
-    step = press(step, phoneSignal.seePhoto('sns_handwriting', 2))
+    step = press(step, phoneSignal.seePhoto('sns_portfolio', 2))
     // '한빛웍스'로 검색해 그 회사의 글이 결과에 떴다
     step = press(step, phoneSignal.found('blabla_hanbit'))
     expect(step.state.evidence).toContain('blabla_posts')

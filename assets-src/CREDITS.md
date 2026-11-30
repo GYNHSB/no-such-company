@@ -125,6 +125,19 @@
   - `portfolio_poetry.svg`: 독립 출판 시집 표지와 내지
 - 가게, 도서관, 출판사 이름은 모두 지어낸 것이다(밀담, 새봄구립도서관, 찬찬, 물결출판).
 - 글자는 글꼴 파일을 넣지 않고 보는 컴퓨터의 글꼴로 그린다. 직접 만든 이미지로 바꿀 때는 `jobSiteSample.ts`의 `image`만 바꾸면 된다.
+- 휴대폰 SNS(온스타)의 포트폴리오 글에는 같은 다섯 장을 정사각형(800x800)으로 다시 그린 `portfolio_*_square.svg`를 쓴다 (2026-11-30, Claude Code). 원래 그림을 자르지 않고 그대로 넣고, 위에 쪽 번호와 제목만 달았다. 원래 그림을 고치면 이것도 다시 만들어야 한다.
+
+## 휴대폰 SNS(온스타)의 일상 글 사진 (`public/images/sns_daily_0*.webp`)
+
+- 위키미디어 공용에 올라 있는 언스플래시 사진 일곱 장. 모두 CC0(저작권 없음, 상업 사용 가능, 출처 표시 의무 없음)이다 (2026-11-30, Claude Code가 골라 내려받음).
+- 가운데를 정사각형으로 잘라 800x800 WebP(품질 82)로 바꿨다. 사람 얼굴, 가게 이름, 상표가 보이는 사진은 고르지 않았다.
+  - `sns_daily_01.webp`: Emile-Victor Portenart, "Streets of Seoul" — https://commons.wikimedia.org/wiki/File:Streets_of_Seoul_(Unsplash).jpg
+  - `sns_daily_02.webp`: Drew Coffman, 라테 아트 — https://commons.wikimedia.org/wiki/File:Two_Hands_Cafe_latte_art_(Unsplash).jpg
+  - `sns_daily_03.webp`: Daniel Kim, "Namsan Park, Seoul" — https://commons.wikimedia.org/wiki/File:Namsan_Park,_Seoul,_South_Korea_(Unsplash).jpg
+  - `sns_daily_04.webp`: Stephanie McCabe, "Coffee and coffee cake" — https://commons.wikimedia.org/wiki/File:Coffee_and_coffee_cake_(Unsplash).jpg
+  - `sns_daily_05.webp`: Emre Gencer, "Pink flowers on branches" — https://commons.wikimedia.org/wiki/File:Pink_flowers_on_branches_(Unsplash).jpg
+  - `sns_daily_06.webp`: Mukesh Jain, "Furry alley cat" — https://commons.wikimedia.org/wiki/File:Furry_alley_cat_(Unsplash).jpg
+  - `sns_daily_07.webp`: MontyLov, "Pink sunset over a river town" — https://commons.wikimedia.org/wiki/File:Pink_sunset_over_a_river_town_(Unsplash).jpg
 
 ## 모레온 로고 (`public/images/logo_moraeon.svg`)
 
