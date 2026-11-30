@@ -275,7 +275,7 @@
 ### common/ControlsGuide, PauseMenu
 
 - `ControlsGuide`: 본편에 들어와 캐릭터가 서면 뜨는 조작 안내 카드. `pickKeyLabel`, `onClose`. 키 목록만 따로 `ControlsList`로 쓸 수 있다.
-- `PauseMenu`: 방에서 Esc를 누르면 뜨는 설정 창(#218). 조작 안내(`ControlsList`), 소리 끄기(`settingsStore`), 자동 저장 안내, 시작 화면으로(`onQuit`), 게임으로 돌아가기(`onResume`, Esc, 창 바깥 누르기). 모양은 `ControlsGuide`의 카드를 그대로 쓴다. 게임을 멈추는 것은 `gameStore`의 `paused`가 한다.
+- `PauseMenu`: 방에서 Esc를 누르면 뜨는 설정 창(#218). 조작 안내(`ControlsList`), 소리 끄기(`settingsStore`), 몸이 끼었을 때 시작 자리로 돌아가기(`onBackToStart`, #289), 자동 저장 안내, 시작 화면으로(`onQuit`), 게임으로 돌아가기(`onResume`, Esc, 창 바깥 누르기). 모양은 `ControlsGuide`의 카드를 그대로 쓴다. 게임을 멈추는 것은 `gameStore`의 `paused`가 한다.
 
 ## 정해지지 않은 것
 

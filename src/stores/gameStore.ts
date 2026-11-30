@@ -73,6 +73,13 @@ interface GameState {
    */
   paused: boolean
   setPaused: (paused: boolean) => void
+  /**
+   * 몸이 끼었을 때 시작 자리로 돌려보내 달라고 한 횟수(설정 창의 "시작 자리로 돌아가기", #289).
+   * 값이 바뀌면 Player가 몸을 현관 안쪽 시작 자리로 옮긴다. 저장하지 않는다
+   */
+  backToStart: number
+  /** 몸을 시작 자리로 돌려보낸다. 쭈그려 앉아 있었으면 일어선다 */
+  returnToStart: () => void
   /** 의자를 책상에서 빼 두었는지. 앉으면 다시 책상 앞으로 온다 */
   chairOut: boolean
   /** 플러그마다 꽂힌(뽑혀 있으면 마지막으로 꽂혀 있던) 구멍의 차례. 전선 정리 미니게임에서 옮겨 꽂는다 */
@@ -155,6 +162,8 @@ export const useGameStore = create<GameState>()((set) => ({
   crouched: false,
   paused: false,
   setPaused: (paused) => set({ paused }),
+  backToStart: 0,
+  returnToStart: () => set((state) => ({ backToStart: state.backToStart + 1, crouched: false })),
   chairOut: false,
   plugSockets: Object.fromEntries(PLUG_IDS.map((id, i) => [id, i])),
   cables: null,

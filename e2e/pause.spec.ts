@@ -62,6 +62,14 @@ test('방에서 Esc를 누르면 게임이 멈추고 설정 창이 뜬다. 소�
   await expect(pause).toBeHidden()
   expect(await game<boolean>(page, 'paused')).toBe(false)
 
+  // 몸이 끼었을 때 시작 자리로 돌아가기를 누르면 설정 창이 닫히고 게임이 이어지며, 몸을 옮겨 달라는 요청이 간다(#289)
+  await page.keyboard.press('Escape')
+  await expect(pause).toBeVisible()
+  await pause.getByRole('button', { name: '시작 자리로 돌아가기' }).click()
+  await expect(pause).toBeHidden()
+  expect(await game<boolean>(page, 'paused')).toBe(false)
+  expect(await game<number>(page, 'backToStart')).toBe(1)
+
   // 시작 화면으로 갔다가 이어하기를 누르면 그 자리에서 이어진다
   await page.keyboard.press('Escape')
   await expect(pause).toBeVisible()

@@ -1,12 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { Ecctrl, type EcctrlHandle } from 'ecctrl'
 import { useEffect, useRef } from 'react'
-import { Vector3, type Group, type Quaternion } from 'three'
+import { Euler, Vector3, type Camera, type Group, type Quaternion } from 'three'
 import { footstep } from '@/game/audio/sound'
 import { PlayerInput } from '@/game/input/PlayerInput'
 import { CROUCH_KEY } from '@/game/input/controls'
 import { BED_EYE, CROUCH_DROP, EYE, LAPTOP_SCREEN, SEAT_EYE, START } from '@/game/world/anchors'
 import { surfaceAt } from '@/game/world/zones'
+import { useBathroomStore } from '@/stores/bathroomStore'
 import { useGameStore } from '@/stores/gameStore'
 import { CursorLook } from './CursorLook'
 import { DragLook } from './DragLook'
@@ -37,6 +38,13 @@ const LYING_BREATH = 1.5
 const LYING_LOOK = Math.PI / 2
 /** 누우면 천장을 보되 발쪽으로 살짝 기울여 본다(라디안) */
 const LYING_TILT = 0.15
+/** 몸 가운데가 이 높이(m)보다 내려가면 바닥 아래로 빠진 것으로 보고 시작 자리로 돌려보낸다. 바닥은 0m, 서 있으면 CENTER다 */
+const FALL_Y = -1
+/** 시작 자리에서 바라보는 방향(y축 회전, 라디안). START.target 쪽이다. 카메라는 회전이 0일 때 -z를 본다 */
+const START_YAW = Math.atan2(
+  START.position[0] - START.target[0],
+  START.position[2] - START.target[2],
+)
 
 /** 컴퓨터에 "동작 줄이기"가 켜져 있으면 시점을 흔들지 않는다(멀미 방지) */
 const MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1
@@ -51,6 +59,27 @@ const base = new Vector3()
 const last = new Vector3()
 const forward = new Vector3()
 const right = new Vector3()
+const euler = new Euler(0, 0, 0, 'YXZ')
+
+/**
+ * 몸을 현관 안쪽 시작 자리로 옮기고 방 안쪽을 보게 한다(#289). 몸이 끼었거나 바닥 아래로 빠졌을 때 쓴다.
+ * 화장실 안이었으면 화면을 가리지 않고 바로 방으로 나온다. 몸을 옮기는 방법은 BathroomTrip과 같다.
+ * 고개를 든 각도는 그대로 두고 방향만 돌린다. 옮겼으면 true
+ */
+function moveToStart(handle: EcctrlHandle | null, camera: Camera) {
+  // ecctrl은 몸을 만들기 전(처음 몇 프레임)에는 body가 비어 있다. 타입에는 드러나지 않는다
+  const body = handle?.body as EcctrlHandle['body'] | null | undefined
+  if (!body) return false
+  // 방으로 나오면 BathroomTrip이 몸을 화장실 문 앞에 옮기는데, 바로 뒤에서 시작 자리로 다시 옮긴다
+  if (useBathroomStore.getState().inside)
+    useBathroomStore.setState({ inside: false, seated: false, fading: false })
+  body.setTranslation({ x: START.position[0], y: CENTER, z: START.position[2] }, true)
+  body.setLinvel({ x: 0, y: 0, z: 0 }, true)
+  euler.setFromQuaternion(camera.quaternion)
+  euler.y = START_YAW
+  camera.quaternion.setFromEuler(euler)
+  return true
+}
 
 /** 쉬는 자세. bed: 침대에 누움, seat: 의자에 앉음. 걷지 못하고 그 자리에서 고개만 돌린다 */
 export type Rest = 'bed' | 'seat'
@@ -71,6 +100,7 @@ interface PlayerProps {
  * 침대에 눕거나 의자에 앉으면 눈이 그 자리로 가고, 일어나면 몸이 서 있던 자리로 돌아온다.
  * 이동과 충돌은 ecctrl(rapier)이 맡고, 카메라는 몸의 눈높이를 따라간다.
  * 가만히 있으면 숨에 맞춰 살짝 들썩이고, 걸으면 걸음마다 흔들리며 작은 발소리가 난다.
+ * 몸이 끼었을 때 설정 창에서 돌아가기를 누르거나 바닥 아래로 빠지면 시작 자리로 돌아온다(#289).
  * Physics와 KeyboardControls 안에 둔다.
  */
 export function Player({ active, rest, looking }: PlayerProps) {
@@ -124,6 +154,15 @@ export function Player({ active, rest, looking }: PlayerProps) {
       tracking.current = false
       return
     }
+    // 바닥 아래로 빠졌으면 단추를 누르지 않아도 시작 자리로 돌려보낸다(#289). 휴대폰을 보며 서 있는 동안에도 본다
+    if (
+      player.current &&
+      player.current.currPos.y < FALL_Y &&
+      moveToStart(player.current, camera)
+    ) {
+      tracking.current = false
+      return
+    }
     if (!active || !head.current) {
       tracking.current = false
       return
@@ -153,6 +192,17 @@ export function Player({ active, rest, looking }: PlayerProps) {
     crouch.current += (drop - crouch.current) * Math.min(1, dt * 10)
     camera.position.y -= crouch.current
   })
+
+  // 몸이 끼었을 때 설정 창에서 "시작 자리로 돌아가기"를 누르면 시작 자리로 옮긴다(#289).
+  // 옮긴 거리를 걸음으로 치지 않게 눈 자리 따라가기를 처음부터 다시 한다
+  useEffect(
+    () =>
+      useGameStore.subscribe((state, prev) => {
+        if (state.backToStart === prev.backToStart) return
+        if (moveToStart(player.current, camera)) tracking.current = false
+      }),
+    [camera],
+  )
 
   // 걸어 다니는 동안 쭈그려 앉는 키로 앉고 일어선다
   useEffect(() => {
