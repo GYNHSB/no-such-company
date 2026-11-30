@@ -64,6 +64,9 @@ export const INTERVIEW_LINES: readonly TimedLine[] = [
 /** 영상의 글리치(18.21~20.21초)가 끝난 직후(초). 이때 플레이어가 화면이 끊긴다고 혼잣말한다 */
 export const INTERVIEW_GLITCH_END = 20.3
 
+/** 면접 영상의 주소. 노트북의 화상 면접과 휴대폰 사진 앱의 녹화가 같은 파일을 쓴다 */
+export const INTERVIEW_TALK_SRC = `${import.meta.env.BASE_URL}videos/interview_laptop_talk.mp4`
+
 /** 면접 영상의 길이(초). 끝의 통화 종료 화면까지다 */
 export const INTERVIEW_SEC = 49.38
 
