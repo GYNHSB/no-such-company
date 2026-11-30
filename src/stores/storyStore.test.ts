@@ -103,6 +103,15 @@ describe('여러 날 진행', () => {
     expect(store().story.flags).toEqual({ day2_laptop: true })
   })
 
+  it('날짜 카드가 떠 있는 동안 노트북 앞에 앉았으면 그날이 시작될 때 앉은 것으로 친다', () => {
+    press('btn_last')
+    useGameStore.getState().openView('bed')
+    useGameStore.getState().openView('laptop')
+    expect(store().story.flags).toEqual({})
+    store().dateCardDone()
+    expect(store().story.flags).toEqual({ day2_laptop: true })
+  })
+
   it('날이 넘어가도 증거와 맞춘 문장이 이어지고, 앞날의 카드와 문장이 대본에 남는다', () => {
     store().submit('s_one', ['card_one'])
     press('btn_last')
