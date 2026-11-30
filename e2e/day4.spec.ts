@@ -124,6 +124,6 @@ test('4일차를 처음부터 끝까지 플레이한다', async ({ page, isMobil
   await look(page, 'room')
   await look(page, 'laptop')
   await page.getByRole('button', { name: /웹캠이 고장 난 것 같아요/ }).click({ timeout: 60_000 })
-  await guide(page, '메모장에서 오늘 모은 증거를 빈칸에 맞춰 보세요.')
+  await guide(page, '메모장에서 남은 빈칸 문장을 맞춰 보세요.')
   expect(errors).toEqual([])
 })
