@@ -224,16 +224,17 @@ function laptopPorts() {
 }
 
 /**
- * 발바닥 모양(위에서 본 모습). 길이 27cm, 앞코가 +y다. side는 오른발 1, 왼발 -1이고 엄지 쪽이 조금 더 나온다.
+ * 발바닥 모양(위에서 본 모습). 길이 29cm, 가장 넓은 곳 11.5cm, 앞코가 +y다. side는 오른발 1, 왼발 -1이고 엄지 쪽이 조금 더 나온다.
  * inset만큼 안쪽으로 줄인 모양을 주면 밑창 위의 깔창이 된다
  */
 function footShape(side: number, inset = 0) {
   const k = 1 - inset
-  const p = (x: number, y: number): [number, number] => [x * side * k, y * k]
+  // 아래 점들은 길이 27cm 발 모양이다. 넉넉한 실내 슬리퍼가 되게 가로로 1.25배, 세로로 1.07배 늘린다
+  const p = (x: number, y: number): [number, number] => [x * side * k * 1.25, y * k * 1.07]
   const shape = new Shape()
   shape.moveTo(...p(0, -0.135))
   shape.quadraticCurveTo(...p(0.04, -0.135), ...p(0.038, -0.095))
-  shape.bezierCurveTo(...p(0.036, -0.04), ...p(0.03, -0.005), ...p(0.046, 0.045))
+  shape.bezierCurveTo(...p(0.036, -0.04), ...p(0.034, -0.005), ...p(0.046, 0.045))
   shape.bezierCurveTo(...p(0.056, 0.09), ...p(0.044, 0.135), ...p(0.006, 0.135))
   shape.bezierCurveTo(...p(-0.034, 0.135), ...p(-0.046, 0.092), ...p(-0.042, 0.045))
   shape.bezierCurveTo(...p(-0.034, -0.005), ...p(-0.036, -0.04), ...p(-0.038, -0.095))
@@ -258,11 +259,11 @@ function footPlate(side: number, inset: number, thick: number, bottom: number, c
   return new Mesh(geometry, lit(color))
 }
 
-/** 갑피의 크기(m): 너비의 반, 깔창 위 높이, 시작하는 곳에서 앞코까지. 밑창이 잘록한 발 가운데보다 2cm 앞에서 시작한다 */
-const UPPER = { rx: 0.043, ry: 0.036, rz: 0.115, from: -0.02 }
+/** 갑피의 크기(m): 너비의 반, 깔창 위 높이, 발 가운데에서 앞코까지 */
+const UPPER = { rx: 0.049, ry: 0.046, rz: 0.14 }
 
 /**
- * 발등과 앞코를 덮는 갑피. 발 가운데쯤에서 시작해 앞코(-z)까지 막혀 있다.
+ * 발등과 앞코를 덮는 갑피. 발 가운데(z 0)에서 시작해 앞코(-z)까지 막혀 있다.
  * 타원 공의 위쪽 반에서 앞쪽 반만 쓴 껍데기이고, 열린 쪽(발 넣는 곳)에 두께가 보이게 테를 두른다
  */
 function slipperUpper(color: string) {
@@ -293,17 +294,17 @@ function slippers() {
   const pair = new Group()
   const TILE_TOP = 0.008
   for (const [side, x, z, turn] of [
-    [1, 1.172, -2.085, -0.07],
-    [-1, 1.068, -2.075, 0.05],
+    [1, 1.188, -2.085, -0.07],
+    [-1, 1.052, -2.075, 0.05],
   ]) {
     const foot = new Group()
     const upper = slipperUpper('#1d1d20')
-    // 깔창 윗면에 얹혀 발 가운데쯤부터 앞코까지 덮는다
-    upper.position.set(0, TILE_TOP + 0.019, UPPER.from)
+    // 깔창 윗면에 얹혀 발 가운데부터 앞코까지 덮는다
+    upper.position.set(0, TILE_TOP + 0.027, 0)
     // 검은 슬리퍼. 밑창, 깔창, 갑피의 밝기를 조금씩 달리해 모양이 뭉개지지 않게 한다
     foot.add(
-      footPlate(side, 0, 0.009, TILE_TOP, '#141416'),
-      footPlate(side, 0.035, 0.012, TILE_TOP + 0.008, '#2b2b2f'),
+      footPlate(side, 0, 0.014, TILE_TOP, '#141416'),
+      footPlate(side, 0.035, 0.016, TILE_TOP + 0.012, '#2b2b2f'),
       upper,
     )
     foot.position.set(x, 0, z)
