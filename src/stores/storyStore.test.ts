@@ -5,6 +5,7 @@ import { sentenceResult } from '@/engine/story'
 import { useGameStore } from './gameStore'
 import { useLaptopStore } from './laptopStore'
 import { useMonologueStore } from './monologueStore'
+import { usePhoneStore } from './phoneStore'
 import { goalOf, nextDayOf, scriptOf, useStoryStore } from './storyStore'
 
 /** 이틀 치 대본. 첫날은 증거 하나와 문장 하나를 주고 끝나고, 둘째 날은 시작하면서 안내를 바꾼다 */
@@ -188,6 +189,30 @@ describe('마지막 날', () => {
     useGameStore.getState().openView('bed')
     expect(store().story.dateCard).toBeNull()
     expect(store().story.day).toBe(1)
+  })
+})
+
+describe('휴대폰 내려놓기', () => {
+  beforeEach(() => startWith([first]))
+
+  it('앱을 연 채 내려놓았다가 다시 꺼내면 잠금 화면에서 시작한다', () => {
+    useGameStore.getState().openView('phone')
+    usePhoneStore.getState().openApp('messages', '모레온 인사팀')
+    expect(usePhoneStore.getState().app).toBe('messages')
+
+    useGameStore.getState().closeView()
+    expect(usePhoneStore.getState().app).toBe('lock')
+    expect(usePhoneStore.getState().thread).toBeNull()
+
+    useGameStore.getState().openView('phone')
+    expect(usePhoneStore.getState().app).toBe('lock')
+  })
+
+  it('휴대폰을 보지 않을 때 다른 곳으로 옮겨 봐도 휴대폰 화면은 그대로다', () => {
+    usePhoneStore.getState().openApp('bank')
+    useGameStore.getState().openView('laptop')
+    useGameStore.getState().closeView()
+    expect(usePhoneStore.getState().app).toBe('bank')
   })
 })
 

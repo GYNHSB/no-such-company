@@ -189,8 +189,8 @@ test(
     await page.getByRole('button', { name: /급한 업무부터/ }).click({ timeout: 60_000 })
     await guide(page, '침대 쪽이나 현관 쪽으로 가서 휴대폰을 확인하세요.')
     await look(page, 'phone')
-    // 2일차에 열어 둔 은행 앱이 그대로 떠 있다(잠금 화면의 알림이 아니다). 새로 생긴 계좌를 눌러 본다
-    await press(page.getByRole('button', { name: /거래 내역 보기/ }).nth(1))
+    // 내려놓았던 휴대폰은 잠금 화면에서 시작한다(#249). 잠금 화면의 알림을 눌러 새로 생긴 계좌를 본다
+    await press(page.getByText('명의 계좌 3개', { exact: false }).first())
     await guide(page, '침대에 누워 하루를 마치세요.')
 
     // ── 4일차: 음성 녹음 요청(미룸), 면접 녹화와 SNS와 블라블라, 항의 문자, 영상 요청(미룸) ──
